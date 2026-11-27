@@ -49,7 +49,8 @@ Feature: User management
   Scenario: An admin resets the password of a user
     When the admin resets the user password
     Then the response status is 200
-    And the user can only log in with the new temporary password
+    And the user cannot log in with the old password
+    And the user can set a new password with the activation link
 
   Scenario: An admin cannot delete itself
     When the admin deletes itself

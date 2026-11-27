@@ -5,7 +5,7 @@ from app.core.dependencies import get_current_user, get_db, require_roles
 from app.core.enums import PersonType, UserRole
 from app.models.app_user_model import AppUser
 from app.schemas.app_user_schema import (
-    TemporaryPasswordRead,
+    PasswordResetRead,
     UserCreate,
     UserCreatedRead,
     UserDetailRead,
@@ -73,8 +73,8 @@ def update_user_status(
     return app_user_service.update_user_status(db, user_id, status_data.is_active, current_user)
 
 
-@router.patch("/{user_id}/password", response_model=TemporaryPasswordRead)
-def reset_user_password(user_id: int, db: Session = Depends(get_db)) -> TemporaryPasswordRead:
+@router.patch("/{user_id}/password", response_model=PasswordResetRead)
+def reset_user_password(user_id: int, db: Session = Depends(get_db)) -> PasswordResetRead:
     return app_user_service.reset_user_password(db, user_id)
 
 

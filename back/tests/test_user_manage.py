@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.enums import MeetingType, RepresentationFormStatus, UserRole
 from app.core.exceptions import ConflictError
-from app.core.security import create_access_token, hash_password, verify_password
+from app.core.security import create_access_token, hash_password
 from app.models import AppUser, Meeting, RepresentationForm, Shareholder
 from app.services import app_user_service
 
@@ -19,13 +19,19 @@ scenarios("user_manage.feature")
 USERS_PATH = "/api/v1/users"
 CURRENT_USER_PATH = "/api/v1/auth/me"
 LOGIN_PATH = "/api/v1/auth/token"
+ACTIVATION_PATH = "/api/v1/auth/activate"
 OLD_PASSWORD = "old_password"
+NEW_PASSWORD = "NuevaClave#2026"
 VALID_INDIVIDUAL_TAX_ID = "12345678Z"
 SHAREHOLDER_PHONE = "600000000"
 SHAREHOLDER_ADDRESS = "Calle Mayor 1, Murcia"
 REPRESENTATION_EMAIL = "juntas@cohispania.com"
 LAST_ACTIVE_ADMIN_MESSAGE = "Debe quedar al menos un administrador activo"
 FOREIGN_KEYS_PRAGMA = "PRAGMA foreign_keys=ON"
+
+
+def log_in(client: TestClient, user: AppUser, password: str) -> Response:
+    return client.post(LOGIN_PATH, data={"username": user.email, "password": password})
 
 
 def bearer_headers(user: AppUser) -> dict[str, str]:
@@ -173,13 +179,16 @@ def check_user_loses_access(client: TestClient, user: AppUser) -> None:
     assert client.get(CURRENT_USER_PATH, headers=bearer_headers(user)).status_code == 401
 
 
-@then("the user can only log in with the new temporary password")
-def check_new_password(response: Response, db_session: Session, user: AppUser) -> None:
-    temporary_password = response.json()["temporary_password"]
-    db_session.refresh(user)
-    assert verify_password(temporary_password, user.password_hash)
-    assert not verify_password(OLD_PASSWORD, user.password_hash)
-    assert user.must_change_password is True
+@then("the user cannot log in with the old password")
+def check_old_password_is_rejected(client: TestClient, user: AppUser) -> None:
+    assert log_in(client, user, OLD_PASSWORD).status_code == 401
+
+
+@then("the user can set a new password with the activation link")
+def check_activation_link(client: TestClient, response: Response, user: AppUser) -> None:
+    activation_data = {"token": response.json()["activation_token"], "new_password": NEW_PASSWORD}
+    assert client.post(ACTIVATION_PATH, json=activation_data).status_code == 204
+    assert log_in(client, user, NEW_PASSWORD).status_code == 200
 
 
 @then("the user, its shareholder record and its representation forms are deleted")
