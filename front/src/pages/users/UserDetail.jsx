@@ -1,33 +1,22 @@
-import { useEffect, useState } from 'react'
-import { Link as RouterLink, useParams } from 'react-router-dom'
-import {
-  Alert,
-  Box,
-  Button,
-  Chip,
-  Container,
-  Divider,
-  LinearProgress,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material'
-import ArrowBack from '@mui/icons-material/ArrowBack'
-import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined'
-import { getUserById } from '../../api/usersApi'
-import EmptyState from '../../components/EmptyState/EmptyState'
+import { useNavigate, useParams } from 'react-router-dom'
+import { Box, Chip, Container, Divider, Paper, Stack, Typography } from '@mui/material'
+import BackButton from '../../components/BackButton/BackButton'
+import UserActions from '../../components/UserActions/UserActions'
+import UserLoadFeedback from '../../components/UserLoadFeedback/UserLoadFeedback'
+import { useUser } from '../../hooks/useUser'
 import {
   PERSON_TYPE_LABELS,
   ROLE_LABELS,
   USERS_ROUTE,
+  USER_PAGE_SX,
   formatCurrency,
   formatDate,
   formatNumber,
   formatPercentage,
+  getEditUserPath,
   getFullName,
 } from './userConfig'
 
-const NOT_FOUND_STATUSES = [404, 422]
 const FIELDS_GRID_SX = {
   display: 'grid',
   gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, 1fr)' },
@@ -45,71 +34,20 @@ function Field({ label, value }) {
   )
 }
 
-function BackButton() {
-  return (
-    <Button component={RouterLink} to={USERS_ROUTE} startIcon={<ArrowBack />} sx={{ mb: 2 }}>
-      Volver al listado
-    </Button>
-  )
-}
-
 function UserDetail() {
   const { userId } = useParams()
-  const [result, setResult] = useState({ userId: null, user: null, errorStatus: null })
+  const navigate = useNavigate()
+  const { user, errorStatus, isLoading, replaceUser } = useUser(userId)
 
-  useEffect(() => {
-    let ignore = false
-    getUserById(userId)
-      .then((user) => {
-        if (!ignore) setResult({ userId, user, errorStatus: null })
-      })
-      .catch((error) => {
-        if (!ignore) setResult({ userId, user: null, errorStatus: error.response?.status ?? 0 })
-      })
-    return () => {
-      ignore = true
-    }
-  }, [userId])
-
-  const isLoading = result.userId !== userId
-  const { user, errorStatus } = result
-
-  if (isLoading) {
-    return (
-      <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
-        <LinearProgress />
-      </Container>
-    )
-  }
-
-  if (NOT_FOUND_STATUSES.includes(errorStatus)) {
-    return (
-      <EmptyState
-        icon={PersonOffOutlined}
-        title="Usuario no encontrado"
-        description="El usuario que buscas no existe o ya no está disponible."
-        actionLabel="Volver al listado"
-        actionPath={USERS_ROUTE}
-      />
-    )
-  }
-
-  if (errorStatus !== null) {
-    return (
-      <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
-        <BackButton />
-        <Alert severity="error">
-          No se ha podido cargar el usuario. Inténtalo de nuevo.
-        </Alert>
-      </Container>
-    )
+  if (isLoading || errorStatus !== null) {
+    return <UserLoadFeedback isLoading={isLoading} errorStatus={errorStatus} />
   }
 
   const { shareholder } = user
 
   return (
-    <Container maxWidth="md" sx={{ py: { xs: 3, md: 5 } }}>
-      <BackButton />
+    <Container maxWidth="md" sx={USER_PAGE_SX}>
+      <BackButton to={USERS_ROUTE} label="Volver al listado" />
 
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 4 } }}>
         <Stack spacing={3}>
@@ -126,6 +64,13 @@ function UserDetail() {
               />
             </Stack>
           </Box>
+
+          <UserActions
+            user={user}
+            editPath={getEditUserPath(user.id)}
+            onUserChange={replaceUser}
+            onUserDeleted={() => navigate(USERS_ROUTE)}
+          />
 
           <Box sx={FIELDS_GRID_SX}>
             <Field label="Email" value={user.email} />

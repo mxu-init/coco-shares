@@ -21,7 +21,7 @@ import {
   Typography,
 } from '@mui/material'
 import { getUsers } from '../../api/usersApi'
-import { ROLE_LABELS, USERS_ROUTE, getFullName } from './userConfig'
+import { ROLE_LABELS, getFullName, getUserPath } from './userConfig'
 
 const SEARCH_DELAY_MS = 400
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50]
@@ -158,7 +158,7 @@ function Users() {
               {users.map((user) => (
                 <TableRow key={user.id} hover>
                   <TableCell>
-                    <Link component={RouterLink} to={`${USERS_ROUTE}/${user.id}`} underline="hover">
+                    <Link component={RouterLink} to={getUserPath(user.id)} underline="hover">
                       {getFullName(user)}
                     </Link>
                     <Typography

@@ -1,5 +1,11 @@
 export const USERS_ROUTE = '/management/users'
 
+export const USER_PAGE_SX = { py: { xs: 3, md: 5 } }
+
+export const getUserPath = (userId) => `${USERS_ROUTE}/${userId}`
+
+export const getEditUserPath = (userId) => `${getUserPath(userId)}/edit`
+
 export const ROLE_LABELS = {
   admin: 'Administrador',
   manager: 'Gestor',
