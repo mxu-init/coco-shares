@@ -25,8 +25,8 @@ const ROLE_OPTIONS = [
 const FULL_WIDTH = 12
 
 const FIELD_SIZES = {
-  role: { xs: FULL_WIDTH, sm: 5, md: 4 },
-  personType: { xs: FULL_WIDTH, sm: 7, md: 8 },
+  role: { xs: FULL_WIDTH, sm: 6, md: 5 },
+  personType: { xs: FULL_WIDTH, sm: 6, md: 7 },
   firstName: { xs: FULL_WIDTH, sm: 6, md: 5 },
   lastName: { xs: FULL_WIDTH, sm: 6, md: 7 },
   taxId: { xs: 6, md: 3 },
