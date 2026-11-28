@@ -25,7 +25,7 @@ function EditUser() {
   }
 
   return (
-    <Container maxWidth="sm" sx={{ py: { xs: 4, md: 6 } }}>
+    <Container maxWidth="md" sx={{ py: { xs: 4, md: 6 } }}>
       <BackButton to={userPath} label="Volver al usuario" />
       <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
         Editar usuario

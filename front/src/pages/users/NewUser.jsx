@@ -15,7 +15,7 @@ function NewUser() {
   }
 
   return (
-    <Container maxWidth="sm" sx={{ py: { xs: 4, md: 6 } }}>
+    <Container maxWidth="md" sx={{ py: { xs: 4, md: 6 } }}>
       <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
         Nuevo usuario
       </Typography>

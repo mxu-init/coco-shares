@@ -7,6 +7,7 @@ import {
   FormControl,
   FormControlLabel,
   FormLabel,
+  Grid,
   MenuItem,
   Radio,
   RadioGroup,
@@ -21,17 +22,45 @@ const ROLE_OPTIONS = [
   { value: 'admin', label: 'Administrador' },
 ]
 
+const FULL_WIDTH = 12
+
+const FIELD_SIZES = {
+  role: { xs: FULL_WIDTH, sm: 5, md: 4 },
+  personType: { xs: FULL_WIDTH, sm: 7, md: 8 },
+  firstName: { xs: FULL_WIDTH, sm: 6, md: 5 },
+  lastName: { xs: FULL_WIDTH, sm: 6, md: 7 },
+  taxId: { xs: 6, md: 3 },
+  phone: { xs: 6, md: 3 },
+  email: { xs: FULL_WIDTH, md: 6 },
+  address: FULL_WIDTH,
+  sharesCount: { xs: 6, sm: 4 },
+  sharesPercentage: { xs: 6, sm: 4 },
+  shareCapital: { xs: FULL_WIDTH, sm: 4 },
+  representativeName: { xs: FULL_WIDTH, sm: 6, md: 8 },
+  representativeTaxId: { xs: FULL_WIDTH, sm: 6, md: 4 },
+}
+
+function FormField({ size, ...textFieldProps }) {
+  return (
+    <Grid size={size}>
+      <TextField fullWidth {...textFieldProps} />
+    </Grid>
+  )
+}
+
 function ShareholderFields({ form, onChange }) {
   return (
-    <Box component="fieldset" sx={{ border: 0, p: 0, m: 0, display: 'grid', gap: 2 }}>
+    <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
       <Typography component="legend" variant="h3" sx={{ mb: 2 }}>
         Ficha de accionista
       </Typography>
-      <TextField label="Nº de acciones" name="shares_count" type="number" required value={form.shares_count} onChange={onChange} slotProps={{ htmlInput: { min: 0, step: 1 } }} />
-      <TextField label="% de acciones" name="shares_percentage" type="number" required value={form.shares_percentage} onChange={onChange} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.0001 } }} />
-      <TextField label="Capital social (€)" name="share_capital" type="number" required value={form.share_capital} onChange={onChange} slotProps={{ htmlInput: { min: 0, step: 0.01 } }} />
-      <TextField label="Representante (opcional)" name="representative_name" value={form.representative_name} onChange={onChange} />
-      <TextField label="NIF del representante (opcional)" name="representative_tax_id" value={form.representative_tax_id} onChange={onChange} />
+      <Grid container spacing={2}>
+        <FormField size={FIELD_SIZES.sharesCount} label="Nº de acciones" name="shares_count" type="number" required value={form.shares_count} onChange={onChange} slotProps={{ htmlInput: { min: 0, step: 1 } }} />
+        <FormField size={FIELD_SIZES.sharesPercentage} label="% de acciones" name="shares_percentage" type="number" required value={form.shares_percentage} onChange={onChange} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.0001 } }} />
+        <FormField size={FIELD_SIZES.shareCapital} label="Capital social (€)" name="share_capital" type="number" required value={form.share_capital} onChange={onChange} slotProps={{ htmlInput: { min: 0, step: 0.01 } }} />
+        <FormField size={FIELD_SIZES.representativeName} label="Representante (opcional)" name="representative_name" value={form.representative_name} onChange={onChange} />
+        <FormField size={FIELD_SIZES.representativeTaxId} label="NIF del representante (opcional)" name="representative_tax_id" value={form.representative_tax_id} onChange={onChange} />
+      </Grid>
     </Box>
   )
 }
@@ -62,36 +91,42 @@ function UserForm({ initialForm, submitLabel, onSubmit, isShareholderLocked = fa
   }
 
   return (
-    <Box component="form" onSubmit={submitForm} sx={{ display: 'grid', gap: 2 }}>
-      <TextField select label="Rol" name="role" required value={form.role} onChange={updateField}>
-        {ROLE_OPTIONS.map((option) => (
-          <MenuItem key={option.value} value={option.value}>
-            {option.label}
-          </MenuItem>
-        ))}
-      </TextField>
-      <FormControl>
-        <FormLabel id="person-type-label">Tipo de persona</FormLabel>
-        <RadioGroup row aria-labelledby="person-type-label" name="person_type" value={form.person_type} onChange={updateField}>
-          <FormControlLabel value={INDIVIDUAL} control={<Radio />} label="Persona física" />
-          <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" />
-        </RadioGroup>
-      </FormControl>
-      <TextField label={isIndividual ? 'Nombre' : 'Razón social'} name="first_name" required value={form.first_name} onChange={updateField} />
-      {isIndividual && <TextField label="Apellidos" name="last_name" required value={form.last_name} onChange={updateField} />}
-      <TextField label="NIF" name="tax_id" required value={form.tax_id} onChange={updateField} />
-      <TextField label="Correo electrónico" name="email" type="email" required value={form.email} onChange={updateField} />
-      <TextField label="Teléfono" name="phone" type="tel" required={form.has_shareholder} value={form.phone} onChange={updateField} />
-      <TextField label="Dirección" name="address" required={form.has_shareholder} value={form.address} onChange={updateField} />
-      <FormControlLabel
-        control={
-          <Checkbox name="has_shareholder" checked={form.has_shareholder} disabled={isShareholderLocked} onChange={updateField} />
-        }
-        label="Tiene ficha de accionista"
-      />
+    <Box component="form" onSubmit={submitForm} sx={{ display: 'grid', gap: 3 }}>
+      <Grid container spacing={2}>
+        <FormField size={FIELD_SIZES.role} select label="Rol" name="role" required value={form.role} onChange={updateField}>
+          {ROLE_OPTIONS.map((option) => (
+            <MenuItem key={option.value} value={option.value}>
+              {option.label}
+            </MenuItem>
+          ))}
+        </FormField>
+        <Grid size={FIELD_SIZES.personType}>
+          <FormControl>
+            <FormLabel id="person-type-label">Tipo de persona</FormLabel>
+            <RadioGroup row aria-labelledby="person-type-label" name="person_type" value={form.person_type} onChange={updateField}>
+              <FormControlLabel value={INDIVIDUAL} control={<Radio />} label="Persona física" />
+              <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" />
+            </RadioGroup>
+          </FormControl>
+        </Grid>
+        <FormField size={isIndividual ? FIELD_SIZES.firstName : FULL_WIDTH} label={isIndividual ? 'Nombre' : 'Razón social'} name="first_name" required value={form.first_name} onChange={updateField} />
+        {isIndividual && <FormField size={FIELD_SIZES.lastName} label="Apellidos" name="last_name" required value={form.last_name} onChange={updateField} />}
+        <FormField size={FIELD_SIZES.taxId} label="NIF" name="tax_id" required value={form.tax_id} onChange={updateField} />
+        <FormField size={FIELD_SIZES.phone} label="Teléfono" name="phone" type="tel" required={form.has_shareholder} value={form.phone} onChange={updateField} />
+        <FormField size={FIELD_SIZES.email} label="Correo electrónico" name="email" type="email" required value={form.email} onChange={updateField} />
+        <FormField size={FIELD_SIZES.address} label="Dirección" name="address" required={form.has_shareholder} value={form.address} onChange={updateField} />
+        <Grid size={FULL_WIDTH}>
+          <FormControlLabel
+            control={
+              <Checkbox name="has_shareholder" checked={form.has_shareholder} disabled={isShareholderLocked} onChange={updateField} />
+            }
+            label="Tiene ficha de accionista"
+          />
+        </Grid>
+      </Grid>
       {form.has_shareholder && <ShareholderFields form={form} onChange={updateField} />}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
-      <Button type="submit" variant="contained" disabled={isSubmitting}>
+      <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ justifySelf: { xs: 'stretch', md: 'end' } }}>
         {submitLabel}
       </Button>
     </Box>
