@@ -27,10 +27,10 @@ const PERSON_TYPE_ALIGNMENT_SX = { display: 'flex', justifyContent: { xs: 'flex-
 const PERSON_TYPE_LABEL_SX = { textAlign: { xs: 'left', sm: 'right' } }
 
 const FIELD_SIZES = {
-  role: { xs: FULL_WIDTH, sm: 6, md: 5 },
-  personType: { xs: FULL_WIDTH, sm: 6, md: 7 },
-  firstName: { xs: FULL_WIDTH, sm: 6, md: 5 },
-  lastName: { xs: FULL_WIDTH, sm: 6, md: 7 },
+  role: { xs: FULL_WIDTH, sm: 6 },
+  personType: { xs: FULL_WIDTH, sm: 6 },
+  firstName: { xs: FULL_WIDTH, sm: 6 },
+  lastName: { xs: FULL_WIDTH, sm: 6 },
   taxId: { xs: 6, md: 3 },
   phone: { xs: 6, md: 3 },
   email: { xs: FULL_WIDTH, md: 6 },
