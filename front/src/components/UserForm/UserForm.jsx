@@ -23,6 +23,7 @@ const ROLE_OPTIONS = [
 ]
 
 const FULL_WIDTH = 12
+const PERSON_TYPE_ALIGNMENT_SX = { display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' } }
 
 const FIELD_SIZES = {
   role: { xs: FULL_WIDTH, sm: 6, md: 5 },
@@ -100,12 +101,12 @@ function UserForm({ initialForm, submitLabel, onSubmit, isShareholderLocked = fa
             </MenuItem>
           ))}
         </FormField>
-        <Grid size={FIELD_SIZES.personType}>
+        <Grid size={FIELD_SIZES.personType} sx={PERSON_TYPE_ALIGNMENT_SX}>
           <FormControl>
             <FormLabel id="person-type-label">Tipo de persona</FormLabel>
             <RadioGroup row aria-labelledby="person-type-label" name="person_type" value={form.person_type} onChange={updateField}>
               <FormControlLabel value={INDIVIDUAL} control={<Radio />} label="Persona física" />
-              <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" />
+              <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" sx={{ mr: 0 }} />
             </RadioGroup>
           </FormControl>
         </Grid>
