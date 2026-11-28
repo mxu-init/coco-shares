@@ -14,7 +14,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { INDIVIDUAL, LEGAL_ENTITY, buildUserData } from './userFormData'
+import { INDIVIDUAL, LEGAL_ENTITY, buildPersonalData, buildUserData } from './userFormData'
 
 const ROLE_OPTIONS = [
   { value: 'user', label: 'Accionista' },
@@ -67,7 +67,7 @@ function ShareholderFields({ form, onChange }) {
   )
 }
 
-function UserForm({ initialForm, submitLabel, onSubmit, isShareholderLocked = false }) {
+function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = true }) {
   const [form, setForm] = useState(initialForm)
   const [errorMessage, setErrorMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -84,7 +84,7 @@ function UserForm({ initialForm, submitLabel, onSubmit, isShareholderLocked = fa
     setErrorMessage(null)
     setIsSubmitting(true)
     try {
-      await onSubmit(buildUserData(form))
+      await onSubmit(includesShareholder ? buildUserData(form) : buildPersonalData(form))
     } catch (error) {
       setErrorMessage(error.message)
     } finally {
@@ -119,16 +119,16 @@ function UserForm({ initialForm, submitLabel, onSubmit, isShareholderLocked = fa
         <FormField size={FIELD_SIZES.phone} label="Teléfono" name="phone" type="tel" required={form.has_shareholder} value={form.phone} onChange={updateField} />
         <FormField size={FIELD_SIZES.email} label="Correo electrónico" name="email" type="email" required value={form.email} onChange={updateField} />
         <FormField size={FIELD_SIZES.address} label="Dirección" name="address" required={form.has_shareholder} value={form.address} onChange={updateField} />
-        <Grid size={FULL_WIDTH}>
-          <FormControlLabel
-            control={
-              <Checkbox name="has_shareholder" checked={form.has_shareholder} disabled={isShareholderLocked} onChange={updateField} />
-            }
-            label="Tiene ficha de accionista"
-          />
-        </Grid>
+        {includesShareholder && (
+          <Grid size={FULL_WIDTH}>
+            <FormControlLabel
+              control={<Checkbox name="has_shareholder" checked={form.has_shareholder} onChange={updateField} />}
+              label="Tiene ficha de accionista"
+            />
+          </Grid>
+        )}
       </Grid>
-      {form.has_shareholder && <ShareholderFields form={form} onChange={updateField} />}
+      {includesShareholder && form.has_shareholder && <ShareholderFields form={form} onChange={updateField} />}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
       <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ justifySelf: { xs: 'stretch', md: 'end' } }}>
         {submitLabel}

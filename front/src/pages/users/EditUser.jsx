@@ -34,7 +34,7 @@ function EditUser() {
         initialForm={buildUserForm(user)}
         submitLabel="Guardar cambios"
         onSubmit={saveUser}
-        isShareholderLocked={Boolean(user.shareholder)}
+        includesShareholder={false}
       />
     </Container>
   )

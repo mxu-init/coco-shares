@@ -1,14 +1,6 @@
 export const INDIVIDUAL = 'individual'
 export const LEGAL_ENTITY = 'legal_entity'
 
-const SHAREHOLDER_FIELDS = [
-  'shares_count',
-  'shares_percentage',
-  'share_capital',
-  'representative_name',
-  'representative_tax_id',
-]
-
 export const EMPTY_USER_FORM = {
   role: 'user',
   person_type: INDIVIDUAL,
@@ -38,7 +30,7 @@ const buildShareholder = (form) => ({
   representative_tax_id: valueOrNull(form.representative_tax_id),
 })
 
-export const buildUserData = (form) => ({
+export const buildPersonalData = (form) => ({
   role: form.role,
   person_type: form.person_type,
   first_name: form.first_name.trim(),
@@ -47,14 +39,12 @@ export const buildUserData = (form) => ({
   email: form.email.trim(),
   phone: valueOrNull(form.phone),
   address: valueOrNull(form.address),
-  shareholder: form.has_shareholder ? buildShareholder(form) : null,
 })
 
-const buildShareholderForm = (shareholder) => {
-  if (!shareholder) return {}
-  const shareholderValues = SHAREHOLDER_FIELDS.map((field) => [field, valueOrEmpty(shareholder[field])])
-  return { ...Object.fromEntries(shareholderValues), has_shareholder: true }
-}
+export const buildUserData = (form) => ({
+  ...buildPersonalData(form),
+  shareholder: form.has_shareholder ? buildShareholder(form) : null,
+})
 
 export const buildUserForm = (user) => ({
   ...EMPTY_USER_FORM,
@@ -66,5 +56,5 @@ export const buildUserForm = (user) => ({
   email: user.email,
   phone: valueOrEmpty(user.phone),
   address: valueOrEmpty(user.address),
-  ...buildShareholderForm(user.shareholder),
+  has_shareholder: Boolean(user.shareholder),
 })

@@ -48,13 +48,27 @@ describe('EditUser', () => {
 
   afterEach(cleanup)
 
-  it('fills the form with the current data of the user', async () => {
+  it('fills the form with the current personal data of the user', async () => {
     renderEditUser()
 
     expect((await screen.findByLabelText(/^Nombre/)).value).toBe('Elena')
     expect(screen.getByLabelText(/^Correo electrónico/).value).toBe('elena.navarro@example.com')
-    expect(screen.getByLabelText(/^Nº de acciones/).value).toBe('2240')
-    expect(screen.getByRole('checkbox', { name: 'Tiene ficha de accionista' }).disabled).toBe(true)
+  })
+
+  it('leaves the shareholder record out of the edition form', async () => {
+    renderEditUser()
+
+    await screen.findByLabelText(/^Nombre/)
+
+    expect(screen.queryByRole('checkbox', { name: 'Tiene ficha de accionista' })).toBeNull()
+    expect(screen.queryByLabelText(/^Nº de acciones/)).toBeNull()
+  })
+
+  it('keeps the phone and the address required for a shareholder', async () => {
+    renderEditUser()
+
+    expect((await screen.findByLabelText(/^Teléfono/)).required).toBe(true)
+    expect(screen.getByLabelText(/^Dirección/).required).toBe(true)
   })
 
   it('saves the changes and goes back to the user detail', async () => {
@@ -65,7 +79,9 @@ describe('EditUser', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     expect(await screen.findByText('Detalle del usuario')).toBeTruthy()
-    expect(updateUser).toHaveBeenCalledWith(5, expect.objectContaining({ first_name: 'Lucía', last_name: 'Navarro Gil' }))
+    const [, userData] = updateUser.mock.calls[0]
+    expect(userData).toMatchObject({ first_name: 'Lucía', last_name: 'Navarro Gil' })
+    expect(userData).not.toHaveProperty('shareholder')
   })
 
   it('shows the error message when the changes are rejected', async () => {

@@ -9,7 +9,6 @@ from app.models.app_user_model import AppUser
 from app.models.shareholder_model import Shareholder
 from app.schemas.app_user_schema import (
     PasswordResetRead,
-    ShareholderUpdate,
     UserCreate,
     UserCreatedRead,
     UserDetailRead,
@@ -28,13 +27,6 @@ SELF_DELETION_MESSAGE = "No puede borrar su propio usuario"
 LAST_ACTIVE_ADMIN_MESSAGE = "Debe quedar al menos un administrador activo"
 MIN_ACTIVE_ADMINS = 1
 EDITABLE_USER_FIELDS = ("role", "person_type", "first_name", "last_name", "email", "tax_id", "phone", "address")
-EDITABLE_SHAREHOLDER_FIELDS = (
-    "representative_name",
-    "representative_tax_id",
-    "shares_count",
-    "shares_percentage",
-    "share_capital",
-)
 
 def list_users(
     db: Session,
@@ -74,7 +66,7 @@ def get_user(db: Session, user_id: int) -> AppUser:
 
 def create_user(db: Session, user_data: UserCreate) -> UserCreatedRead:
     apply_person_type_rules(user_data)
-    ensure_shareholder_has_contact(user_data)
+    ensure_shareholder_has_contact(user_data, is_shareholder=user_data.shareholder is not None)
     ensure_user_is_unique(db, user_data)
     user = app_user_repository.add(db, build_user(user_data))
     created_user = UserDetailRead.model_validate(user)
@@ -100,8 +92,8 @@ def ensure_legal_entity_is_valid(user_data: UserCreate) -> None:
         raise InvalidDataError()
 
 
-def ensure_shareholder_has_contact(user_data: UserCreate) -> None:
-    if user_data.shareholder is not None and not (user_data.phone and user_data.address):
+def ensure_shareholder_has_contact(user_data: UserCreate, is_shareholder: bool) -> None:
+    if is_shareholder and not (user_data.phone and user_data.address):
         raise InvalidDataError()
 
 
@@ -132,7 +124,7 @@ def update_user(db: Session, user_id: int, changes: UserUpdate, current_user: Ap
     if user.role == UserRole.ADMIN and user_data.role != UserRole.ADMIN:
         protect_admin_access(db, user, current_user, SELF_ADMIN_ROLE_REMOVAL_MESSAGE)
     apply_person_type_rules(user_data)
-    ensure_shareholder_has_contact(user_data)
+    ensure_shareholder_has_contact(user_data, is_shareholder=user.shareholder is not None)
     ensure_user_is_unique(db, user_data, current_user_id=user.id)
     apply_user_changes(user, user_data)
     return app_user_repository.save(db, user)
@@ -140,40 +132,16 @@ def update_user(db: Session, user_id: int, changes: UserUpdate, current_user: Ap
 
 def merge_user_changes(user: AppUser, changes: UserUpdate) -> UserCreate:
     user_values = {field: getattr(user, field) for field in EDITABLE_USER_FIELDS}
-    user_values.update(changes.model_dump(exclude_unset=True, exclude={"shareholder"}))
-    user_values["shareholder"] = merge_shareholder_changes(user, changes.shareholder)
+    user_values.update(changes.model_dump(exclude_unset=True))
     try:
         return UserCreate.model_validate(user_values)
     except ValidationError:
         raise InvalidDataError() from None
 
 
-def merge_shareholder_changes(user: AppUser, changes: ShareholderUpdate | None) -> dict | None:
-    shareholder_values = read_shareholder_values(user)
-    if changes is not None:
-        shareholder_values.update(changes.model_dump(exclude_unset=True))
-    return shareholder_values or None
-
-
-def read_shareholder_values(user: AppUser) -> dict:
-    if user.shareholder is None:
-        return {}
-    return {field: getattr(user.shareholder, field) for field in EDITABLE_SHAREHOLDER_FIELDS}
-
-
 def apply_user_changes(user: AppUser, user_data: UserCreate) -> None:
     for field, value in user_data.model_dump(exclude={"shareholder"}).items():
         setattr(user, field, value)
-    if user_data.shareholder is not None:
-        apply_shareholder_changes(user, user_data.shareholder.model_dump())
-
-
-def apply_shareholder_changes(user: AppUser, shareholder_values: dict) -> None:
-    if user.shareholder is None:
-        user.shareholder = Shareholder(**shareholder_values)
-        return
-    for field, value in shareholder_values.items():
-        setattr(user.shareholder, field, value)
 
 
 def update_user_status(db: Session, user_id: int, is_active: bool, current_user: AppUser) -> AppUser:

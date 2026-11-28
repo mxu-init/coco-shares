@@ -63,14 +63,6 @@ class UserCreate(BaseModel):
         return normalize_tax_id(tax_id)
 
 
-class ShareholderUpdate(BaseModel):
-    representative_name: str | None = None
-    representative_tax_id: str | None = None
-    shares_count: int | None = None
-    shares_percentage: Decimal | None = None
-    share_capital: Decimal | None = None
-
-
 class UserUpdate(BaseModel):
     role: UserRole | None = None
     person_type: PersonType | None = None
@@ -80,7 +72,6 @@ class UserUpdate(BaseModel):
     tax_id: str | None = None
     phone: str | None = None
     address: str | None = None
-    shareholder: ShareholderUpdate | None = None
 
 
 class UserStatusUpdate(BaseModel):
