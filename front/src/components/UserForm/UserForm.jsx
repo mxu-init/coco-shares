@@ -23,12 +23,12 @@ const ROLE_OPTIONS = [
 ]
 
 const FULL_WIDTH = 12
-const PERSON_TYPE_ALIGNMENT_SX = { display: 'flex', justifyContent: { xs: 'flex-start', sm: 'flex-end' } }
-const PERSON_TYPE_LABEL_SX = { textAlign: { xs: 'left', sm: 'right' } }
+const PERSON_TYPE_ALIGNMENT_SX = { display: 'flex', justifyContent: { xs: 'flex-start', md: 'flex-end' } }
+const PERSON_TYPE_LABEL_SX = { textAlign: { xs: 'left', md: 'right' } }
 
 const FIELD_SIZES = {
-  role: { xs: FULL_WIDTH, sm: 6 },
-  personType: { xs: FULL_WIDTH, sm: 6 },
+  role: { xs: FULL_WIDTH, md: 6 },
+  personType: { xs: FULL_WIDTH, md: 6 },
   firstName: { xs: FULL_WIDTH, sm: 6 },
   lastName: { xs: FULL_WIDTH, sm: 6 },
   taxId: { xs: 6, md: 3 },
