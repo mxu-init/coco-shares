@@ -31,7 +31,7 @@ function UserLoadFeedback({ isLoading, errorStatus }) {
     <Container maxWidth="md" sx={USER_PAGE_SX}>
       <BackButton to={USERS_ROUTE} label="Volver al listado" />
       <Alert severity="error">
-        No se ha podido cargar el usuario. Inténtalo de nuevo.
+        No se ha podido cargar el usuario. Inténtelo de nuevo más tarde.
       </Alert>
     </Container>
   )

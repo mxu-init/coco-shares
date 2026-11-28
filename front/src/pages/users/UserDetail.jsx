@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Box, Chip, Container, Divider, Paper, Stack, Typography } from '@mui/material'
+import { Box, Button, Chip, Container, Divider, Paper, Stack, Typography } from '@mui/material'
+import EditOutlined from '@mui/icons-material/EditOutlined'
 import BackButton from '../../components/BackButton/BackButton'
+import ShareholderForm from '../../components/ShareholderForm/ShareholderForm'
 import UserActions from '../../components/UserActions/UserActions'
 import UserLoadFeedback from '../../components/UserLoadFeedback/UserLoadFeedback'
 import { useUser } from '../../hooks/useUser'
@@ -38,12 +41,18 @@ function UserDetail() {
   const { userId } = useParams()
   const navigate = useNavigate()
   const { user, errorStatus, isLoading, replaceUser } = useUser(userId)
+  const [isEditingShareholder, setIsEditingShareholder] = useState(false)
 
   if (isLoading || errorStatus !== null) {
     return <UserLoadFeedback isLoading={isLoading} errorStatus={errorStatus} />
   }
 
   const { shareholder } = user
+
+  const handleShareholderChange = (updatedShareholder) => {
+    replaceUser({ ...user, shareholder: updatedShareholder })
+    setIsEditingShareholder(false)
+  }
 
   return (
     <Container maxWidth="md" sx={USER_PAGE_SX}>
@@ -84,27 +93,50 @@ function UserDetail() {
 
           <Divider />
 
-          <Box>
-            <Typography variant="h3" component="h2" sx={{ mb: 2 }}>
-              Ficha de accionista
-            </Typography>
-            {shareholder ? (
-              <Box sx={FIELDS_GRID_SX}>
-                <Field label="Acciones" value={formatNumber(shareholder.shares_count)} />
-                <Field
-                  label="Porcentaje de capital"
-                  value={formatPercentage(shareholder.shares_percentage)}
-                />
-                <Field label="Capital social" value={formatCurrency(shareholder.share_capital)} />
-                <Field label="Representante" value={shareholder.representative_name} />
-                <Field label="NIF del representante" value={shareholder.representative_tax_id} />
-              </Box>
-            ) : (
-              <Typography color="text.secondary">
-                Este usuario no tiene ficha de accionista.
-              </Typography>
-            )}
-          </Box>
+          {isEditingShareholder ? (
+            <ShareholderForm
+              userId={user.id}
+              shareholder={shareholder}
+              showForm
+              onCancel={() => setIsEditingShareholder(false)}
+              onShareholderChange={handleShareholderChange}
+            />
+          ) : (
+            <Box>
+              <Stack
+                direction="row"
+                spacing={2}
+                sx={{ mb: 2, alignItems: 'center', justifyContent: 'space-between' }}
+              >
+                <Typography variant="h3" component="h2">
+                  Ficha de accionista
+                </Typography>
+                <Button
+                  variant="outlined"
+                  startIcon={<EditOutlined />}
+                  onClick={() => setIsEditingShareholder(true)}
+                >
+                  {shareholder ? 'Editar ficha' : 'Añadir ficha'}
+                </Button>
+              </Stack>
+              {shareholder ? (
+                <Box sx={FIELDS_GRID_SX}>
+                  <Field label="Acciones" value={formatNumber(shareholder.shares_count)} />
+                  <Field
+                    label="Porcentaje de capital"
+                    value={formatPercentage(shareholder.shares_percentage)}
+                  />
+                  <Field label="Capital social" value={formatCurrency(shareholder.share_capital)} />
+                  <Field label="Representante" value={shareholder.representative_name} />
+                  <Field label="NIF del representante" value={shareholder.representative_tax_id} />
+                </Box>
+              ) : (
+                <Typography color="text.secondary">
+                  Este usuario no tiene ficha de accionista.
+                </Typography>
+              )}
+            </Box>
+          )}
         </Stack>
       </Paper>
     </Container>
