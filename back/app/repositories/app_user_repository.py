@@ -15,17 +15,31 @@ def find_by_id(session: Session, user_id: int) -> AppUser | None:
     return session.get(AppUser, user_id)
 
 
+def add(session: Session, user: AppUser) -> AppUser:
+    session.add(user)
+    session.commit()
+    session.refresh(user)
+    return user
+
+
 def save(session: Session, user: AppUser) -> AppUser:
     session.commit()
     session.refresh(user)
     return user
 
 
-def add(session: Session, user: AppUser) -> AppUser:
-    session.add(user)
+def delete(session: Session, user: AppUser) -> None:
+    session.delete(user)
     session.commit()
-    session.refresh(user)
-    return user
+
+
+def count_active_admins(session: Session) -> int:
+    stmt = select(func.count()).select_from(AppUser).where(
+        AppUser.role == UserRole.ADMIN,
+        AppUser.is_active.is_(True),
+    )
+    return session.scalar(stmt) or 0
+
 
 def list_paginated(
     db: Session,

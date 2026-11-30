@@ -12,6 +12,7 @@ function BottomNav({ sectionItems, activeItem }) {
         left: 0,
         right: 0,
         bottom: 0,
+        zIndex: 'appBar',
         pb: 'env(safe-area-inset-bottom)',
         display: { md: 'none' },
       }}
