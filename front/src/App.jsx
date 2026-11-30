@@ -8,6 +8,7 @@ import Home from './pages/home/Home'
 import Login from './pages/login/Login'
 import AccessDenied from './pages/accessdenied/AccessDenied'
 import NotFound from './pages/notfound/NotFound'
+import Profile from './pages/profile/Profile'
 import Shareholders from './pages/shareholders/Shareholders'
 import Users from './pages/users/Users'
 import UserDetail from './pages/users/UserDetail'
@@ -16,7 +17,7 @@ import EditUser from './pages/users/EditUser'
 import { ADMIN_ROLES, ALL_ROLES } from './userRoles'
 
 function App() {
-  const { currentUser, isLoadingUser } = useCurrentUser()
+  const { currentUser, isLoadingUser, updateCurrentUser } = useCurrentUser()
 
   return (
     <Routes>
@@ -31,6 +32,10 @@ function App() {
           }
         >
           <Route path="/shareholders" element={<Shareholders />} />
+          <Route
+            path="/profile"
+            element={<Profile currentUser={currentUser} onProfileUpdated={updateCurrentUser} />}
+          />
         </Route>
         <Route
           element={

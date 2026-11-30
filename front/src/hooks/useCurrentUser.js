@@ -26,9 +26,11 @@ export const useCurrentUser = () => {
   }, [token])
 
   const isSessionLoaded = loadedSession.token === token
+  const updateCurrentUser = (user) => setLoadedSession({ token, user })
 
   return {
     currentUser: token && isSessionLoaded ? loadedSession.user : null,
     isLoadingUser: Boolean(token) && !isSessionLoaded,
+    updateCurrentUser,
   }
 }

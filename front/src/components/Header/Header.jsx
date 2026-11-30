@@ -5,6 +5,7 @@ import { getFullName, getInitials, getRoleLabel } from './userDetails'
 
 const VISITOR_TITLE = 'Portal del accionista'
 const LOGIN_PATH = '/login'
+const PAGE_TITLES = { '/profile': 'Mi perfil' }
 
 function Header({ user, navigationItems, activeItem }) {
   const { pathname } = useLocation()
@@ -19,7 +20,7 @@ function Header({ user, navigationItems, activeItem }) {
   return (
     <>
       <MobileHeader
-        title={activeItem?.label ?? VISITOR_TITLE}
+        title={activeItem?.label ?? PAGE_TITLES[pathname] ?? VISITOR_TITLE}
         userSummary={userSummary}
         activeItem={activeItem}
         isOnLoginPage={isOnLoginPage}

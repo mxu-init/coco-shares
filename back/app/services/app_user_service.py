@@ -1,3 +1,5 @@
+from typing import Any, TypeVar
+
 from pydantic import ValidationError
 from sqlalchemy.orm import Session
 
@@ -9,10 +11,13 @@ from app.models.app_user_model import AppUser
 from app.models.shareholder_model import Shareholder
 from app.schemas.app_user_schema import (
     PasswordResetRead,
+    ProfileUpdate,
+    RepresentativeUpdate,
     UserCreate,
     UserCreatedRead,
     UserDetailRead,
     UserPageRead,
+    UserPersonalData,
     UserUpdate,
 )
 from app.repositories import app_user_repository
@@ -20,6 +25,7 @@ from app.repositories import app_user_repository
 
 DUPLICATED_EMAIL_MESSAGE = "Ya existe un usuario con ese email"
 DUPLICATED_TAX_ID_MESSAGE = "Ya existe un usuario con ese NIF"
+MISSING_SHAREHOLDER_MESSAGE = "No tienes ficha de accionista"
 USER_NOT_FOUND_MESSAGE = "Usuario no encontrado"
 SELF_ADMIN_ROLE_REMOVAL_MESSAGE = "No puede quitarse a sí mismo el rol de administrador"
 SELF_DEACTIVATION_MESSAGE = "No puede desactivar su propio usuario"
@@ -27,6 +33,9 @@ SELF_DELETION_MESSAGE = "No puede borrar su propio usuario"
 LAST_ACTIVE_ADMIN_MESSAGE = "Debe quedar al menos un administrador activo"
 MIN_ACTIVE_ADMINS = 1
 EDITABLE_USER_FIELDS = ("role", "person_type", "first_name", "last_name", "email", "tax_id", "phone", "address")
+
+PersonalDataSchema = TypeVar("PersonalDataSchema", bound=UserPersonalData)
+
 
 def list_users(
     db: Session,
@@ -66,7 +75,7 @@ def get_user(db: Session, user_id: int) -> AppUser:
 
 def create_user(db: Session, user_data: UserCreate) -> UserCreatedRead:
     apply_person_type_rules(user_data)
-    ensure_shareholder_has_contact(user_data, is_shareholder=user_data.shareholder is not None)
+    ensure_shareholder_has_contact(user_data, has_shareholder=user_data.shareholder is not None)
     ensure_user_is_unique(db, user_data)
     user = app_user_repository.add(db, build_user(user_data))
     created_user = UserDetailRead.model_validate(user)
@@ -74,33 +83,79 @@ def create_user(db: Session, user_data: UserCreate) -> UserCreatedRead:
     return UserCreatedRead(**created_user.model_dump(), activation_token=activation_token)
 
 
-def apply_person_type_rules(user_data: UserCreate) -> None:
-    if user_data.person_type == PersonType.INDIVIDUAL:
-        ensure_individual_is_valid(user_data)
+def update_profile(db: Session, user: AppUser, profile_data: ProfileUpdate) -> AppUser:
+    ensure_user_has_shareholder_to_update(user, profile_data)
+    personal_data = merge_personal_data(user, profile_data)
+    apply_person_type_rules(personal_data)
+    ensure_shareholder_has_contact(personal_data, has_shareholder=user.shareholder is not None)
+    ensure_tax_id_is_unique(db, personal_data.tax_id, current_user_id=user.id)
+    apply_profile_changes(user, personal_data, profile_data.shareholder)
+    return app_user_repository.save(db, user)
+
+
+def ensure_user_has_shareholder_to_update(user: AppUser, profile_data: ProfileUpdate) -> None:
+    if profile_data.shareholder is not None and user.shareholder is None:
+        raise InvalidDataError(MISSING_SHAREHOLDER_MESSAGE)
+
+
+def merge_personal_data(user: AppUser, profile_data: ProfileUpdate) -> UserPersonalData:
+    current_data = {field: getattr(user, field) for field in UserPersonalData.model_fields}
+    changes = profile_data.model_dump(exclude_unset=True, exclude={"shareholder"})
+    return validate_merged_values(UserPersonalData, {**current_data, **changes})
+
+
+def validate_merged_values(schema: type[PersonalDataSchema], merged_values: dict[str, Any]) -> PersonalDataSchema:
+    try:
+        return schema.model_validate(merged_values)
+    except ValidationError:
+        raise InvalidDataError() from None
+
+
+def apply_profile_changes(
+    user: AppUser, personal_data: UserPersonalData, representative_data: RepresentativeUpdate | None
+) -> None:
+    apply_user_changes(user, personal_data)
+    if representative_data is None:
+        return
+    for field, value in representative_data.model_dump(exclude_unset=True).items():
+        setattr(user.shareholder, field, value)
+
+
+def apply_person_type_rules(personal_data: UserPersonalData) -> None:
+    if personal_data.person_type == PersonType.INDIVIDUAL:
+        ensure_individual_is_valid(personal_data)
     else:
-        ensure_legal_entity_is_valid(user_data)
+        ensure_legal_entity_is_valid(personal_data)
 
 
-def ensure_individual_is_valid(user_data: UserCreate) -> None:
-    if not user_data.last_name or not is_valid_dni_or_nie(user_data.tax_id):
+def ensure_individual_is_valid(personal_data: UserPersonalData) -> None:
+    if not personal_data.last_name or not is_valid_dni_or_nie(personal_data.tax_id):
         raise InvalidDataError()
 
 
-def ensure_legal_entity_is_valid(user_data: UserCreate) -> None:
-    user_data.last_name = None
-    if not is_valid_nif(user_data.tax_id):
+def ensure_legal_entity_is_valid(personal_data: UserPersonalData) -> None:
+    personal_data.last_name = None
+    if not is_valid_nif(personal_data.tax_id):
         raise InvalidDataError()
 
 
-def ensure_shareholder_has_contact(user_data: UserCreate, is_shareholder: bool) -> None:
-    if is_shareholder and not (user_data.phone and user_data.address):
+def ensure_shareholder_has_contact(personal_data: UserPersonalData, has_shareholder: bool) -> None:
+    if has_shareholder and not (personal_data.phone and personal_data.address):
         raise InvalidDataError()
 
 
 def ensure_user_is_unique(db: Session, user_data: UserCreate, current_user_id: int | None = None) -> None:
-    if is_taken_by_another_user(app_user_repository.find_by_email(db, user_data.email), current_user_id):
+    ensure_email_is_unique(db, user_data.email, current_user_id)
+    ensure_tax_id_is_unique(db, user_data.tax_id, current_user_id)
+
+
+def ensure_email_is_unique(db: Session, email: str, current_user_id: int | None = None) -> None:
+    if is_taken_by_another_user(app_user_repository.find_by_email(db, email), current_user_id):
         raise ConflictError(DUPLICATED_EMAIL_MESSAGE)
-    if is_taken_by_another_user(app_user_repository.find_by_tax_id(db, user_data.tax_id), current_user_id):
+
+
+def ensure_tax_id_is_unique(db: Session, tax_id: str, current_user_id: int | None = None) -> None:
+    if is_taken_by_another_user(app_user_repository.find_by_tax_id(db, tax_id), current_user_id):
         raise ConflictError(DUPLICATED_TAX_ID_MESSAGE)
 
 
@@ -124,7 +179,7 @@ def update_user(db: Session, user_id: int, changes: UserUpdate, current_user: Ap
     if user.role == UserRole.ADMIN and user_data.role != UserRole.ADMIN:
         protect_admin_access(db, user, current_user, SELF_ADMIN_ROLE_REMOVAL_MESSAGE)
     apply_person_type_rules(user_data)
-    ensure_shareholder_has_contact(user_data, is_shareholder=user.shareholder is not None)
+    ensure_shareholder_has_contact(user_data, has_shareholder=user.shareholder is not None)
     ensure_user_is_unique(db, user_data, current_user_id=user.id)
     apply_user_changes(user, user_data)
     return app_user_repository.save(db, user)
@@ -133,13 +188,10 @@ def update_user(db: Session, user_id: int, changes: UserUpdate, current_user: Ap
 def merge_user_changes(user: AppUser, changes: UserUpdate) -> UserCreate:
     user_values = {field: getattr(user, field) for field in EDITABLE_USER_FIELDS}
     user_values.update(changes.model_dump(exclude_unset=True))
-    try:
-        return UserCreate.model_validate(user_values)
-    except ValidationError:
-        raise InvalidDataError() from None
+    return validate_merged_values(UserCreate, user_values)
 
 
-def apply_user_changes(user: AppUser, user_data: UserCreate) -> None:
+def apply_user_changes(user: AppUser, user_data: UserPersonalData) -> None:
     for field, value in user_data.model_dump(exclude={"shareholder"}).items():
         setattr(user, field, value)
 
