@@ -33,3 +33,15 @@ class CurrentMeetingRead(BaseModel):
     published_at: datetime | None
     calls: list[MeetingCallRead]
     documents: list[DocumentRead]
+
+    class MeetingHistoryRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    type: MeetingType
+    title: str
+    announcement: str
+    legal_terms: str
+    published_at: datetime | None
+    calls: list[MeetingCallRead]
+    documents: list[DocumentRead]
