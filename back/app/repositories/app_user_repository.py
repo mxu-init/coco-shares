@@ -15,6 +15,12 @@ def find_by_id(session: Session, user_id: int) -> AppUser | None:
     return session.get(AppUser, user_id)
 
 
+def save(session: Session, user: AppUser) -> AppUser:
+    session.commit()
+    session.refresh(user)
+    return user
+
+
 def add(session: Session, user: AppUser) -> AppUser:
     session.add(user)
     session.commit()

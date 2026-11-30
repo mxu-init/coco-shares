@@ -1,7 +1,8 @@
 from datetime import datetime
 from decimal import Decimal
+from typing import Self
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.enums import PersonType, UserRole
 from app.core.tax_id_validators import normalize_tax_id
@@ -24,6 +25,7 @@ from app.models.shareholder_model import (
 )
 
 EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+NON_NULLABLE_PROFILE_FIELDS = ("person_type", "first_name", "tax_id", "shareholder")
 
 
 class ShareholderCreate(BaseModel):
@@ -39,17 +41,25 @@ class ShareholderCreate(BaseModel):
     share_capital: Decimal = Field(ge=0, max_digits=SHARE_CAPITAL_PRECISION, decimal_places=SHARE_CAPITAL_SCALE)
 
 
-class UserCreate(BaseModel):
+class UserPersonalData(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
 
-    role: UserRole
     person_type: PersonType
     first_name: str = Field(min_length=1, max_length=FIRST_NAME_MAX_LENGTH)
     last_name: str | None = Field(None, max_length=LAST_NAME_MAX_LENGTH)
-    email: str = Field(max_length=EMAIL_MAX_LENGTH, pattern=EMAIL_PATTERN)
     tax_id: str
     phone: str | None = Field(None, max_length=PHONE_MAX_LENGTH)
     address: str | None = Field(None, max_length=ADDRESS_MAX_LENGTH)
+
+    @field_validator("tax_id")
+    @classmethod
+    def normalize_tax_id_value(cls, tax_id: str) -> str:
+        return normalize_tax_id(tax_id)
+
+
+class UserCreate(UserPersonalData):
+    role: UserRole
+    email: str = Field(max_length=EMAIL_MAX_LENGTH, pattern=EMAIL_PATTERN)
     shareholder: ShareholderCreate | None = None
 
     @field_validator("email")
@@ -57,10 +67,34 @@ class UserCreate(BaseModel):
     def lowercase_email(cls, email: str) -> str:
         return email.lower()
 
-    @field_validator("tax_id")
-    @classmethod
-    def normalize_tax_id_value(cls, tax_id: str) -> str:
-        return normalize_tax_id(tax_id)
+
+class RepresentativeUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    representative_name: str | None = Field(None, max_length=REPRESENTATIVE_NAME_MAX_LENGTH)
+    representative_tax_id: str | None = Field(None, max_length=REPRESENTATIVE_TAX_ID_MAX_LENGTH)
+
+
+class ProfileUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    person_type: PersonType | None = None
+    first_name: str | None = Field(None, min_length=1, max_length=FIRST_NAME_MAX_LENGTH)
+    last_name: str | None = Field(None, max_length=LAST_NAME_MAX_LENGTH)
+    tax_id: str | None = None
+    phone: str | None = Field(None, max_length=PHONE_MAX_LENGTH)
+    address: str | None = Field(None, max_length=ADDRESS_MAX_LENGTH)
+    shareholder: RepresentativeUpdate | None = None
+
+    @model_validator(mode="after")
+    def reject_null_required_fields(self) -> Self:
+        null_fields = [
+            field for field in NON_NULLABLE_PROFILE_FIELDS
+            if field in self.model_fields_set and getattr(self, field) is None
+        ]
+        if null_fields:
+            raise ValueError(f"Fields cannot be null: {', '.join(null_fields)}")
+        return self
 
 class ShareholderRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
