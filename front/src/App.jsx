@@ -12,6 +12,7 @@ import Shareholders from './pages/shareholders/Shareholders'
 import Users from './pages/users/Users'
 import UserDetail from './pages/users/UserDetail'
 import NewUser from './pages/users/NewUser'
+import EditUser from './pages/users/EditUser'
 import { ADMIN_ROLES, ALL_ROLES } from './userRoles'
 
 function App() {
@@ -37,6 +38,7 @@ function App() {
           }
         >
           <Route path="/users/new" element={<NewUser />} />
+          <Route path="/management/users/:userId/edit" element={<EditUser />} />
         </Route>
         <Route
           element={

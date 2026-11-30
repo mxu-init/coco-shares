@@ -62,6 +62,22 @@ class UserCreate(BaseModel):
     def normalize_tax_id_value(cls, tax_id: str) -> str:
         return normalize_tax_id(tax_id)
 
+
+class UserUpdate(BaseModel):
+    role: UserRole | None = None
+    person_type: PersonType | None = None
+    first_name: str | None = None
+    last_name: str | None = None
+    email: str | None = None
+    tax_id: str | None = None
+    phone: str | None = None
+    address: str | None = None
+
+
+class UserStatusUpdate(BaseModel):
+    is_active: bool
+
+
 class ShareholderRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -95,6 +111,10 @@ class UserDetailRead(UserListRead):
 
 
 class UserCreatedRead(UserDetailRead):
+    activation_token: str
+
+
+class PasswordResetRead(BaseModel):
     activation_token: str
 
 
