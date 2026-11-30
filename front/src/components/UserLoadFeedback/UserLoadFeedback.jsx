@@ -1,4 +1,4 @@
-import { Alert, Container, LinearProgress } from '@mui/material'
+import { Alert, Box, LinearProgress } from '@mui/material'
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined'
 import BackButton from '../BackButton/BackButton'
 import EmptyState from '../EmptyState/EmptyState'
@@ -9,9 +9,9 @@ const NOT_FOUND_STATUSES = [404, 422]
 function UserLoadFeedback({ isLoading, errorStatus }) {
   if (isLoading) {
     return (
-      <Container maxWidth="md" sx={USER_PAGE_SX}>
+      <Box sx={USER_PAGE_SX}>
         <LinearProgress />
-      </Container>
+      </Box>
     )
   }
 
@@ -28,12 +28,12 @@ function UserLoadFeedback({ isLoading, errorStatus }) {
   }
 
   return (
-    <Container maxWidth="md" sx={USER_PAGE_SX}>
+    <Box sx={USER_PAGE_SX}>
       <BackButton to={USERS_ROUTE} label="Volver al listado" />
       <Alert severity="error">
         No se ha podido cargar el usuario. Inténtelo de nuevo más tarde.
       </Alert>
-    </Container>
+    </Box>
   )
 }
 

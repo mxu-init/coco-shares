@@ -3,8 +3,9 @@ import { Link as RouterLink } from 'react-router-dom'
 import {
   Alert,
   Box,
+  Button,
   Chip,
-  Container,
+  IconButton,
   LinearProgress,
   Link,
   MenuItem,
@@ -20,14 +21,17 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import EditOutlined from '@mui/icons-material/EditOutlined'
+import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined'
 import { getUsers } from '../../api/usersApi'
-import { ROLE_LABELS, getFullName, getUserPath } from './userConfig'
+import { NEW_USER_PATH, ROLE_LABELS, getFullName, getUserPath } from './userConfig'
 
 const SEARCH_DELAY_MS = 400
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50]
 const STATUS_OPTIONS = { active: 'Activos', inactive: 'Inactivos' }
 const SELECT_SLOT_PROPS = { select: { displayEmpty: true }, inputLabel: { shrink: true } }
 const HIDDEN_ON_MOBILE = { display: { xs: 'none', md: 'table-cell' } }
+const TABLE_COLUMNS_COUNT = 6
 
 function Users() {
   const [search, setSearch] = useState('')
@@ -91,10 +95,15 @@ function Users() {
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 } }}>
-      <Typography variant="h1" sx={{ mb: 3 }}>
-        Usuarios
-      </Typography>
+    <Box component="section">
+      <Stack direction="row" sx={{ mb: 3, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+        <Typography variant="h3" component="h2">
+          Usuarios
+        </Typography>
+        <Button component={RouterLink} to={NEW_USER_PATH} variant="contained" startIcon={<PersonAddOutlined />}>
+          Nuevo usuario
+        </Button>
+      </Stack>
 
       <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 3 }}>
         <TextField
@@ -152,6 +161,7 @@ function Users() {
                 <TableCell sx={HIDDEN_ON_MOBILE}>NIF</TableCell>
                 <TableCell>Rol</TableCell>
                 <TableCell>Estado</TableCell>
+                <TableCell align="right">Acciones</TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
@@ -179,11 +189,20 @@ function Users() {
                       color={user.is_active ? 'success' : 'default'}
                     />
                   </TableCell>
+                  <TableCell align="right">
+                    <IconButton
+                      component={RouterLink}
+                      to={getUserPath(user.id)}
+                      aria-label={`Gestionar a ${getFullName(user)}`}
+                    >
+                      <EditOutlined />
+                    </IconButton>
+                  </TableCell>
                 </TableRow>
               ))}
               {!isLoading && !result.failed && users.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={5} align="center">
+                  <TableCell colSpan={TABLE_COLUMNS_COUNT} align="center">
                     No se han encontrado usuarios.
                   </TableCell>
                 </TableRow>
@@ -203,7 +222,7 @@ function Users() {
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
         />
       </Paper>
-    </Container>
+    </Box>
   )
 }
 

@@ -1,5 +1,6 @@
 import './App.css'
-import { Route, Routes } from 'react-router-dom'
+import { Navigate, Route, Routes } from 'react-router-dom'
+import ComingSoonSection from './components/ComingSoonSection/ComingSoonSection'
 import Layout from './components/Layout/Layout'
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import { useCurrentUser } from './hooks/useCurrentUser'
@@ -7,6 +8,8 @@ import Activate from './pages/activate/Activate'
 import Home from './pages/home/Home'
 import Login from './pages/login/Login'
 import AccessDenied from './pages/accessdenied/AccessDenied'
+import Management from './pages/management/Management'
+import { MEETINGS_MANAGEMENT_PATH, TEXTS_MANAGEMENT_PATH } from './pages/management/managementSections'
 import NotFound from './pages/notfound/NotFound'
 import Profile from './pages/profile/Profile'
 import Shareholders from './pages/shareholders/Shareholders'
@@ -14,7 +17,8 @@ import Users from './pages/users/Users'
 import UserDetail from './pages/users/UserDetail'
 import NewUser from './pages/users/NewUser'
 import EditUser from './pages/users/EditUser'
-import { ADMIN_ROLES, ALL_ROLES } from './userRoles'
+import { MANAGEMENT_ROUTE, NEW_USER_PATH, USERS_ROUTE } from './pages/users/userConfig'
+import { ADMIN_ROLES, ALL_ROLES, MANAGEMENT_ROLES } from './userRoles'
 
 function App() {
   const { currentUser, isLoadingUser, updateCurrentUser } = useCurrentUser()
@@ -39,19 +43,24 @@ function App() {
         </Route>
         <Route
           element={
-            <ProtectedRoute currentUser={currentUser} isLoadingUser={isLoadingUser} allowedRoles={ADMIN_ROLES} />
+            <ProtectedRoute currentUser={currentUser} isLoadingUser={isLoadingUser} allowedRoles={MANAGEMENT_ROLES} />
           }
         >
-          <Route path="/users/new" element={<NewUser />} />
-          <Route path="/management/users/:userId/edit" element={<EditUser />} />
-        </Route>
-        <Route
-          element={
-            <ProtectedRoute currentUser={currentUser} isLoadingUser={isLoadingUser} allowedRoles={ADMIN_ROLES} />
-          }
-        >
-          <Route path="/management/users" element={<Users />} />
-          <Route path="/management/users/:userId" element={<UserDetail />} />
+          <Route path={MANAGEMENT_ROUTE} element={<Management currentUser={currentUser} />}>
+            <Route index element={<Navigate to={MEETINGS_MANAGEMENT_PATH} replace />} />
+            <Route path={MEETINGS_MANAGEMENT_PATH} element={<ComingSoonSection title="Juntas" />} />
+            <Route path={TEXTS_MANAGEMENT_PATH} element={<ComingSoonSection title="Textos editables" />} />
+            <Route
+              element={
+                <ProtectedRoute currentUser={currentUser} isLoadingUser={isLoadingUser} allowedRoles={ADMIN_ROLES} />
+              }
+            >
+              <Route path={USERS_ROUTE} element={<Users />} />
+              <Route path={NEW_USER_PATH} element={<NewUser />} />
+              <Route path={`${USERS_ROUTE}/:userId`} element={<UserDetail />} />
+              <Route path={`${USERS_ROUTE}/:userId/edit`} element={<EditUser />} />
+            </Route>
+          </Route>
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>
