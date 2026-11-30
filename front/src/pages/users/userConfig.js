@@ -1,6 +1,10 @@
-export const USERS_ROUTE = '/management/users'
+export const MANAGEMENT_ROUTE = '/management'
 
-export const USER_PAGE_SX = { py: { xs: 3, md: 5 } }
+export const USERS_ROUTE = `${MANAGEMENT_ROUTE}/users`
+
+export const NEW_USER_PATH = `${USERS_ROUTE}/new`
+
+export const USER_PAGE_SX = { width: '100%', maxWidth: 'md' }
 
 export const getUserPath = (userId) => `${USERS_ROUTE}/${userId}`
 

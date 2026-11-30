@@ -69,6 +69,16 @@ describe('Users', () => {
 
       const link = await screen.findByRole('link', { name: 'Nombre1 Apellido1' })
       expect(link.getAttribute('href')).toBe('/management/users/1')
+      expect(screen.getByRole('link', { name: 'Gestionar a Nombre1 Apellido1' }).getAttribute('href')).toBe(
+        '/management/users/1',
+      )
+    })
+
+    it('links to the new user form', async () => {
+      renderUsers()
+
+      const link = await screen.findByRole('link', { name: 'Nuevo usuario' })
+      expect(link.getAttribute('href')).toBe('/management/users/new')
     })
 
     it('shows a message when there are no users', async () => {

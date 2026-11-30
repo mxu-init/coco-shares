@@ -1,12 +1,12 @@
 import { useNavigate, useParams } from 'react-router-dom'
-import { Container, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import BackButton from '../../components/BackButton/BackButton'
 import UserForm from '../../components/UserForm/UserForm'
 import UserLoadFeedback from '../../components/UserLoadFeedback/UserLoadFeedback'
 import { buildUserForm } from '../../components/UserForm/userFormData'
 import { useUser } from '../../hooks/useUser'
 import { updateUser } from '../../services/userService'
-import { getUserPath } from './userConfig'
+import { USER_PAGE_SX, getUserPath } from './userConfig'
 
 function EditUser() {
   const { userId } = useParams()
@@ -25,9 +25,9 @@ function EditUser() {
   }
 
   return (
-    <Container maxWidth="md" sx={{ py: { xs: 4, md: 6 } }}>
+    <Box sx={USER_PAGE_SX}>
       <BackButton to={userPath} label="Volver al usuario" />
-      <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
+      <Typography variant="h3" component="h2" sx={{ mb: 3 }}>
         Editar usuario
       </Typography>
       <UserForm
@@ -36,7 +36,7 @@ function EditUser() {
         onSubmit={saveUser}
         includesShareholder={false}
       />
-    </Container>
+    </Box>
   )
 }
 

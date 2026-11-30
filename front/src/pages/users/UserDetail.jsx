@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Box, Button, Chip, Container, Divider, Paper, Stack, Typography } from '@mui/material'
+import { Box, Button, Chip, Divider, Paper, Stack, Typography } from '@mui/material'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import BackButton from '../../components/BackButton/BackButton'
 import ShareholderForm from '../../components/ShareholderForm/ShareholderForm'
@@ -55,13 +55,13 @@ function UserDetail() {
   }
 
   return (
-    <Container maxWidth="md" sx={USER_PAGE_SX}>
+    <Box sx={USER_PAGE_SX}>
       <BackButton to={USERS_ROUTE} label="Volver al listado" />
 
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 4 } }}>
         <Stack spacing={3}>
           <Box>
-            <Typography variant="h1" sx={{ mb: 1 }}>
+            <Typography variant="h3" component="h2" sx={{ mb: 1 }}>
               {getFullName(user)}
             </Typography>
             <Stack direction="row" spacing={1}>
@@ -139,7 +139,7 @@ function UserDetail() {
           )}
         </Stack>
       </Paper>
-    </Container>
+    </Box>
   )
 }
 
