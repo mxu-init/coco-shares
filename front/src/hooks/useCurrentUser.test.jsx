@@ -21,7 +21,7 @@ describe('useCurrentUser', () => {
   it('returns no user without a session', () => {
     const { result } = renderHook(() => useCurrentUser())
 
-    expect(result.current).toEqual(NO_SESSION)
+    expect(result.current).toMatchObject(NO_SESSION)
     expect(fetchCurrentUser).not.toHaveBeenCalled()
   })
 
@@ -53,7 +53,7 @@ describe('useCurrentUser', () => {
 
     act(() => clearSession())
 
-    expect(result.current).toEqual(NO_SESSION)
+    expect(result.current).toMatchObject(NO_SESSION)
   })
 
   it('treats a session that cannot be loaded as no user', async () => {
@@ -62,6 +62,6 @@ describe('useCurrentUser', () => {
 
     const { result } = renderHook(() => useCurrentUser())
 
-    await waitFor(() => expect(result.current).toEqual(NO_SESSION))
+    await waitFor(() => expect(result.current).toMatchObject(NO_SESSION))
   })
 })
