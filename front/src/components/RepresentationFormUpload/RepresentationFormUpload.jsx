@@ -8,6 +8,7 @@ import { FILE_RULES_HINT, formatFileSize, validatePdfFile } from './representati
 
 const SENT_TITLE = 'Su boletín se ha enviado'
 const SENT_MESSAGE = 'Se ha remitido por correo electrónico a la sociedad.'
+const DEFAULT_SUBMIT_LABEL = 'Enviar boletín'
 
 function SelectedFile({ file, isSending, onRemove }) {
   return (
@@ -35,7 +36,7 @@ function FilePicker({ onFileChange }) {
   )
 }
 
-function RepresentationFormUpload({ meetingId, onSent }) {
+function RepresentationFormUpload({ meetingId, submitLabel = DEFAULT_SUBMIT_LABEL, onSent, onSendFailed }) {
   const [selectedFile, setSelectedFile] = useState(null)
   const [fileError, setFileError] = useState('')
   const [submitError, setSubmitError] = useState('')
@@ -68,6 +69,7 @@ function RepresentationFormUpload({ meetingId, onSent }) {
       onSent?.(representationForm)
     } catch (error) {
       setSubmitError(error.message)
+      onSendFailed?.()
     } finally {
       setIsSending(false)
     }
@@ -75,7 +77,7 @@ function RepresentationFormUpload({ meetingId, onSent }) {
 
   if (isSent) {
     return (
-      <Alert severity="success" sx={{ mt: 2 }}>
+      <Alert severity="success">
         <strong>{SENT_TITLE}</strong>. {SENT_MESSAGE}
       </Alert>
     )
@@ -87,7 +89,7 @@ function RepresentationFormUpload({ meetingId, onSent }) {
       noValidate
       onSubmit={handleSubmit}
       aria-label="Enviar boletín de representación"
-      sx={{ display: 'grid', gap: 2, mt: 2 }}
+      sx={{ display: 'grid', gap: 2 }}
     >
       <Typography variant="body2" color="text.secondary">
         {FILE_RULES_HINT}
@@ -100,7 +102,7 @@ function RepresentationFormUpload({ meetingId, onSent }) {
       {fileError && <Alert severity="error">{fileError}</Alert>}
       {submitError && <Alert severity="error">{submitError}</Alert>}
       <Button type="submit" variant="contained" disabled={!selectedFile || isSending} sx={{ justifySelf: 'start' }}>
-        {isSending ? 'Enviando…' : 'Enviar boletín'}
+        {isSending ? 'Enviando…' : submitLabel}
       </Button>
     </Box>
   )

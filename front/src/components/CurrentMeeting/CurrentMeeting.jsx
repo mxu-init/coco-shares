@@ -1,5 +1,5 @@
 import { Box, Container, Link, Paper, Typography } from '@mui/material'
-import RepresentationFormUpload from '../RepresentationFormUpload/RepresentationFormUpload'
+import RepresentationFormSection from '../RepresentationFormUpload/RepresentationFormSection'
 import { canSendRepresentationForm } from '../RepresentationFormUpload/representationFormRules'
 import { formatCallDateTime, formatUploadDate } from './meetingFormatters'
 
@@ -92,7 +92,7 @@ function CurrentMeeting({ meeting, currentUser }) {
             Si no va a asistir, descargue el boletín en blanco, fírmelo y súbalo en PDF. Solo puede enviar un
             boletín por junta.
           </Typography>
-          {canSendRepresentationForm(currentUser) && <RepresentationFormUpload meetingId={meeting.id} />}
+          {canSendRepresentationForm(currentUser) && <RepresentationFormSection meetingId={meeting.id} />}
         </MeetingSection>
       </Box>
     </Container>
