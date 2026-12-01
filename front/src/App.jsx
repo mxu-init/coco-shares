@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import ComingSoonSection from './components/ComingSoonSection/ComingSoonSection'
 import Layout from './components/Layout/Layout'
 import MeetingDetail from './pages/meetings/MeetingDetail'
-import MeetingHistory from './pages/meetings/MeetingHistory'
+import MeetingsHistory from "./pages/meetings/MeetingsHistory";
 import Meetings from './pages/meetings/Meetings'
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import { useCurrentUser } from './hooks/useCurrentUser'
@@ -39,7 +39,7 @@ function App() {
           }
         >
           <Route path="/meetings" element={<Meetings />} />
-          <Route path="/meetings/history" element={<MeetingHistory />} />
+          <Route path="/meetings/history" element={<MeetingsHistory />} />
           <Route path="/meetings/:meetingId" element={<MeetingDetail />} />
           
           <Route path="/shareholders" element={<Shareholders />} />
@@ -55,7 +55,7 @@ function App() {
         >
           <Route path={MANAGEMENT_ROUTE} element={<Management currentUser={currentUser} />}>
             <Route index element={<Navigate to={MEETINGS_MANAGEMENT_PATH} replace />} />
-            <Route path={MEETINGS_MANAGEMENT_PATH} element={<ComingSoonSection title="Juntas" />} />
+            <Route path={MEETINGS_MANAGEMENT_PATH} element={<ManagementMeetings />} />
             <Route path={TEXTS_MANAGEMENT_PATH} element={<ComingSoonSection title="Textos editables" />} />
             <Route
               element={
