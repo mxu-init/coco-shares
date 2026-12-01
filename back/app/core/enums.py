@@ -21,6 +21,11 @@ class MeetingStatus(StrEnum):
     DRAFT = "draft"
     PUBLISHED = "published"
 
+class MeetingPhase(str, Enum):
+    DRAFT = "draft"
+    CURRENT = "current"
+    HISTORIC = "historic"
+
 
 class RepresentationFormStatus(StrEnum):
     SENT = "sent"
