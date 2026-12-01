@@ -4,7 +4,7 @@ import {
   Alert, Box, CircularProgress, MenuItem, Select, Table, TableBody,
   TableCell, TableHead, TableRow, Typography,
 } from "@mui/material";
-import { getMeetings } from "../../api/meetings";
+import { fetchMeetings } from "../../services/meetingService";
 
 const PHASES = [
   { value: "", label: "Todas" },
@@ -21,9 +21,10 @@ export default function ManagementMeetings() {
 
   useEffect(() => {
     setLoading(true);
-    getMeetings(phase || undefined)
+    setError(null);
+    fetchMeetings(phase || undefined)
       .then(setMeetings)
-      .catch(() => setError("No se pudo cargar el listado."))
+      .catch((err) => setError(err.message))
       .finally(() => setLoading(false));
   }, [phase]);
 
