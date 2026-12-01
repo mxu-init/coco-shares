@@ -33,6 +33,8 @@ class Settings(BaseSettings):
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_FROM: str = ""
+    SMTP_USE_TLS: bool = True
+    SMTP_TIMEOUT_SECONDS: int = 30
     REPRESENTATION_EMAIL: str = ""
 
     FIRST_ADMIN_EMAIL: str

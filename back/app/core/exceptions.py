@@ -23,3 +23,7 @@ class PermissionDeniedError(AppError):
 
 class InvalidDataError(AppError):
     default_message = "Los datos enviados no son válidos"
+
+
+class EmailDeliveryError(AppError):
+    default_message = "No se ha podido enviar el correo. Inténtelo de nuevo más tarde"
