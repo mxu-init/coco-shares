@@ -1,40 +1,65 @@
-import { useEffect, useState } from "react";
-import { Link as RouterLink } from "react-router-dom";
-import { Alert, Box, CircularProgress, List, ListItemButton, ListItemText, Typography } from "@mui/material";
-import { getMeetings } from "../api/meetings";
+import { useEffect, useState } from 'react'
+import { Alert, Box, CircularProgress, Container, Typography } from '@mui/material'
+import MeetingSummaryCard from '../../components/MeetingSummaryCard/MeetingSummaryCard'
+import { fetchMeetings } from '../../services/meetingService'
 
-export default function MeetingsHistory() {
-  const [meetings, setMeetings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
+const HISTORIC_PHASE = 'historic'
 
-  useEffect(() => {
-    getMeetings("historic")
-      .then(setMeetings)
-      .catch(() => setError("No se pudo cargar el histórico de juntas."))
-      .finally(() => setLoading(false));
-  }, []);
+function MeetingHistoryContent({ result }) {
+  if (result === null) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+        <CircularProgress aria-label="Cargando el histórico de juntas" />
+      </Box>
+    )
+  }
 
-  if (loading) return <CircularProgress />;
-  if (error) return <Alert severity="error">{error}</Alert>;
+  if (result.errorMessage) return <Alert severity="error">{result.errorMessage}</Alert>
+
+  if (result.meetings.length === 0) {
+    return (
+      <Typography variant="body1" color="text.secondary">
+        Todavía no hay juntas anteriores.
+      </Typography>
+    )
+  }
 
   return (
-    <Box>
-      <Typography variant="h5" gutterBottom>Histórico de juntas</Typography>
-      {meetings.length === 0 ? (
-        <Alert severity="info">Todavía no hay juntas pasadas.</Alert>
-      ) : (
-        <List>
-          {meetings.map((m) => (
-            <ListItemButton key={m.id} component={RouterLink} to={`/meetings/${m.id}`}>
-              <ListItemText
-                primary={m.title}
-                secondary={new Date(m.last_call_at).toLocaleDateString("es-ES")}
-              />
-            </ListItemButton>
-          ))}
-        </List>
-      )}
+    <Box sx={{ display: 'grid', gap: 1.5 }}>
+      {result.meetings.map((meeting) => (
+        <MeetingSummaryCard key={meeting.id} meeting={meeting} />
+      ))}
     </Box>
-  );
+  )
 }
+
+function MeetingHistory() {
+  const [result, setResult] = useState(null)
+
+  useEffect(() => {
+    let isCurrentRequest = true
+
+    fetchMeetings(HISTORIC_PHASE)
+      .then((meetings) => {
+        if (isCurrentRequest) setResult({ meetings, errorMessage: null })
+      })
+      .catch((error) => {
+        if (isCurrentRequest) setResult({ meetings: [], errorMessage: error.message })
+      })
+
+    return () => {
+      isCurrentRequest = false
+    }
+  }, [])
+
+  return (
+    <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
+      <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
+        Histórico de juntas
+      </Typography>
+      <MeetingHistoryContent result={result} />
+    </Container>
+  )
+}
+
+export default MeetingHistory
