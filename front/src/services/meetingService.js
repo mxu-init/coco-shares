@@ -1,6 +1,7 @@
 import api from './api'
 
 const MEETINGS_PATH = '/meetings'
+const CURRENT_MEETING_PATH = `${MEETINGS_PATH}/current`
 const DEFAULT_TEXTS_PATH = `${MEETINGS_PATH}/default-texts`
 const NOT_FOUND = 404
 const UNPROCESSABLE_CONTENT = 422
@@ -14,7 +15,7 @@ const getErrorMessage = (error) =>
 
 export const fetchCurrentMeeting = async () => {
   try {
-    const response = await api.get('/meetings/current')
+    const response = await api.get(CURRENT_MEETING_PATH)
     return { meeting: response.data, noMeetingMessage: null }
   } catch (error) {
     if (error.response?.status === NOT_FOUND) {
