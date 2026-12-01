@@ -7,24 +7,6 @@ from app.core.enums import MeetingStatus
 from app.models.meeting_call_model import MeetingCall
 from app.models.meeting_model import Meeting
 
-from app.models.meeting import Meeting
-
-
-class MeetingRepository:
-    def __init__(self, db: Session):
-        self.db = db
-
-    def list_all(self) -> list[Meeting]:
-        stmt = select(Meeting).options(selectinload(Meeting.calls))
-        return list(self.db.scalars(stmt).all())
-
-    def get_with_relations(self, meeting_id: int) -> Meeting | None:
-        stmt = (
-            select(Meeting)
-            .where(Meeting.id == meeting_id)
-            .options(selectinload(Meeting.calls), selectinload(Meeting.documents))
-        )
-        return self.db.scalars(stmt).first()
 
 def find_current(db: Session, now: datetime) -> Meeting | None:
     last_call = (
@@ -41,3 +23,18 @@ def find_current(db: Session, now: datetime) -> Meeting | None:
         .limit(1)
     )
     return db.scalar(stmt)
+
+
+def find_all(db: Session) -> list[Meeting]:
+    stmt = select(Meeting).options(selectinload(Meeting.calls))
+    return list(db.scalars(stmt))
+
+
+def find_by_id(db: Session, meeting_id: int) -> Meeting | None:
+    stmt = (
+        select(Meeting)
+        .where(Meeting.id == meeting_id)
+        .options(selectinload(Meeting.calls), selectinload(Meeting.documents))
+    )
+    return db.scalar(stmt)
+
