@@ -1,80 +1,54 @@
-import { useEffect, useState } from 'react'
-import { Alert, Box, CircularProgress, Container, MenuItem, TextField, Typography } from '@mui/material'
-import MeetingSummaryCard from '../../components/MeetingSummaryCard/MeetingSummaryCard'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import MeetingsManagement from './MeetingsManagement'
 import { fetchMeetings } from '../../services/meetingService'
-import { ALL_PHASES, MEETING_PHASE_LABELS } from './meetingConfig'
 
-function MeetingsManagementContent({ result, isLoading }) {
-  if (isLoading) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
-        <CircularProgress aria-label="Cargando las juntas" />
-      </Box>
-    )
-  }
+vi.mock('../../services/meetingService', () => ({ fetchMeetings: vi.fn() }))
+vi.mock('../../components/MeetingSummaryCard/MeetingSummaryCard', () => ({
+  default: ({ meeting }) => <article>{meeting.title}</article>,
+}))
 
-  if (result.errorMessage) return <Alert severity="error">{result.errorMessage}</Alert>
+describe('MeetingsManagement', () => {
+  beforeEach(() => vi.clearAllMocks())
 
-  if (result.meetings.length === 0) {
-    return (
-      <Typography variant="body1" color="text.secondary">
-        No hay juntas en esta fase.
-      </Typography>
-    )
-  }
+  it('lists all meetings, drafts included, without phase filter at first', async () => {
+    fetchMeetings.mockResolvedValue([
+      { id: 1, title: 'Borrador de junta' },
+      { id: 2, title: 'Junta vigente' },
+    ])
+    render(<MeetingsManagement />)
+    expect(await screen.findByText('Borrador de junta')).toBeInTheDocument()
+    expect(screen.getByText('Junta vigente')).toBeInTheDocument()
+    expect(fetchMeetings).toHaveBeenCalledWith(undefined)
+  })
 
-  return (
-    <Box sx={{ display: 'grid', gap: 1.5 }}>
-      {result.meetings.map((meeting) => (
-        <MeetingSummaryCard key={meeting.id} meeting={meeting} />
-      ))}
-    </Box>
-  )
-}
+  it('keeps the order received from the API', async () => {
+    fetchMeetings.mockResolvedValue([
+      { id: 3, title: 'Junta 2025' },
+      { id: 2, title: 'Junta 2024' },
+      { id: 1, title: 'Junta 2023' },
+    ])
+    render(<MeetingsManagement />)
+    const items = await screen.findAllByRole('article')
+    expect(items.map((item) => item.textContent)).toEqual(['Junta 2025', 'Junta 2024', 'Junta 2023'])
+  })
 
-function MeetingsManagement() {
-  const [phase, setPhase] = useState(ALL_PHASES)
-  const [result, setResult] = useState(null)
+  it('filters by phase when the user changes the selector', async () => {
+    fetchMeetings.mockResolvedValue([])
+    const user = userEvent.setup()
+    render(<MeetingsManagement />)
+    await screen.findByText('No hay juntas en esta fase.')
 
-  useEffect(() => {
-    let isCurrentRequest = true
+    await user.click(screen.getByRole('combobox', { name: /fase/i }))
+    await user.click(within(screen.getByRole('listbox')).getByText('Borradores'))
 
-    fetchMeetings(phase === ALL_PHASES ? undefined : phase)
-      .then((meetings) => {
-        if (isCurrentRequest) setResult({ phase, meetings, errorMessage: null })
-      })
-      .catch((error) => {
-        if (isCurrentRequest) setResult({ phase, meetings: [], errorMessage: error.message })
-      })
+    expect(fetchMeetings).toHaveBeenLastCalledWith('draft')
+  })
 
-    return () => {
-      isCurrentRequest = false
-    }
-  }, [phase])
-
-  const isLoading = result?.phase !== phase
-
-  return (
-    <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-      <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
-        Gestión de juntas
-      </Typography>
-      <TextField
-        select
-        label="Fase"
-        value={phase}
-        onChange={(event) => setPhase(event.target.value)}
-        sx={{ mb: 3, minWidth: 200 }}
-      >
-        {Object.entries(MEETING_PHASE_LABELS).map(([value, label]) => (
-          <MenuItem key={value} value={value}>
-            {label}
-          </MenuItem>
-        ))}
-      </TextField>
-      <MeetingsManagementContent result={result} isLoading={isLoading} />
-    </Container>
-  )
-}
-
-export default MeetingsManagement
+  it('shows the error message when the request fails', async () => {
+    fetchMeetings.mockRejectedValue(new Error('Error al cargar las juntas'))
+    render(<MeetingsManagement />)
+    expect(await screen.findByText('Error al cargar las juntas')).toBeInTheDocument()
+  })
+})
