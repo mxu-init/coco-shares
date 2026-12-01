@@ -69,3 +69,8 @@ class MeetingRead(BaseModel):
     created_at: datetime
     updated_at: datetime
     calls: list[MeetingCallRead]
+
+
+class MeetingDefaultTextsRead(BaseModel):
+    announcement: str
+    legal_terms: str

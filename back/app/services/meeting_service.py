@@ -5,7 +5,7 @@ from app.models.app_user_model import AppUser
 from app.models.meeting_call_model import FIRST_CALL_NUMBER, SECOND_CALL_NUMBER, MeetingCall
 from app.models.meeting_model import Meeting
 from app.repositories import meeting_repository, page_content_repository
-from app.schemas.meeting_schema import MeetingCallCreate, MeetingCreate
+from app.schemas.meeting_schema import MeetingCallCreate, MeetingCreate, MeetingDefaultTextsRead
 
 EMPTY_TEXT = ""
 
@@ -21,6 +21,13 @@ def create_meeting(db: Session, meeting_data: MeetingCreate, current_user: AppUs
         calls=build_calls(meeting_data),
     )
     return meeting_repository.add(db, meeting)
+
+
+def get_default_texts(db: Session) -> MeetingDefaultTextsRead:
+    return MeetingDefaultTextsRead(
+        announcement=get_default_text(db, PageKey.DEFAULT_ANNOUNCEMENT),
+        legal_terms=get_default_text(db, PageKey.DEFAULT_LEGAL_TERMS),
+    )
 
 
 def get_default_text(db: Session, page_key: PageKey) -> str:
