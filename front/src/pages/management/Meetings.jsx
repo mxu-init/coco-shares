@@ -20,8 +20,6 @@ export default function ManagementMeetings() {
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    setLoading(true);
-    setError(null);
     fetchMeetings(phase || undefined)
       .then(setMeetings)
       .catch((err) => setError(err.message))
