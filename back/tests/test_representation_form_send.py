@@ -14,11 +14,12 @@ from app.models import AppUser, Meeting, MeetingCall, RepresentationForm, Shareh
 from app.services import email_service
 from tests.fake_mail_server import FakeMailServer
 
-scenarios("representation_form_send.feature")
+scenarios("representation_form_send.feature", "representation_form_status.feature")
 
 REPRESENTATION_EMAIL = "juntas@example.com"
 PDF_CONTENT = b"%PDF-1.4 signed representation form"
 NOT_PDF_CONTENT = b"this is not a pdf"
+PENDING_STATUS = "pending"
 
 
 @pytest.fixture
@@ -44,6 +45,29 @@ def add_meeting(db_session: Session, first_call_at: datetime, status: MeetingSta
     db_session.add(meeting)
     db_session.commit()
     return meeting
+
+
+def add_shareholder(db_session: Session, create_user) -> AppUser:
+    user = create_user(UserRole.USER)
+    user.shareholder = Shareholder(
+        shares_count=100,
+        shares_percentage=Decimal("1.0000"),
+        share_capital=Decimal("100.00"),
+    )
+    db_session.commit()
+    return user
+
+
+def add_representation_form(db_session: Session, meeting: Meeting, user: AppUser, status: str) -> None:
+    db_session.add(
+        RepresentationForm(
+            meeting_id=meeting.id,
+            shareholder_id=user.shareholder.id,
+            sent_to=REPRESENTATION_EMAIL,
+            status=RepresentationFormStatus(status),
+        )
+    )
+    db_session.commit()
 
 
 def form_path(meeting: Meeting) -> str:
@@ -79,14 +103,7 @@ def limit_file_size(monkeypatch, size: int) -> None:
 
 @given("a shareholder is logged in", target_fixture="shareholder_user")
 def logged_in_shareholder(db_session: Session, create_user) -> AppUser:
-    user = create_user(UserRole.USER)
-    user.shareholder = Shareholder(
-        shares_count=100,
-        shares_percentage=Decimal("1.0000"),
-        share_capital=Decimal("100.00"),
-    )
-    db_session.commit()
-    return user
+    return add_shareholder(db_session, create_user)
 
 
 @given(parsers.parse("a current meeting whose first call is in {days:d} days"), target_fixture="meeting")
@@ -109,15 +126,12 @@ def passed_meeting(db_session: Session) -> Meeting:
 
 @given(parsers.parse('the shareholder already has a representation form with the status "{status}"'))
 def existing_representation_form(db_session: Session, shareholder_user: AppUser, meeting: Meeting, status: str) -> None:
-    db_session.add(
-        RepresentationForm(
-            meeting_id=meeting.id,
-            shareholder_id=shareholder_user.shareholder.id,
-            sent_to=REPRESENTATION_EMAIL,
-            status=RepresentationFormStatus(status),
-        )
-    )
-    db_session.commit()
+    add_representation_form(db_session, meeting, shareholder_user, status)
+
+
+@given(parsers.parse('another shareholder already has a representation form with the status "{status}"'))
+def other_shareholder_form(db_session: Session, create_user, meeting: Meeting, status: str) -> None:
+    add_representation_form(db_session, meeting, add_shareholder(db_session, create_user), status)
 
 
 @when("the shareholder sends a signed PDF for that meeting", target_fixture="response")
@@ -139,6 +153,40 @@ def send_without_shareholder_record(client, create_user, meeting: Meeting):
 @when(parsers.parse('a "{role}" sends a signed PDF for that meeting'), target_fixture="response")
 def send_with_role(client, auth_headers, meeting: Meeting, role: str):
     return client.post(form_path(meeting), files=pdf_upload(PDF_CONTENT), headers=auth_headers(UserRole(role)))
+
+
+@when("the shareholder checks the representation form of that meeting", target_fixture="response")
+def check_my_form(client, shareholder_user: AppUser, meeting: Meeting):
+    return client.get(f"{form_path(meeting)}/me", headers=headers_for(shareholder_user))
+
+
+@when("a user without shareholder record checks the representation form of that meeting", target_fixture="response")
+def check_without_shareholder_record(client, create_user, meeting: Meeting):
+    return client.get(f"{form_path(meeting)}/me", headers=headers_for(create_user(UserRole.USER)))
+
+
+@then(parsers.parse('the representation form status is "{status}"'))
+def check_form_status(response, status: str) -> None:
+    expected_status = None if status == PENDING_STATUS else status
+    assert response.json()["status"] == expected_status
+
+
+@then("the shareholder can submit the representation form")
+def check_can_submit(response) -> None:
+    assert response.json()["can_submit"] is True
+
+
+@then("the shareholder cannot submit the representation form")
+def check_cannot_submit(response) -> None:
+    assert response.json()["can_submit"] is False
+
+
+@then("the deadline is the start of the day of the first call")
+def check_deadline(response, meeting: Meeting) -> None:
+    meeting_timezone = ZoneInfo(settings.APP_TIMEZONE)
+    first_call_day = meeting.calls[0].starts_at.astimezone(meeting_timezone).date()
+    expected_deadline = datetime.combine(first_call_day, time.min, tzinfo=meeting_timezone)
+    assert datetime.fromisoformat(response.json()["deadline"]) == expected_deadline
 
 
 @then(parsers.parse('the representation form is registered as "{status}"'))
