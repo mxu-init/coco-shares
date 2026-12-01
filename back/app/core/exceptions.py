@@ -27,3 +27,7 @@ class InvalidDataError(AppError):
 
 class EmailDeliveryError(AppError):
     default_message = "No se ha podido enviar el correo. Inténtelo de nuevo más tarde"
+
+
+class FileTooLargeError(AppError):
+    default_message = "El archivo supera el tamaño máximo permitido"
