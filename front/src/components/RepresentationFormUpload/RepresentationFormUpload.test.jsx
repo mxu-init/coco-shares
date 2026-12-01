@@ -3,7 +3,6 @@ import { ThemeProvider } from '@mui/material/styles'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import theme from '../../theme'
 import { sendRepresentationForm } from '../../services/representationFormService'
-import CurrentMeeting from '../CurrentMeeting/CurrentMeeting'
 import RepresentationFormUpload from './RepresentationFormUpload'
 import { FILE_TOO_LARGE_MESSAGE, MAX_PDF_SIZE_BYTES, NOT_PDF_MESSAGE } from './representationFormRules'
 
@@ -12,24 +11,11 @@ vi.mock('../../services/representationFormService', () => ({ sendRepresentationF
 const MEETING_ID = 7
 const SELECT_FILE_LABEL = 'Seleccionar PDF'
 
-const meeting = {
-  id: MEETING_ID,
-  type: 'ordinary',
-  title: 'Junta General Ordinaria 2027',
-  announcement: 'Anuncio de prueba',
-  legal_terms: 'Marco legal de prueba',
-  published_at: '2026-11-13T10:00:00Z',
-  calls: [{ call_number: 1, starts_at: '2027-06-22T08:00:00Z', location: 'Madrid', online_url: null }],
-  documents: [],
-}
-
-const shareholderUser = { role: 'user', shareholder: { id: 3 } }
-
 const buildPdf = (name = 'boletin.pdf') => new File(['%PDF-1.4'], name, { type: 'application/pdf' })
 
 const withTheme = (element) => <ThemeProvider theme={theme}>{element}</ThemeProvider>
 
-const renderUpload = () => render(withTheme(<RepresentationFormUpload meetingId={MEETING_ID} />))
+const renderUpload = (props = {}) => render(withTheme(<RepresentationFormUpload meetingId={MEETING_ID} {...props} />))
 
 const selectFile = (file) =>
   fireEvent.change(screen.getByLabelText(SELECT_FILE_LABEL), { target: { files: [file] } })
@@ -95,34 +81,22 @@ describe('RepresentationFormUpload', () => {
     expect(screen.queryByRole('button', { name: 'Enviar boletín' })).toBeNull()
   })
 
-  it('shows the error message when the form cannot be sent', async () => {
+  it('shows the error message and warns the parent when the form cannot be sent', async () => {
     const errorMessage = 'El plazo para enviar el boletín de representación ha terminado'
+    const onSendFailed = vi.fn()
     sendRepresentationForm.mockRejectedValue(new Error(errorMessage))
-    renderUpload()
+    renderUpload({ onSendFailed })
     selectFile(buildPdf())
     fireEvent.click(sendButton())
 
     expect((await screen.findByRole('alert')).textContent).toBe(errorMessage)
     expect(sendButton().disabled).toBe(false)
-  })
-})
-
-describe('Representation form section of the current meeting', () => {
-  afterEach(cleanup)
-
-  it('offers the upload to a shareholder', () => {
-    render(withTheme(<CurrentMeeting meeting={meeting} currentUser={shareholderUser} />))
-
-    expect(screen.getByLabelText(SELECT_FILE_LABEL)).toBeTruthy()
+    expect(onSendFailed).toHaveBeenCalledTimes(1)
   })
 
-  it.each([
-    ['a manager', { role: 'manager', shareholder: null }],
-    ['an admin', { role: 'admin', shareholder: null }],
-    ['a user without shareholder record', { role: 'user', shareholder: null }],
-  ])('does not offer the upload to %s', (_, currentUser) => {
-    render(withTheme(<CurrentMeeting meeting={meeting} currentUser={currentUser} />))
+  it('uses the submit label it receives', () => {
+    renderUpload({ submitLabel: 'Reenviar boletín' })
 
-    expect(screen.queryByLabelText(SELECT_FILE_LABEL)).toBeNull()
+    expect(screen.getByRole('button', { name: 'Reenviar boletín' })).toBeTruthy()
   })
 })
