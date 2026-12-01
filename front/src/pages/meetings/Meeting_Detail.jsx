@@ -1,41 +1,67 @@
-import { useEffect, useState } from "react";
-import { useParams } from "react-router-dom";
-import { Alert, Box, CircularProgress, Divider, List, ListItem, ListItemText, Typography } from "@mui/material";
-import { getMeeting } from "../api/meetings";
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { Alert, Box, CircularProgress, Container } from '@mui/material'
+import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
+import BackButton from '../../components/BackButton/BackButton'
+import EmptyState from '../../components/EmptyState/EmptyState'
+import MeetingDetails from '../../components/MeetingDetails/MeetingDetails'
+import { fetchMeeting } from '../../services/meetingService'
+import { MEETING_HISTORY_PATH } from './meetingConfig'
 
-export default function MeetingDetail() {
-  const { meetingId } = useParams();
-  const [meeting, setMeeting] = useState(null);
-  const [error, setError] = useState(null);
+function MeetingDetailContent({ result, isLoading }) {
+  if (isLoading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+        <CircularProgress aria-label="Cargando la junta" />
+      </Box>
+    )
+  }
+
+  if (result.errorMessage) return <Alert severity="error">{result.errorMessage}</Alert>
+
+  return <MeetingDetails meeting={result.meeting} />
+}
+
+function MeetingDetail() {
+  const { meetingId } = useParams()
+  const [result, setResult] = useState(null)
 
   useEffect(() => {
-    getMeeting(meetingId)
-      .then(setMeeting)
-      .catch(() => setError("No se encontró la junta."));
-  }, [meetingId]);
+    let isCurrentRequest = true
 
-  if (error) return <Alert severity="error">{error}</Alert>;
-  if (!meeting) return <CircularProgress />;
+    fetchMeeting(meetingId)
+      .then((meeting) => {
+        if (isCurrentRequest) setResult({ meetingId, meeting, errorMessage: null })
+      })
+      .catch((error) => {
+        if (isCurrentRequest) setResult({ meetingId, meeting: null, errorMessage: error.message })
+      })
+
+    return () => {
+      isCurrentRequest = false
+    }
+  }, [meetingId])
+
+  const isLoading = result?.meetingId !== meetingId
+
+  if (!isLoading && result.meeting === null && result.errorMessage === null) {
+    return (
+      <EmptyState
+        icon={EventBusyOutlined}
+        title="Junta no encontrada"
+        description="La junta que buscas no existe o ya no está disponible."
+        actionLabel="Ver histórico de juntas"
+        actionPath={MEETING_HISTORY_PATH}
+      />
+    )
+  }
 
   return (
-    <Box>
-      <Typography variant="h5">{meeting.title}</Typography>
-      <Divider sx={{ my: 2 }} />
-      <Typography variant="h6">Documentos</Typography>
-      {meeting.documents.length === 0 ? (
-        <Alert severity="info">Esta junta no tiene documentos.</Alert>
-      ) : (
-        <List>
-          {meeting.documents.map((d) => (
-            <ListItem key={d.id}>
-              <ListItemText
-                primary={d.name}
-                secondary={new Date(d.created_at).toLocaleDateString("es-ES")}
-              />
-            </ListItem>
-          ))}
-        </List>
-      )}
-    </Box>
-  );
+    <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
+      <BackButton to={MEETING_HISTORY_PATH} label="Volver al histórico" />
+      <MeetingDetailContent result={result} isLoading={isLoading} />
+    </Container>
+  )
 }
+
+export default MeetingDetail
