@@ -5,10 +5,11 @@ from sqlalchemy.orm import Session
 
 from app.core.enums import PersonType, UserRole
 from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError
-from app.core.tax_id_validators import is_valid_dni_or_nie, is_valid_nif
 from app.core.security import create_activation_token, generate_unusable_password, hash_password
+from app.core.tax_id_validators import is_valid_dni_or_nie, is_valid_nif
 from app.models.app_user_model import AppUser
 from app.models.shareholder_model import Shareholder
+from app.repositories import app_user_repository
 from app.schemas.app_user_schema import (
     PasswordResetRead,
     ProfileUpdate,
@@ -20,7 +21,6 @@ from app.schemas.app_user_schema import (
     UserPersonalData,
     UserUpdate,
 )
-from app.repositories import app_user_repository
 
 
 DUPLICATED_EMAIL_MESSAGE = "Ya existe un usuario con ese email"
