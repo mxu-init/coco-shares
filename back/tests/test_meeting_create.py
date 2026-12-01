@@ -1,3 +1,5 @@
+from datetime import UTC, datetime, timedelta
+
 from pytest_bdd import given, parsers, scenarios, then, when
 from sqlalchemy.orm import Session
 
@@ -10,9 +12,14 @@ MEETINGS_PATH = "/api/v1/meetings"
 DEFAULT_TEXTS_PATH = f"{MEETINGS_PATH}/default-texts"
 DEFAULT_ANNOUNCEMENT = "Anuncio de convocatoria por defecto"
 DEFAULT_LEGAL_TERMS = "Marco legal por defecto"
-FIRST_CALL = {"starts_at": "2027-06-22T10:00:00+02:00", "location": "Av. de Europa 34, 28023 Madrid"}
-SECOND_CALL = {"starts_at": "2027-06-23T10:00:00+02:00", "online_url": "https://reunion.example.com/junta"}
-EARLIER_SECOND_CALL = {**SECOND_CALL, "starts_at": "2027-06-21T10:00:00+02:00"}
+FIRST_CALL_START = datetime.now(UTC) + timedelta(days=30)
+FIRST_CALL = {"starts_at": FIRST_CALL_START.isoformat(), "location": "Av. de Europa 34, 28023 Madrid"}
+SECOND_CALL = {
+    "starts_at": (FIRST_CALL_START + timedelta(days=1)).isoformat(),
+    "online_url": "https://reunion.example.com/junta",
+}
+EARLIER_SECOND_CALL = {**SECOND_CALL, "starts_at": (FIRST_CALL_START - timedelta(days=1)).isoformat()}
+PAST_FIRST_CALL = {**FIRST_CALL, "starts_at": (datetime.now(UTC) - timedelta(days=1)).isoformat()}
 MEETING_TEXTS = {"announcement": "Anuncio de la junta", "legal_terms": "Marco legal de la junta"}
 MEETING = {
     "type": "ordinary",
@@ -48,6 +55,12 @@ def create_meeting_without_first_call(client, auth_headers):
 @when("a manager creates a meeting with the second call before the first call", target_fixture="response")
 def create_meeting_with_earlier_second_call(client, auth_headers):
     meeting = {**MEETING, "second_call": EARLIER_SECOND_CALL}
+    return client.post(MEETINGS_PATH, json=meeting, headers=auth_headers(UserRole.MANAGER))
+
+
+@when("a manager creates a meeting with the first call in the past", target_fixture="response")
+def create_meeting_with_past_first_call(client, auth_headers):
+    meeting = {**MEETING, "first_call": PAST_FIRST_CALL}
     return client.post(MEETINGS_PATH, json=meeting, headers=auth_headers(UserRole.MANAGER))
 
 

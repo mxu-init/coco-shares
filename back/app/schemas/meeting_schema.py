@@ -22,6 +22,13 @@ class MeetingCallCreate(BaseModel):
     def convert_to_utc(cls, starts_at: datetime) -> datetime:
         return starts_at.astimezone(UTC)
 
+    @field_validator("starts_at")
+    @classmethod
+    def require_future_date(cls, starts_at: datetime) -> datetime:
+        if starts_at <= datetime.now(UTC):
+            raise ValueError("La convocatoria debe ser posterior a la fecha actual")
+        return starts_at
+
     @model_validator(mode="after")
     def require_location_or_online_url(self) -> Self:
         if self.location is None and self.online_url is None:

@@ -34,3 +34,8 @@ Feature: Meeting creation
   Scenario: A shareholder cannot get the default meeting texts
     When a user requests the default meeting texts
     Then the response status is 403
+
+  Scenario: A first call in the past is rejected
+    When a manager creates a meeting with the first call in the past
+    Then the response status is 422
+    And the response detail is "Los datos enviados no son válidos"
