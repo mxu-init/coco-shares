@@ -17,3 +17,23 @@ router = APIRouter(
 @router.get("/current", response_model=CurrentMeetingRead)
 def read_current_meeting(db: Session = Depends(get_db)) -> Meeting:
     return meeting_service.get_current_meeting(db)
+
+@router.get("", response_model=list[MeetingListItem])
+def list_meetings(
+    phase: MeetingPhase | None = Query(default=None),
+    user=Depends(get_current_user),
+    service: MeetingService = Depends(get_meeting_service),
+):
+    return service.list_meetings(user, phase)
+
+@router.get("/{meeting_id}", response_model=MeetingDetailOut)
+def get_meeting(
+    meeting_id: int,
+    user=Depends(get_current_user),
+    service: MeetingService = Depends(get_meeting_service),
+):
+    return service.get_meeting(user, meeting_id)
+
+
+
+
