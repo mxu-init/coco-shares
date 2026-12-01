@@ -12,6 +12,7 @@ export const REQUIRED_TIME_MESSAGE = 'Introduzca la hora'
 export const REQUIRED_PLACE_MESSAGE = 'Introduzca un lugar o un enlace telemático'
 export const LOCATION_TOO_LONG_MESSAGE = `El lugar no puede superar los ${LOCATION_MAX_LENGTH} caracteres`
 export const INVALID_ONLINE_URL_MESSAGE = `El enlace debe empezar por https:// y tener como máximo ${ONLINE_URL_MAX_LENGTH} caracteres`
+export const PAST_CALL_MESSAGE = 'La convocatoria debe ser posterior a la fecha actual'
 export const SECOND_CALL_BEFORE_FIRST_MESSAGE = 'La 2.ª convocatoria debe ser posterior a la 1.ª'
 export const REQUIRED_TITLE_MESSAGE = 'Introduzca el título de la junta'
 export const TITLE_TOO_LONG_MESSAGE = `El título no puede superar los ${TITLE_MAX_LENGTH} caracteres`
@@ -29,14 +30,19 @@ const validateOnlineUrl = (onlineUrl) => {
   return HTTPS_URL_PATTERN.test(url) && url.length <= ONLINE_URL_MAX_LENGTH ? '' : INVALID_ONLINE_URL_MESSAGE
 }
 
+const getStartTime = (call) => new Date(toMadridDateTime(call.date, call.time))
+
+const validateFutureStart = (call) => {
+  if (!call.time) return ''
+  return getStartTime(call) > new Date() ? '' : PAST_CALL_MESSAGE
+}
+
 const validateCall = (call, callName) => ({
-  [`${callName}.date`]: call.date ? '' : REQUIRED_DATE_MESSAGE,
+  [`${callName}.date`]: call.date ? validateFutureStart(call) : REQUIRED_DATE_MESSAGE,
   [`${callName}.time`]: call.time ? '' : REQUIRED_TIME_MESSAGE,
   [`${callName}.location`]: validateLocation(call),
   [`${callName}.online_url`]: validateOnlineUrl(call.online_url),
 })
-
-const getStartTime = (call) => new Date(toMadridDateTime(call.date, call.time))
 
 const validateCallOrder = ({ first_call: firstCall, second_call: secondCall }) => {
   if (!firstCall.date || !firstCall.time || !secondCall.time) return ''

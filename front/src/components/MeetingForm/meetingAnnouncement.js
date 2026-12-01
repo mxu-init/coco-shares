@@ -5,6 +5,8 @@ const CALLS_MARK = '{convocatorias}'
 const DATE_LOCALE = 'es-ES'
 const FIRST_CALL_ORDINAL = 'primera'
 const SECOND_CALL_ORDINAL = 'segunda'
+const ONLINE_PLACE = 'de forma telemática (el enlace está disponible en la zona privada del accionista)'
+const TITLE_PREFIX = 'Junta General'
 const MEETING_TYPE_NAMES = { [ORDINARY]: 'Ordinaria', [EXTRAORDINARY]: 'Extraordinaria' }
 
 const dateFormatter = new Intl.DateTimeFormat(DATE_LOCALE, {
@@ -18,9 +20,9 @@ const formatDate = (date) => dateFormatter.format(new Date(`${date}T00:00:00Z`))
 
 const describePlace = (call) => {
   const location = call.location.trim()
-  const onlineUrl = call.online_url.trim()
-  if (location && onlineUrl) return `en ${location} y de forma telemática en ${onlineUrl}`
-  if (onlineUrl) return `de forma telemática en ${onlineUrl}`
+  const hasOnlineUrl = Boolean(call.online_url.trim())
+  if (location && hasOnlineUrl) return `en ${location} y ${ONLINE_PLACE}`
+  if (hasOnlineUrl) return ONLINE_PLACE
   return `en ${location}`
 }
 
@@ -32,6 +34,9 @@ const describeCalls = (form) => {
   if (isCallEmpty(form.second_call)) return firstCall
   return `${firstCall}, y ${describeCall(SECOND_CALL_ORDINAL, form.second_call)}`
 }
+
+export const buildMeetingTitle = (form) =>
+  `${TITLE_PREFIX} ${MEETING_TYPE_NAMES[form.type]} ${new Date(form.first_call.date).getUTCFullYear()}`
 
 export const fillAnnouncement = (template, form) =>
   template.replaceAll(TYPE_MARK, MEETING_TYPE_NAMES[form.type]).replaceAll(CALLS_MARK, describeCalls(form))

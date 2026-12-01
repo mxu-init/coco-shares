@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Alert, Box, Button, Grid, MenuItem, Step, StepLabel, Stepper, TextField, Typography } from '@mui/material'
-import { fillAnnouncement } from './meetingAnnouncement'
+import { buildMeetingTitle, fillAnnouncement } from './meetingAnnouncement'
 import { EXTRAORDINARY, ORDINARY, buildMeetingData } from './meetingFormData'
 import { validateCallsStep, validateDataStep } from './meetingFormValidation'
 
@@ -70,6 +70,17 @@ function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
     setForm((currentForm) => ({ ...currentForm, [name]: value }))
   }
 
+  const fillGeneratedTexts = (currentForm) => ({
+    ...currentForm,
+    title: buildMeetingTitle(currentForm),
+    announcement: announcementTemplate ? fillAnnouncement(announcementTemplate, currentForm) : currentForm.announcement,
+  })
+
+  const updateType = (event) => {
+    const { value } = event.target
+    setForm((currentForm) => fillGeneratedTexts({ ...currentForm, type: value }))
+  }
+
   const updateCallField = (callName, event) => {
     const { name, value } = event.target
     setForm((currentForm) => ({ ...currentForm, [callName]: { ...currentForm[callName], [name]: value } }))
@@ -79,9 +90,7 @@ function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
     const errors = validateCallsStep(form)
     setFieldErrors(errors)
     if (hasErrors(errors)) return
-    if (announcementTemplate) {
-      setForm((currentForm) => ({ ...currentForm, announcement: fillAnnouncement(announcementTemplate, currentForm) }))
-    }
+    setForm(fillGeneratedTexts)
     setActiveStep(DATA_STEP)
   }
 
@@ -127,7 +136,7 @@ function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
       ) : (
         <Grid container spacing={2}>
           <Grid size={HALF_WIDTH}>
-            <TextField select fullWidth label="Tipo de junta" name="type" value={form.type} onChange={updateField}>
+            <TextField select fullWidth label="Tipo de junta" name="type" value={form.type} onChange={updateType}>
               {TYPE_OPTIONS.map((option) => (
                 <MenuItem key={option.value} value={option.value}>
                   {option.label}
