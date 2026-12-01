@@ -156,4 +156,4 @@ class UserPageRead(BaseModel):
     items: list[UserListRead]
     total: int
     page: int
-    size: int
+    size: int
