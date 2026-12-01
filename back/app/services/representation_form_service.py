@@ -6,13 +6,14 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.enums import RepresentationFormStatus
-from app.core.exceptions import ConflictError, EmailDeliveryError, PermissionDeniedError
+from app.core.exceptions import ConflictError, EmailDeliveryError, NotFoundError, PermissionDeniedError
 from app.core.file_validators import read_pdf
 from app.models.app_user_model import AppUser
 from app.models.meeting_model import Meeting
 from app.models.representation_form_model import RepresentationForm
 from app.models.shareholder_model import Shareholder
 from app.repositories import meeting_repository, representation_form_repository
+from app.schemas.representation_form_schema import MyRepresentationFormRead
 from app.services import email_service
 from app.services.email_service import EmailAttachment
 
@@ -21,6 +22,27 @@ NOT_SHAREHOLDER_MESSAGE = "Solo los accionistas pueden enviar el boletín de rep
 NOT_CURRENT_MEETING_MESSAGE = "Solo se puede enviar el boletín de representación de la junta vigente"
 DEADLINE_PASSED_MESSAGE = "El plazo para enviar el boletín de representación ha terminado"
 ALREADY_SENT_MESSAGE = "El boletín de representación de esta junta ya se ha enviado"
+CURRENT_MEETING_NOT_FOUND_MESSAGE = "No se ha encontrado la junta vigente"
+
+
+def get_my_representation_form(db: Session, meeting_id: int, user: AppUser) -> MyRepresentationFormRead:
+    shareholder = find_user_shareholder(user)
+    now = datetime.now(UTC)
+    meeting = find_current_meeting(db, meeting_id, now)
+    if meeting is None:
+        raise NotFoundError(CURRENT_MEETING_NOT_FOUND_MESSAGE)
+    representation_form = representation_form_repository.find_by_meeting_and_shareholder(
+        db, meeting.id, shareholder.id
+    )
+    status = representation_form.status if representation_form is not None else None
+    deadline = submission_deadline(meeting)
+    return MyRepresentationFormRead(
+        meeting_id=meeting.id,
+        status=status,
+        sent_at=representation_form.sent_at if representation_form is not None else None,
+        deadline=deadline,
+        can_submit=now < deadline and status != RepresentationFormStatus.SENT,
+    )
 
 
 def send_representation_form(db: Session, meeting_id: int, user: AppUser, file: BinaryIO) -> RepresentationForm:
@@ -37,10 +59,15 @@ def find_user_shareholder(user: AppUser) -> Shareholder:
     return user.shareholder
 
 
+def find_current_meeting(db: Session, meeting_id: int, now: datetime) -> Meeting | None:
+    meeting = meeting_repository.find_current(db, now)
+    return meeting if meeting is not None and meeting.id == meeting_id else None
+
+
 def find_open_meeting(db: Session, meeting_id: int) -> Meeting:
     now = datetime.now(UTC)
-    meeting = meeting_repository.find_current(db, now)
-    if meeting is None or meeting.id != meeting_id:
+    meeting = find_current_meeting(db, meeting_id, now)
+    if meeting is None:
         raise ConflictError(NOT_CURRENT_MEETING_MESSAGE)
     if now >= submission_deadline(meeting):
         raise ConflictError(DEADLINE_PASSED_MESSAGE)
