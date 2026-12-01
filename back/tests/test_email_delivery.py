@@ -1,6 +1,4 @@
 import smtplib
-from dataclasses import dataclass, field
-from email.message import EmailMessage
 
 import pytest
 from pytest_bdd import given, parsers, scenarios, then, when
@@ -9,6 +7,7 @@ from app.core.config import settings
 from app.core.exceptions import EmailDeliveryError
 from app.services import email_service
 from app.services.email_service import MESSAGE_TOO_LARGE_CODE, EmailAttachment
+from tests.fake_mail_server import FakeMailServer
 
 scenarios("email_delivery.feature")
 
@@ -17,37 +16,6 @@ SMTP_FROM = "portal@example.com"
 EMAIL_SUBJECT = "Boletín de representación"
 EMAIL_BODY = "Se adjunta el boletín de representación firmado."
 PDF_CONTENT = b"%PDF-1.4 test content"
-
-
-@dataclass
-class FakeMailServer:
-    sent_messages: list[EmailMessage] = field(default_factory=list)
-    rejection: smtplib.SMTPException | None = None
-
-    def connect(self, host: str, port: int, timeout: int) -> "FakeSmtpConnection":
-        return FakeSmtpConnection(self)
-
-
-@dataclass
-class FakeSmtpConnection:
-    mail_server: FakeMailServer
-
-    def __enter__(self) -> "FakeSmtpConnection":
-        return self
-
-    def __exit__(self, *_: object) -> None:
-        return None
-
-    def starttls(self, context: object) -> None:
-        return None
-
-    def login(self, user: str, password: str) -> None:
-        return None
-
-    def send_message(self, message: EmailMessage) -> None:
-        if self.mail_server.rejection is not None:
-            raise self.mail_server.rejection
-        self.mail_server.sent_messages.append(message)
 
 
 @pytest.fixture
