@@ -24,3 +24,13 @@ Feature: Meeting creation
     When a manager creates a meeting without texts
     Then the response status is 201
     And the meeting has the default texts
+
+  Scenario: A manager gets the default texts for a new meeting
+    Given the default meeting texts exist
+    When a manager requests the default meeting texts
+    Then the response status is 200
+    And the meeting has the default texts
+
+  Scenario: A shareholder cannot get the default meeting texts
+    When a user requests the default meeting texts
+    Then the response status is 403

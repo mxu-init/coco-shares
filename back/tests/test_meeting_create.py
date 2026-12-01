@@ -7,6 +7,7 @@ from app.models import PageContent
 scenarios("meeting_create.feature")
 
 MEETINGS_PATH = "/api/v1/meetings"
+DEFAULT_TEXTS_PATH = f"{MEETINGS_PATH}/default-texts"
 DEFAULT_ANNOUNCEMENT = "Anuncio de convocatoria por defecto"
 DEFAULT_LEGAL_TERMS = "Marco legal por defecto"
 FIRST_CALL = {"starts_at": "2027-06-22T10:00:00+02:00", "location": "Av. de Europa 34, 28023 Madrid"}
@@ -54,6 +55,11 @@ def create_meeting_with_earlier_second_call(client, auth_headers):
 def create_meeting_without_texts(client, auth_headers):
     meeting = {field: value for field, value in MEETING.items() if field not in MEETING_TEXTS}
     return client.post(MEETINGS_PATH, json=meeting, headers=auth_headers(UserRole.MANAGER))
+
+
+@when(parsers.parse("a {role} requests the default meeting texts"), target_fixture="response")
+def request_default_texts(client, auth_headers, role: str):
+    return client.get(DEFAULT_TEXTS_PATH, headers=auth_headers(UserRole(role)))
 
 
 @then("the meeting is created as a draft with both calls")
