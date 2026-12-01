@@ -2,7 +2,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from app.core.enums import MeetingType
+from app.core.enums import MeetingPhase, MeetingType
 
 
 class MeetingCallRead(BaseModel):
@@ -34,14 +34,19 @@ class CurrentMeetingRead(BaseModel):
     calls: list[MeetingCallRead]
     documents: list[DocumentRead]
 
-    class MeetingHistoryRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
 
+class MeetingSummaryRead(BaseModel):
     id: int
     type: MeetingType
     title: str
+    phase: MeetingPhase
+    published_at: datetime | None
+    last_call_at: datetime | None
+
+
+class MeetingRead(MeetingSummaryRead):
     announcement: str
     legal_terms: str
-    published_at: datetime | None
     calls: list[MeetingCallRead]
     documents: list[DocumentRead]
+
