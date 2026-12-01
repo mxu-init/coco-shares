@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { Alert, Box, CircularProgress, Container, Typography } from '@mui/material'
 import MeetingSummaryCard from '../../components/MeetingSummaryCard/MeetingSummaryCard'
 import { fetchMeetings } from '../../services/meetingService'
+import { HISTORIC_PHASE } from './meetingConfig'
 
-const HISTORIC_PHASE = 'historic'
 
 function MeetingHistoryContent({ result }) {
   if (result === null) {

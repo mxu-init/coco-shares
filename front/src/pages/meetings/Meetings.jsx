@@ -4,8 +4,8 @@ import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import CurrentMeeting from '../../components/CurrentMeeting/CurrentMeeting'
 import EmptyState from '../../components/EmptyState/EmptyState'
 import { fetchCurrentMeeting } from '../../services/meetingService'
+import { MEETING_HISTORY_PATH } from './meetingConfig'
 
-const HISTORY_PATH = '/meetings/history'
 const NO_MEETING_TITLE = 'No hay ninguna junta convocada'
 const NO_MEETING_DESCRIPTION =
   'Puede consultar las juntas anteriores y su documentación en el histórico.'
@@ -34,7 +34,7 @@ function MeetingsContent({ result }) {
         title={NO_MEETING_TITLE}
         description={result.noMeetingMessage ?? NO_MEETING_DESCRIPTION}
         actionLabel="Ver histórico de juntas"
-        actionPath={HISTORY_PATH}
+        actionPath={MEETING_HISTORY_PATH}
       />
     )
   }
