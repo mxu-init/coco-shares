@@ -26,6 +26,15 @@ def read_current_meeting(db: Session = Depends(get_db)) -> Meeting:
     return meeting_service.get_current_meeting(db)
 
 
+@router.get(
+    "",
+    response_model=list[MeetingRead],
+    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
+)
+def list_meetings(db: Session = Depends(get_db)) -> list[Meeting]:
+    return meeting_service.list_meetings(db)
+
+
 @router.post("", response_model=MeetingRead, status_code=status.HTTP_201_CREATED)
 def create_meeting(
     meeting_data: MeetingCreate,

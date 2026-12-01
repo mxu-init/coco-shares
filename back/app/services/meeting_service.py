@@ -64,6 +64,10 @@ def get_meeting(db: Session, meeting_id: int) -> Meeting:
     return meeting
 
 
+def list_meetings(db: Session) -> list[Meeting]:
+    return meeting_repository.find_all(db)
+
+
 def change_meeting_status(db: Session, meeting_id: int, status_data: MeetingStatusUpdate) -> Meeting:
     meeting = get_meeting(db, meeting_id)
     if meeting.status == status_data.status:

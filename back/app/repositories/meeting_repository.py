@@ -46,3 +46,8 @@ def save(db: Session, meeting: Meeting) -> Meeting:
 def has_representation_forms(db: Session, meeting_id: int) -> bool:
     stmt = select(RepresentationForm.id).where(RepresentationForm.meeting_id == meeting_id).limit(1)
     return db.scalar(stmt) is not None
+
+
+def find_all(db: Session) -> list[Meeting]:
+    stmt = select(Meeting).options(selectinload(Meeting.calls)).order_by(Meeting.created_at.desc(), Meeting.id.desc())
+    return list(db.scalars(stmt))
