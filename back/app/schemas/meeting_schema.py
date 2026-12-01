@@ -64,7 +64,7 @@ class DocumentRead(BaseModel):
     uploaded_at: datetime
 
 
-class CurrentMeetingRead(BaseModel):
+class MeetingBaseRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
@@ -74,22 +74,16 @@ class CurrentMeetingRead(BaseModel):
     legal_terms: str
     published_at: datetime | None
     calls: list[MeetingCallRead]
+
+
+class CurrentMeetingRead(MeetingBaseRead):
     documents: list[DocumentRead]
 
 
-class MeetingRead(BaseModel):
-    model_config = ConfigDict(from_attributes=True)
-
-    id: int
-    type: MeetingType
-    title: str
-    announcement: str
-    legal_terms: str
+class MeetingRead(MeetingBaseRead):
     status: MeetingStatus
-    published_at: datetime | None
     created_at: datetime
     updated_at: datetime
-    calls: list[MeetingCallRead]
 
 
 class MeetingDefaultTextsRead(BaseModel):

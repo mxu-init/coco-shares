@@ -14,13 +14,16 @@ NO_ACTIVE_MEETING_MESSAGE = "No hay ninguna junta convocada"
 EMPTY_TEXT = ""
 
 
+def get_page_text(db: Session, page_key: PageKey, fallback: str = EMPTY_TEXT) -> str:
+    page_content = page_content_repository.find_by_page_key(db, page_key)
+    return page_content.body if page_content else fallback
+
+
 def get_current_meeting(db: Session) -> Meeting:
     meeting = meeting_repository.find_current(db, datetime.now(UTC))
-    if meeting is not None:
-        return meeting
-    no_active_meeting_content = page_content_repository.find_by_page_key(db, PageKey.NO_ACTIVE_MEETING)
-    message = no_active_meeting_content.body if no_active_meeting_content else NO_ACTIVE_MEETING_MESSAGE
-    raise NotFoundError(message)
+    if meeting is None:
+        raise NotFoundError(get_page_text(db, PageKey.NO_ACTIVE_MEETING, NO_ACTIVE_MEETING_MESSAGE))
+    return meeting
 
 
 def create_meeting(db: Session, meeting_data: MeetingCreate, current_user: AppUser) -> Meeting:
@@ -28,8 +31,8 @@ def create_meeting(db: Session, meeting_data: MeetingCreate, current_user: AppUs
         created_by=current_user.id,
         type=meeting_data.type,
         title=meeting_data.title,
-        announcement=meeting_data.announcement or get_default_text(db, PageKey.DEFAULT_ANNOUNCEMENT),
-        legal_terms=meeting_data.legal_terms or get_default_text(db, PageKey.DEFAULT_LEGAL_TERMS),
+        announcement=meeting_data.announcement or get_page_text(db, PageKey.DEFAULT_ANNOUNCEMENT),
+        legal_terms=meeting_data.legal_terms or get_page_text(db, PageKey.DEFAULT_LEGAL_TERMS),
         status=MeetingStatus.DRAFT,
         calls=build_calls(meeting_data),
     )
@@ -38,14 +41,9 @@ def create_meeting(db: Session, meeting_data: MeetingCreate, current_user: AppUs
 
 def get_default_texts(db: Session) -> MeetingDefaultTextsRead:
     return MeetingDefaultTextsRead(
-        announcement=get_default_text(db, PageKey.DEFAULT_ANNOUNCEMENT),
-        legal_terms=get_default_text(db, PageKey.DEFAULT_LEGAL_TERMS),
+        announcement=get_page_text(db, PageKey.DEFAULT_ANNOUNCEMENT),
+        legal_terms=get_page_text(db, PageKey.DEFAULT_LEGAL_TERMS),
     )
-
-
-def get_default_text(db: Session, page_key: PageKey) -> str:
-    page_content = page_content_repository.find_by_page_key(db, page_key)
-    return page_content.body if page_content else EMPTY_TEXT
 
 
 def build_calls(meeting_data: MeetingCreate) -> list[MeetingCall]:
