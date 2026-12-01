@@ -2,6 +2,8 @@ import './App.css'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ComingSoonSection from './components/ComingSoonSection/ComingSoonSection'
 import Layout from './components/Layout/Layout'
+import MeetingDetail from './pages/meetings/MeetingDetail'
+import MeetingHistory from './pages/meetings/MeetingHistory'
 import Meetings from './pages/meetings/Meetings'
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import { useCurrentUser } from './hooks/useCurrentUser'
@@ -37,9 +39,8 @@ function App() {
           }
         >
           <Route path="/meetings" element={<Meetings />} />
-          <Route path="/meetings/history" element={<MeetingsHistory />} />
+          <Route path="/meetings/history" element={<MeetingHistory />} />
           <Route path="/meetings/:meetingId" element={<MeetingDetail />} />
-          <Route path="/management/meetings" element={<ManagementMeetings />} />
           
           <Route path="/shareholders" element={<Shareholders />} />
           <Route
