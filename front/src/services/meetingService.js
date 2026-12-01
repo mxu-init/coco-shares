@@ -1,0 +1,25 @@
+import api from './api'
+
+const MEETINGS_PATH = '/meetings'
+const DEFAULT_TEXTS_PATH = `${MEETINGS_PATH}/default-texts`
+const UNPROCESSABLE_CONTENT = 422
+
+const INVALID_DATA_ERROR = 'Los datos enviados no son válidos'
+const CREATE_MEETING_ERROR = 'No se ha podido guardar la junta. Inténtelo de nuevo más tarde.'
+
+const getErrorMessage = (error) =>
+  error.response?.status === UNPROCESSABLE_CONTENT ? INVALID_DATA_ERROR : CREATE_MEETING_ERROR
+
+export const createMeeting = async (meetingData) => {
+  try {
+    const response = await api.post(MEETINGS_PATH, meetingData)
+    return response.data
+  } catch (error) {
+    throw new Error(getErrorMessage(error), { cause: error })
+  }
+}
+
+export const getMeetingDefaultTexts = async () => {
+  const response = await api.get(DEFAULT_TEXTS_PATH)
+  return response.data
+}
