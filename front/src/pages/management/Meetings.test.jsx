@@ -1,7 +1,6 @@
-import { render, screen, within } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ManagementMeetings from './Meetings'
 import { fetchMeetings } from '../../services/meetingService'
 
@@ -16,6 +15,7 @@ const renderPage = () =>
 
 describe('ManagementMeetings', () => {
   beforeEach(() => vi.clearAllMocks())
+  afterEach(cleanup)
 
   it('lists all meetings with their phase and links to the detail', async () => {
     fetchMeetings.mockResolvedValue([
@@ -23,9 +23,10 @@ describe('ManagementMeetings', () => {
       { id: 2, title: 'Junta pasada', phase: 'historic', last_call_at: '2026-06-10T10:00:00Z' },
     ])
     renderPage()
-    expect(await screen.findByRole('link', { name: 'Junta borrador' })).toHaveAttribute('href', '/meetings/1')
-    expect(screen.getByRole('link', { name: 'Junta pasada' })).toHaveAttribute('href', '/meetings/2')
-    expect(screen.getByText('Histórica')).toBeInTheDocument()
+    const draftLink = await screen.findByRole('link', { name: 'Junta borrador' })
+    expect(draftLink.getAttribute('href')).toBe('/meetings/1')
+    expect(screen.getByRole('link', { name: 'Junta pasada' }).getAttribute('href')).toBe('/meetings/2')
+    expect(screen.getByText('Histórica')).toBeTruthy()
     expect(fetchMeetings).toHaveBeenCalledWith(undefined)
   })
 
@@ -37,18 +38,17 @@ describe('ManagementMeetings', () => {
     renderPage()
     await screen.findByText('Junta 2025')
     const rows = screen.getAllByRole('row').slice(1)
-    expect(within(rows[0]).getByText('Junta 2025')).toBeInTheDocument()
-    expect(within(rows[1]).getByText('Junta 2024')).toBeInTheDocument()
+    expect(within(rows[0]).getByText('Junta 2025')).toBeTruthy()
+    expect(within(rows[1]).getByText('Junta 2024')).toBeTruthy()
   })
 
   it('filters by phase when the user changes the selector', async () => {
     fetchMeetings.mockResolvedValue([])
-    const user = userEvent.setup()
     renderPage()
-    await screen.findByRole('combobox')
+    const selector = await screen.findByRole('combobox', { name: 'Filtrar por fase' })
 
-    await user.click(screen.getByRole('combobox'))
-    await user.click(within(screen.getByRole('listbox')).getByText('Borrador'))
+    fireEvent.mouseDown(selector)
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('Borrador'))
 
     expect(fetchMeetings).toHaveBeenLastCalledWith('draft')
   })
@@ -56,6 +56,6 @@ describe('ManagementMeetings', () => {
   it('shows the error message when the request fails', async () => {
     fetchMeetings.mockRejectedValue(new Error('No se ha podido cargar el listado de juntas.'))
     renderPage()
-    expect(await screen.findByText('No se ha podido cargar el listado de juntas.')).toBeInTheDocument()
+    expect(await screen.findByText('No se ha podido cargar el listado de juntas.')).toBeTruthy()
   })
 })
