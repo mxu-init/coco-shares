@@ -2,6 +2,7 @@ import './App.css'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ComingSoonSection from './components/ComingSoonSection/ComingSoonSection'
 import Layout from './components/Layout/Layout'
+import Meetings from './pages/meetings/Meetings'
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import { useCurrentUser } from './hooks/useCurrentUser'
 import Activate from './pages/activate/Activate'
@@ -37,6 +38,8 @@ function App() {
             <ProtectedRoute currentUser={currentUser} isLoadingUser={isLoadingUser} allowedRoles={ALL_ROLES} />
           }
         >
+          <Route path="/meetings" element={<Meetings />} />
+          
           <Route path="/shareholders" element={<Shareholders />} />
           <Route
             path="/profile"
