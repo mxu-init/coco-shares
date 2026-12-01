@@ -37,6 +37,9 @@ function App() {
           }
         >
           <Route path="/meetings" element={<Meetings />} />
+          <Route path="/meetings/history" element={<MeetingsHistory />} />
+          <Route path="/meetings/:meetingId" element={<MeetingDetail />} />
+          <Route path="/management/meetings" element={<ManagementMeetings />} />
           
           <Route path="/shareholders" element={<Shareholders />} />
           <Route
