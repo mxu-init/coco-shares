@@ -49,7 +49,7 @@ function MeetingDetail() {
       <EmptyState
         icon={EventBusyOutlined}
         title="Junta no encontrada"
-        description="La junta que buscas no existe o ya no está disponible."
+        description="La junta que busca no existe o ya no está disponible."
         actionLabel="Ver histórico de juntas"
         actionPath={MEETING_HISTORY_PATH}
       />

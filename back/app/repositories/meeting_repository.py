@@ -66,4 +66,3 @@ def find_by_id(db: Session, meeting_id: int) -> Meeting | None:
         .options(selectinload(Meeting.calls), selectinload(Meeting.documents))
     )
     return db.scalar(stmt)
-

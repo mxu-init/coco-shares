@@ -138,4 +138,3 @@ def get_meeting(db: Session, current_user: AppUser, meeting_id: int) -> MeetingD
 
 def is_hidden_from(user: AppUser, meeting_phase: MeetingPhase) -> bool:
     return meeting_phase == MeetingPhase.DRAFT and user.role not in DRAFT_VIEWER_ROLES
-
