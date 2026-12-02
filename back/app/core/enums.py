@@ -21,6 +21,7 @@ class MeetingStatus(StrEnum):
     DRAFT = "draft"
     PUBLISHED = "published"
 
+
 class MeetingPhase(StrEnum):
     DRAFT = "draft"
     CURRENT = "current"

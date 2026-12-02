@@ -1,9 +1,9 @@
-import { Box, Chip, Link, Paper, Typography } from '@mui/material'
+import { Box, Link, Paper, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 import { getMeetingPath } from '../../pages/meetings/meetingConfig'
-import { MEETING_TYPE_LABELS, PHASE_LABELS, formatLastCallDate } from './meetingSummaryLabels'
+import { MEETING_TYPE_LABELS, formatLastCallDate } from './meetingSummaryLabels'
 
-function MeetingSummaryCard({ meeting,}) {
+function MeetingSummaryCard({ meeting }) {
   return (
     <Paper
       component="article"

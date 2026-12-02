@@ -58,4 +58,18 @@ describe('ManagementMeetings', () => {
     renderPage()
     expect(await screen.findByText('No se ha podido cargar el listado de juntas.')).toBeTruthy()
   })
+
+  it('clears the previous error when the phase changes', async () => {
+    fetchMeetings
+      .mockRejectedValueOnce(new Error('No se ha podido cargar el listado de juntas.'))
+      .mockResolvedValueOnce([{ id: 4, title: 'Junta vigente', phase: 'current', last_call_at: null }])
+    renderPage()
+    await screen.findByText('No se ha podido cargar el listado de juntas.')
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Filtrar por fase' }))
+    fireEvent.click(within(screen.getByRole('listbox')).getByText('Vigente'))
+
+    expect(await screen.findByRole('link', { name: 'Junta vigente' })).toBeTruthy()
+    expect(screen.queryByText('No se ha podido cargar el listado de juntas.')).toBeNull()
+  })
 })

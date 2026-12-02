@@ -21,7 +21,6 @@ NO_ACTIVE_MEETING_MESSAGE = "No hay ninguna junta convocada"
 MEETING_NOT_FOUND_MESSAGE = "Junta no encontrada"
 MADRID_TIME_ZONE = ZoneInfo("Europe/Madrid")
 DRAFT_VIEWER_ROLES = (UserRole.ADMIN, UserRole.MANAGER)
-EARLIEST_MOMENT = datetime.min.replace(tzinfo=UTC)
 EMPTY_TEXT = ""
 
 
@@ -31,7 +30,7 @@ def get_page_text(db: Session, page_key: PageKey, fallback: str = EMPTY_TEXT) ->
 
 
 def get_current_meeting(db: Session) -> Meeting:
-    meeting = meeting_repository.find_current(db, datetime.now(UTC))
+    meeting = meeting_repository.find_current(db, start_of_madrid_day(datetime.now(UTC)))
     if meeting is None:
         raise NotFoundError(get_page_text(db, PageKey.NO_ACTIVE_MEETING, NO_ACTIVE_MEETING_MESSAGE))
     return meeting
@@ -91,24 +90,28 @@ def get_meeting_phase(meeting: Meeting, now: datetime) -> MeetingPhase:
 
 
 def list_meetings(db: Session, current_user: AppUser, phase: MeetingPhase | None) -> list[MeetingSummaryRead]:
+    phases = get_visible_phases(current_user, phase)
+    if not phases:
+        return []
     now = datetime.now(UTC)
-    summaries = []
-    for meeting in meeting_repository.find_all(db):
-        meeting_phase = get_meeting_phase(meeting, now)
-        if is_hidden_from(current_user, meeting_phase) or phase not in (None, meeting_phase):
-            continue
-        summaries.append(
-            MeetingSummaryRead(
-                id=meeting.id,
-                type=meeting.type,
-                title=meeting.title,
-                phase=meeting_phase,
-                published_at=meeting.published_at,
-                last_call_at=get_last_call_at(meeting),
-            )
-        )
-    summaries.sort(key=lambda summary: summary.last_call_at or EARLIEST_MOMENT, reverse=True)
-    return summaries
+    meetings = meeting_repository.find_by_phases(db, phases, start_of_madrid_day(now))
+    return [build_meeting_summary(meeting, now) for meeting in meetings]
+
+
+def get_visible_phases(user: AppUser, phase: MeetingPhase | None) -> list[MeetingPhase]:
+    requested_phases = [phase] if phase is not None else list(MeetingPhase)
+    return [requested_phase for requested_phase in requested_phases if not is_hidden_from(user, requested_phase)]
+
+
+def build_meeting_summary(meeting: Meeting, now: datetime) -> MeetingSummaryRead:
+    return MeetingSummaryRead(
+        id=meeting.id,
+        type=meeting.type,
+        title=meeting.title,
+        phase=get_meeting_phase(meeting, now),
+        published_at=meeting.published_at,
+        last_call_at=get_last_call_at(meeting),
+    )
 
 
 def get_meeting(db: Session, current_user: AppUser, meeting_id: int) -> MeetingDetailRead:
