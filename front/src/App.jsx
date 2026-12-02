@@ -2,6 +2,8 @@ import './App.css'
 import { Navigate, Route, Routes } from 'react-router-dom'
 import ComingSoonSection from './components/ComingSoonSection/ComingSoonSection'
 import Layout from './components/Layout/Layout'
+import MeetingDetail from './pages/meetings/MeetingDetail'
+import MeetingsHistory from './pages/meetings/MeetingsHistory'
 import Meetings from './pages/meetings/Meetings'
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import { useCurrentUser } from './hooks/useCurrentUser'
@@ -10,6 +12,7 @@ import Home from './pages/home/Home'
 import Login from './pages/login/Login'
 import AccessDenied from './pages/accessdenied/AccessDenied'
 import Management from './pages/management/Management'
+import ManagementMeetings from './pages/management/Meetings'
 import NewMeeting from './pages/meetings/NewMeeting'
 import { NEW_MEETING_PATH } from './pages/meetings/meetingConfig'
 import { MEETINGS_MANAGEMENT_PATH, TEXTS_MANAGEMENT_PATH } from './pages/management/managementSections'
@@ -39,7 +42,8 @@ function App() {
           }
         >
           <Route path="/meetings" element={<Meetings />} />
-          
+          <Route path="/meetings/history" element={<MeetingsHistory />} />
+          <Route path="/meetings/:meetingId" element={<MeetingDetail />} />
           <Route path="/shareholders" element={<Shareholders />} />
           <Route
             path="/profile"
@@ -53,7 +57,7 @@ function App() {
         >
           <Route path={MANAGEMENT_ROUTE} element={<Management currentUser={currentUser} />}>
             <Route index element={<Navigate to={MEETINGS_MANAGEMENT_PATH} replace />} />
-            <Route path={MEETINGS_MANAGEMENT_PATH} element={<ComingSoonSection title="Juntas" />} />
+            <Route path={MEETINGS_MANAGEMENT_PATH} element={<ManagementMeetings />} />
             <Route path={NEW_MEETING_PATH} element={<NewMeeting />} />
             <Route path={TEXTS_MANAGEMENT_PATH} element={<ComingSoonSection title="Textos editables" />} />
             <Route

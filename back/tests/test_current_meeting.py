@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.core.enums import MeetingStatus, MeetingType, PageKey, UserRole
 from app.models import Document, Meeting, MeetingCall, PageContent
+from app.services.meeting_service import start_of_madrid_day
 
 scenarios("current_meeting.feature")
 
@@ -58,6 +59,22 @@ def draft_meeting_to_come(db_session: Session) -> None:
 @given("a published meeting whose calls have already passed")
 def published_meeting_passed(db_session: Session) -> None:
     add_meeting(db_session, status=MeetingStatus.PUBLISHED, first_call_in_days=-10)
+
+
+@given("a published meeting whose only call was at the start of today in Madrid")
+def published_meeting_earlier_today(db_session: Session) -> None:
+    now = datetime.now(UTC)
+    meeting = Meeting(
+        type=MeetingType.ORDINARY,
+        title=MEETING_TITLE,
+        announcement="Anuncio de prueba",
+        legal_terms="Marco legal de prueba",
+        status=MeetingStatus.PUBLISHED,
+        published_at=now,
+    )
+    meeting.calls = [MeetingCall(call_number=1, starts_at=start_of_madrid_day(now), location="Madrid")]
+    db_session.add(meeting)
+    db_session.commit()
 
 
 @given("the informative text for when there is no meeting")
