@@ -19,4 +19,4 @@ Feature: User creation
   Scenario: A company is saved without last name
     When an admin creates a company with last name "López"
     Then the response status is 201
-    And the created user has no last name
+    And the created user has no last name

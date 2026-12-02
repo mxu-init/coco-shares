@@ -27,3 +27,10 @@ def find_current(db: Session, now: datetime) -> Meeting | None:
 
 def exists(db: Session, meeting_id: int) -> bool:
     return db.scalar(select(Meeting.id).where(Meeting.id == meeting_id)) is not None
+
+
+def add(db: Session, meeting: Meeting) -> Meeting:
+    db.add(meeting)
+    db.commit()
+    db.refresh(meeting)
+    return meeting

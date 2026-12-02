@@ -21,7 +21,7 @@ NO_ACTIVE_MEETING_BODY = (
 DEFAULT_ANNOUNCEMENT_TITLE = "Anuncio de convocatoria"
 DEFAULT_ANNOUNCEMENT_BODY = """Estimado socio:
 
-El Consejo de Administración de Compañía Hispania de Tasaciones y Valoraciones, S.A., en su reunión de fecha [fecha de la reunión del Consejo], ha acordado convocar Junta General Ordinaria de Socios, que se celebrará, en primera convocatoria, el día [fecha de la 1.ª convocatoria], a las [hora], en [lugar], y en segunda convocatoria, el día [fecha de la 2.ª convocatoria], a las [hora], en [lugar], con arreglo al Orden del día que figura en la documentación restringida a los accionistas (acceda a la parte privada para ver esta documentación).
+El Consejo de Administración de Compañía Hispania de Tasaciones y Valoraciones, S.A. ha acordado convocar Junta General {tipo} de Socios, que se celebrará {convocatorias}, con arreglo al Orden del día que figura en la documentación restringida a los accionistas (acceda a la parte privada para ver esta documentación).
 
 Igualmente le indicamos que tiene a su disposición toda la documentación relativa a dicha convocatoria, que podrá revisar y analizar haciendo clic en cada uno de los enlaces.
 

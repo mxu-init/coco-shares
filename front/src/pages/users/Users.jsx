@@ -23,7 +23,7 @@ import {
 } from '@mui/material'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined'
-import { getUsers } from '../../api/usersApi'
+import { getUsers } from '../../services/userService'
 import { NEW_USER_PATH, ROLE_LABELS, getFullName, getUserPath } from './userConfig'
 
 const SEARCH_DELAY_MS = 400

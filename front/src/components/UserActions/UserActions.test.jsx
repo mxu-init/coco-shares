@@ -120,13 +120,40 @@ describe('UserActions', () => {
     expect(onUserDeleted).not.toHaveBeenCalled()
   })
 
-  it('shows the new activation link after resetting the password', async () => {
-    resetUserPassword.mockResolvedValue({ activation_token: 'new-token' })
+  it('asks for confirmation before resetting the password', () => {
     renderActions()
 
     fireEvent.click(screen.getByRole('button', { name: 'Restablecer contraseña' }))
 
+    expect(within(screen.getByRole('dialog')).getByText(/dejará de funcionar/)).toBeTruthy()
+    expect(resetUserPassword).not.toHaveBeenCalled()
+  })
+
+  it('does not reset the password when the confirmation is cancelled', async () => {
+    renderActions()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer contraseña' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Cancelar' }))
+
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(resetUserPassword).not.toHaveBeenCalled()
+  })
+
+  it('does not allow resetting the password of an inactive user', () => {
+    renderActions(buildUser({ is_active: false }))
+
+    expect(screen.getByRole('button', { name: 'Restablecer contraseña' }).disabled).toBe(true)
+  })
+
+  it('shows the new activation link after confirming the password reset', async () => {
+    resetUserPassword.mockResolvedValue({ activation_token: 'new-token' })
+    renderActions()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer contraseña' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Restablecer' }))
+
     expect(await screen.findByText('Contraseña restablecida')).toBeTruthy()
+    expect(resetUserPassword).toHaveBeenCalledWith(7)
     expect(screen.getByLabelText('Enlace de activación').textContent).toContain('token=new-token')
   })
 })
