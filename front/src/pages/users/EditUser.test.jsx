@@ -2,11 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import EditUser from './EditUser'
-import { getUserById } from '../../api/usersApi'
-import { updateUser } from '../../services/userService'
+import { getUserById, updateUser } from '../../services/userService'
 
-vi.mock('../../api/usersApi', () => ({ getUserById: vi.fn() }))
-vi.mock('../../services/userService', () => ({ updateUser: vi.fn() }))
+vi.mock('../../services/userService', () => ({ getUserById: vi.fn(), updateUser: vi.fn() }))
 
 const DUPLICATED_EMAIL_MESSAGE = 'Ya existe un usuario con ese email'
 

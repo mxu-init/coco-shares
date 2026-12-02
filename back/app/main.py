@@ -9,10 +9,10 @@ from app.core.config import settings
 from app.core.exceptions import (
     AppError,
     ConflictError,
+    InvalidDataError,
     NotFoundError,
     PermissionDeniedError,
     UnauthorizedError,
-    InvalidDataError
 )
 
 ERROR_STATUS_CODES: dict[type[AppError], int] = {

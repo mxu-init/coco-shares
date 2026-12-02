@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Alert, Box, Button, Stack } from '@mui/material'
+import { Alert, Box, Button, Stack, Tooltip } from '@mui/material'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined'
@@ -8,18 +8,22 @@ import LockResetOutlined from '@mui/icons-material/LockResetOutlined'
 import PersonOffOutlined from '@mui/icons-material/PersonOffOutlined'
 import ActivationLinkDialog from '../ActivationLinkDialog/ActivationLinkDialog'
 import DeleteUserDialog from '../DeleteUserDialog/DeleteUserDialog'
+import ResetPasswordDialog from '../ResetPasswordDialog/ResetPasswordDialog'
 import { deleteUser, resetUserPassword, updateUserStatus } from '../../services/userService'
 
 const PASSWORD_RESET_TITLE = 'Contraseña restablecida'
+const INACTIVE_USER_RESET_HINT = 'Active el usuario para poder restablecer su contraseña'
 
 function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
   const [errorMessage, setErrorMessage] = useState(null)
   const [isWorking, setIsWorking] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
+  const [isResetDialogOpen, setIsResetDialogOpen] = useState(false)
   const [userWithActivationLink, setUserWithActivationLink] = useState(null)
 
   const runAction = async (action) => {
     setIsDeleteDialogOpen(false)
+    setIsResetDialogOpen(false)
     setErrorMessage(null)
     setIsWorking(true)
     try {
@@ -60,9 +64,18 @@ function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
             Activar
           </Button>
         )}
-        <Button variant="outlined" startIcon={<LockResetOutlined />} disabled={isWorking} onClick={resetPassword}>
-          Restablecer contraseña
-        </Button>
+        <Tooltip title={user.is_active ? '' : INACTIVE_USER_RESET_HINT}>
+          <Box component="span" sx={{ display: 'inline-flex', '& > .MuiButton-root': { flexGrow: 1 } }}>
+            <Button
+              variant="outlined"
+              startIcon={<LockResetOutlined />}
+              disabled={isWorking || !user.is_active}
+              onClick={() => setIsResetDialogOpen(true)}
+            >
+              Restablecer contraseña
+            </Button>
+          </Box>
+        </Tooltip>
         <Button
           variant="outlined"
           color="error"
@@ -85,6 +98,9 @@ function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
           onDeactivate={() => changeStatus(false)}
           onDelete={removeUser}
         />
+      )}
+      {isResetDialogOpen && (
+        <ResetPasswordDialog user={user} onCancel={() => setIsResetDialogOpen(false)} onConfirm={resetPassword} />
       )}
       {userWithActivationLink && (
         <ActivationLinkDialog
