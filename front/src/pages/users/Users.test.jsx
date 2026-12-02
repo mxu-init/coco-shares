@@ -2,9 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Users from './Users'
-import { getUsers } from '../../api/usersApi'
+import { getUsers } from '../../services/userService'
 
-vi.mock('../../api/usersApi', () => ({ getUsers: vi.fn() }))
+vi.mock('../../services/userService', () => ({ getUsers: vi.fn() }))
 
 const SEARCH_LABEL = 'Buscar por nombre, apellidos o email'
 const ROLE_SELECT = 0

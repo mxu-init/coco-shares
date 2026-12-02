@@ -5,10 +5,11 @@ from sqlalchemy.orm import Session
 
 from app.core.enums import PersonType, UserRole
 from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError
-from app.core.tax_id_validators import is_valid_dni_or_nie, is_valid_nif
 from app.core.security import create_activation_token, generate_unusable_password, hash_password
+from app.core.tax_id_validators import is_valid_dni_or_nie, is_valid_nif
 from app.models.app_user_model import AppUser
 from app.models.shareholder_model import Shareholder
+from app.repositories import app_user_repository
 from app.schemas.app_user_schema import (
     PasswordResetRead,
     ProfileUpdate,
@@ -20,7 +21,6 @@ from app.schemas.app_user_schema import (
     UserPersonalData,
     UserUpdate,
 )
-from app.repositories import app_user_repository
 
 
 DUPLICATED_EMAIL_MESSAGE = "Ya existe un usuario con ese email"
@@ -31,6 +31,7 @@ SELF_ADMIN_ROLE_REMOVAL_MESSAGE = "No puede quitarse a sí mismo el rol de admin
 SELF_DEACTIVATION_MESSAGE = "No puede desactivar su propio usuario"
 SELF_DELETION_MESSAGE = "No puede borrar su propio usuario"
 LAST_ACTIVE_ADMIN_MESSAGE = "Debe quedar al menos un administrador activo"
+INACTIVE_USER_PASSWORD_RESET_MESSAGE = "Active el usuario antes de restablecer su contraseña"
 MIN_ACTIVE_ADMINS = 1
 EDITABLE_USER_FIELDS = ("role", "person_type", "first_name", "last_name", "email", "tax_id", "phone", "address")
 
@@ -206,6 +207,8 @@ def update_user_status(db: Session, user_id: int, is_active: bool, current_user:
 
 def reset_user_password(db: Session, user_id: int) -> PasswordResetRead:
     user = get_user(db, user_id)
+    if not user.is_active:
+        raise ConflictError(INACTIVE_USER_PASSWORD_RESET_MESSAGE)
     user.password_hash = hash_password(generate_unusable_password())
     app_user_repository.save(db, user)
     return PasswordResetRead(activation_token=create_activation_token(user.id, user.password_hash))

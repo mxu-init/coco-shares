@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import ComingSoonSection from './components/ComingSoonSection/ComingSoonSection'
 import Layout from './components/Layout/Layout'
 import MeetingDetail from './pages/meetings/MeetingDetail'
-import MeetingsHistory from "./pages/meetings/MeetingsHistory";
+import MeetingsHistory from './pages/meetings/MeetingsHistory'
 import Meetings from './pages/meetings/Meetings'
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import { useCurrentUser } from './hooks/useCurrentUser'
@@ -13,6 +13,8 @@ import Login from './pages/login/Login'
 import AccessDenied from './pages/accessdenied/AccessDenied'
 import Management from './pages/management/Management'
 import ManagementMeetings from './pages/management/Meetings'
+import NewMeeting from './pages/meetings/NewMeeting'
+import { NEW_MEETING_PATH } from './pages/meetings/meetingConfig'
 import { MEETINGS_MANAGEMENT_PATH, TEXTS_MANAGEMENT_PATH } from './pages/management/managementSections'
 import NotFound from './pages/notfound/NotFound'
 import Profile from './pages/profile/Profile'
@@ -57,6 +59,7 @@ function App() {
           <Route path={MANAGEMENT_ROUTE} element={<Management currentUser={currentUser} />}>
             <Route index element={<Navigate to={MEETINGS_MANAGEMENT_PATH} replace />} />
             <Route path={MEETINGS_MANAGEMENT_PATH} element={<ManagementMeetings />} />
+            <Route path={NEW_MEETING_PATH} element={<NewMeeting />} />
             <Route path={TEXTS_MANAGEMENT_PATH} element={<ComingSoonSection title="Textos editables" />} />
             <Route
               element={
