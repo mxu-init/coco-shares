@@ -10,8 +10,6 @@ import {
   validateFile,
 } from '../DocumentUpload/documentUploadValidation'
 
-const SENT_TITLE = 'Su boletín se ha enviado'
-const SENT_MESSAGE = 'Se ha remitido por correo electrónico a la sociedad.'
 const DEFAULT_SUBMIT_LABEL = 'Enviar boletín'
 
 function SelectedFile({ file, isSending, onRemove }) {
@@ -45,7 +43,6 @@ function RepresentationFormUpload({ meetingId, submitLabel = DEFAULT_SUBMIT_LABE
   const [fileError, setFileError] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [isSending, setIsSending] = useState(false)
-  const [isSent, setIsSent] = useState(false)
 
   const handleFileChange = (event) => {
     const file = event.target.files?.[0]
@@ -69,7 +66,6 @@ function RepresentationFormUpload({ meetingId, submitLabel = DEFAULT_SUBMIT_LABE
     setSubmitError('')
     try {
       const representationForm = await sendRepresentationForm(meetingId, selectedFile)
-      setIsSent(true)
       onSent?.(representationForm)
     } catch (error) {
       setSubmitError(error.message)
@@ -77,14 +73,6 @@ function RepresentationFormUpload({ meetingId, submitLabel = DEFAULT_SUBMIT_LABE
     } finally {
       setIsSending(false)
     }
-  }
-
-  if (isSent) {
-    return (
-      <Alert severity="success">
-        <strong>{SENT_TITLE}</strong>. {SENT_MESSAGE}
-      </Alert>
-    )
   }
 
   return (
