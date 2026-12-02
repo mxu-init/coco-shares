@@ -1,6 +1,6 @@
 from fastapi import APIRouter
 
-from app.api import activation_router, app_user_router, auth_router, health_router, shareholder_router, user_shareholder_router, meeting_router
+from app.api import activation_router, app_user_router, auth_router, health_router, meeting_router, shareholder_router, user_shareholder_router
 from app.core.config import settings
 
 api_router = APIRouter(prefix=settings.API_V1_PREFIX)

@@ -10,6 +10,8 @@ import Home from './pages/home/Home'
 import Login from './pages/login/Login'
 import AccessDenied from './pages/accessdenied/AccessDenied'
 import Management from './pages/management/Management'
+import NewMeeting from './pages/meetings/NewMeeting'
+import { NEW_MEETING_PATH } from './pages/meetings/meetingConfig'
 import { MEETINGS_MANAGEMENT_PATH, TEXTS_MANAGEMENT_PATH } from './pages/management/managementSections'
 import NotFound from './pages/notfound/NotFound'
 import Profile from './pages/profile/Profile'
@@ -52,6 +54,7 @@ function App() {
           <Route path={MANAGEMENT_ROUTE} element={<Management currentUser={currentUser} />}>
             <Route index element={<Navigate to={MEETINGS_MANAGEMENT_PATH} replace />} />
             <Route path={MEETINGS_MANAGEMENT_PATH} element={<ComingSoonSection title="Juntas" />} />
+            <Route path={NEW_MEETING_PATH} element={<NewMeeting />} />
             <Route path={TEXTS_MANAGEMENT_PATH} element={<ComingSoonSection title="Textos editables" />} />
             <Route
               element={

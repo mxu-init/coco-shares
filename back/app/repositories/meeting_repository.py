@@ -23,3 +23,10 @@ def find_current(db: Session, now: datetime) -> Meeting | None:
         .limit(1)
     )
     return db.scalar(stmt)
+
+
+def add(db: Session, meeting: Meeting) -> Meeting:
+    db.add(meeting)
+    db.commit()
+    db.refresh(meeting)
+    return meeting
