@@ -1,4 +1,5 @@
 import { Box, Chip, Paper, Typography } from '@mui/material'
+import DeleteDocumentAction from '../DeleteDocumentAction/DeleteDocumentAction'
 import { formatCallDateTime, formatUploadDate } from '../CurrentMeeting/meetingFormatters'
 import { PHASE_LABELS } from '../MeetingSummaryCard/meetingSummaryLabels'
 
@@ -31,24 +32,30 @@ function CallsSection({ calls }) {
   )
 }
 
-function DocumentsSection({ documents }) {
+function DocumentsSection({ documents, onDocumentDeleted }) {
   if (documents.length === 0) return <Typography>Esta junta no tiene documentos.</Typography>
 
   return (
     <Box sx={{ display: 'grid', gap: 2 }}>
       {documents.map((document) => (
-        <Box key={document.id}>
-          <Typography>{document.title}</Typography>
-          <Typography variant="body2" color="text.secondary">
-            {`Subido el ${formatUploadDate(document.uploaded_at)}`}
-          </Typography>
+        <Box
+          key={document.id}
+          sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
+        >
+          <Box>
+            <Typography>{document.title}</Typography>
+            <Typography variant="body2" color="text.secondary">
+              {`Subido el ${formatUploadDate(document.uploaded_at)}`}
+            </Typography>
+          </Box>
+          {onDocumentDeleted && <DeleteDocumentAction document={document} onDeleted={onDocumentDeleted} />}
         </Box>
       ))}
     </Box>
   )
 }
 
-function MeetingDetails({ meeting }) {
+function MeetingDetails({ meeting, onDocumentDeleted }) {
   return (
     <Box sx={{ display: 'grid', gap: 3 }}>
       <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 2 }}>
@@ -65,7 +72,7 @@ function MeetingDetails({ meeting }) {
         <Typography sx={{ whiteSpace: 'pre-line' }}>{meeting.legal_terms}</Typography>
       </MeetingSection>
       <MeetingSection title="Documentación">
-        <DocumentsSection documents={meeting.documents} />
+        <DocumentsSection documents={meeting.documents} onDocumentDeleted={onDocumentDeleted} />
       </MeetingSection>
     </Box>
   )
