@@ -6,15 +6,20 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.enums import RepresentationFormStatus
-from app.core.exceptions import ConflictError, EmailDeliveryError, NotFoundError, PermissionDeniedError
-from app.core.file_validators import read_pdf
+from app.core.exceptions import (
+    ConflictError,
+    EmailDeliveryError,
+    NotFoundError,
+    PayloadTooLargeError,
+    PermissionDeniedError,
+)
 from app.models.app_user_model import AppUser
 from app.models.meeting_model import Meeting
 from app.models.representation_form_model import RepresentationForm
 from app.models.shareholder_model import Shareholder
 from app.repositories import meeting_repository, representation_form_repository
 from app.schemas.representation_form_schema import MyRepresentationFormRead
-from app.services import email_service
+from app.services import email_service, file_storage_service
 from app.services.email_service import EmailAttachment
 
 ATTACHMENT_FILENAME = "boletin_representacion.pdf"
@@ -51,6 +56,14 @@ def send_representation_form(db: Session, meeting_id: int, user: AppUser, file: 
     representation_form = find_or_prepare_form(db, meeting, shareholder)
     pdf_content = read_pdf(file)
     return deliver_representation_form(db, representation_form, meeting, user, pdf_content)
+
+
+def read_pdf(file: BinaryIO) -> bytes:
+    file_storage_service.ensure_pdf_signature(file)
+    content = file.read(settings.MAX_FILE_SIZE_BYTES + 1)
+    if len(content) > settings.MAX_FILE_SIZE_BYTES:
+        raise PayloadTooLargeError(file_storage_service.build_file_too_large_message())
+    return content
 
 
 def find_user_shareholder(user: AppUser) -> Shareholder:

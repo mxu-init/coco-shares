@@ -4,7 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import theme from '../../theme'
 import { sendRepresentationForm } from '../../services/representationFormService'
 import RepresentationFormUpload from './RepresentationFormUpload'
-import { FILE_TOO_LARGE_MESSAGE, MAX_PDF_SIZE_BYTES, NOT_PDF_MESSAGE } from './representationFormRules'
+import {
+  FILE_TOO_LARGE_MESSAGE,
+  INVALID_FILE_TYPE_MESSAGE,
+  MAX_FILE_SIZE_BYTES,
+} from '../DocumentUpload/documentUploadValidation'
 
 vi.mock('../../services/representationFormService', () => ({ sendRepresentationForm: vi.fn() }))
 
@@ -46,13 +50,13 @@ describe('RepresentationFormUpload', () => {
     renderUpload()
     selectFile(new File(['image'], 'foto.png', { type: 'image/png' }))
 
-    expect(screen.getByRole('alert').textContent).toBe(NOT_PDF_MESSAGE)
+    expect(screen.getByRole('alert').textContent).toBe(INVALID_FILE_TYPE_MESSAGE)
     expect(sendButton().disabled).toBe(true)
   })
 
   it('rejects a PDF larger than the maximum size', () => {
     const largePdf = buildPdf('grande.pdf')
-    Object.defineProperty(largePdf, 'size', { value: MAX_PDF_SIZE_BYTES + 1 })
+    Object.defineProperty(largePdf, 'size', { value: MAX_FILE_SIZE_BYTES + 1 })
     renderUpload()
     selectFile(largePdf)
 

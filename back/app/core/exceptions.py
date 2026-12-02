@@ -21,13 +21,14 @@ class UnauthorizedError(AppError):
 class PermissionDeniedError(AppError):
     default_message = "No tienes permiso para realizar esta acción"
 
+
 class InvalidDataError(AppError):
     default_message = "Los datos enviados no son válidos"
 
 
+class PayloadTooLargeError(AppError):
+    default_message = "El archivo es demasiado grande"
+
+
 class EmailDeliveryError(AppError):
     default_message = "No se ha podido enviar el correo. Inténtelo de nuevo más tarde"
-
-
-class FileTooLargeError(AppError):
-    default_message = "El archivo supera el tamaño máximo permitido"

@@ -27,7 +27,7 @@ class Settings(BaseSettings):
     CORS_ORIGINS: str = "http://localhost:5173"
 
     UPLOAD_DIR: str = "uploads"
-    MAX_FILE_SIZE_BYTES: int = 50 * BYTES_PER_MEGABYTE
+    MAX_FILE_SIZE_BYTES: int = 25 * BYTES_PER_MEGABYTE
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

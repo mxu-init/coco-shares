@@ -1,0 +1,170 @@
+import { useState } from 'react'
+import { Alert, Box, Button, Grid, MenuItem, Step, StepLabel, Stepper, TextField, Typography } from '@mui/material'
+import { buildMeetingTitle, fillAnnouncement } from './meetingAnnouncement'
+import { EXTRAORDINARY, ORDINARY, buildMeetingData } from './meetingFormData'
+import { validateCallsStep, validateDataStep } from './meetingFormValidation'
+
+const CALLS_STEP = 0
+const DATA_STEP = 1
+const STEP_LABELS = ['Convocatorias', 'Datos de la junta']
+const FULL_WIDTH = 12
+const HALF_WIDTH = { xs: FULL_WIDTH, md: 6 }
+const ANNOUNCEMENT_MIN_ROWS = 12
+const SHRUNK_LABEL = { inputLabel: { shrink: true } }
+const FIELDSET_SX = { border: 0, p: 0, m: 0 }
+const TYPE_OPTIONS = [
+  { value: ORDINARY, label: 'Ordinaria' },
+  { value: EXTRAORDINARY, label: 'Extraordinaria' },
+]
+const CALL_GROUPS = [
+  { name: 'first_call', legend: '1.ª convocatoria' },
+  { name: 'second_call', legend: '2.ª convocatoria (opcional)' },
+]
+
+const hasErrors = (errors) => Object.keys(errors).length > 0
+
+function CallFields({ callName, legend, call, errors, onChange }) {
+  const getFieldProps = (field) => ({
+    name: field,
+    value: call[field],
+    onChange: (event) => onChange(callName, event),
+    error: Boolean(errors[`${callName}.${field}`]),
+    helperText: errors[`${callName}.${field}`],
+    fullWidth: true,
+  })
+
+  return (
+    <Grid size={HALF_WIDTH}>
+      <Box component="fieldset" sx={FIELDSET_SX}>
+        <Typography component="legend" variant="h3" sx={{ mb: 2 }}>
+          {legend}
+        </Typography>
+        <Grid container spacing={2}>
+          <Grid size={6}>
+            <TextField label="Fecha" type="date" slotProps={SHRUNK_LABEL} {...getFieldProps('date')} />
+          </Grid>
+          <Grid size={6}>
+            <TextField label="Hora" type="time" slotProps={SHRUNK_LABEL} {...getFieldProps('time')} />
+          </Grid>
+          <Grid size={FULL_WIDTH}>
+            <TextField label="Lugar" {...getFieldProps('location')} />
+          </Grid>
+          <Grid size={FULL_WIDTH}>
+            <TextField label="Enlace telemático (opcional)" type="url" placeholder="https://" {...getFieldProps('online_url')} />
+          </Grid>
+        </Grid>
+      </Box>
+    </Grid>
+  )
+}
+
+function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
+  const [form, setForm] = useState(initialForm)
+  const [activeStep, setActiveStep] = useState(CALLS_STEP)
+  const [fieldErrors, setFieldErrors] = useState({})
+  const [errorMessage, setErrorMessage] = useState(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
+
+  const updateField = (event) => {
+    const { name, value } = event.target
+    setForm((currentForm) => ({ ...currentForm, [name]: value }))
+  }
+
+  const fillGeneratedTexts = (currentForm) => ({
+    ...currentForm,
+    title: buildMeetingTitle(currentForm),
+    announcement: announcementTemplate ? fillAnnouncement(announcementTemplate, currentForm) : currentForm.announcement,
+  })
+
+  const updateType = (event) => {
+    const { value } = event.target
+    setForm((currentForm) => fillGeneratedTexts({ ...currentForm, type: value }))
+  }
+
+  const updateCallField = (callName, event) => {
+    const { name, value } = event.target
+    setForm((currentForm) => ({ ...currentForm, [callName]: { ...currentForm[callName], [name]: value } }))
+  }
+
+  const goToDataStep = () => {
+    const errors = validateCallsStep(form)
+    setFieldErrors(errors)
+    if (hasErrors(errors)) return
+    setForm(fillGeneratedTexts)
+    setActiveStep(DATA_STEP)
+  }
+
+  const saveMeeting = async () => {
+    const errors = validateDataStep(form)
+    setFieldErrors(errors)
+    if (hasErrors(errors)) return
+    setErrorMessage(null)
+    setIsSubmitting(true)
+    try {
+      await onSubmit(buildMeetingData(form))
+    } catch (error) {
+      setErrorMessage(error.message)
+    } finally {
+      setIsSubmitting(false)
+    }
+  }
+
+  const submitForm = (event) => {
+    event.preventDefault()
+    if (activeStep === CALLS_STEP) {
+      goToDataStep()
+      return
+    }
+    saveMeeting()
+  }
+
+  return (
+    <Box component="form" noValidate onSubmit={submitForm} sx={{ display: 'grid', gap: 3 }}>
+      <Stepper activeStep={activeStep}>
+        {STEP_LABELS.map((label) => (
+          <Step key={label}>
+            <StepLabel>{label}</StepLabel>
+          </Step>
+        ))}
+      </Stepper>
+      {activeStep === CALLS_STEP ? (
+        <Grid container spacing={3}>
+          {CALL_GROUPS.map(({ name, legend }) => (
+            <CallFields key={name} callName={name} legend={legend} call={form[name]} errors={fieldErrors} onChange={updateCallField} />
+          ))}
+        </Grid>
+      ) : (
+        <Grid container spacing={2}>
+          <Grid size={HALF_WIDTH}>
+            <TextField select fullWidth label="Tipo de junta" name="type" value={form.type} onChange={updateType}>
+              {TYPE_OPTIONS.map((option) => (
+                <MenuItem key={option.value} value={option.value}>
+                  {option.label}
+                </MenuItem>
+              ))}
+            </TextField>
+          </Grid>
+          <Grid size={FULL_WIDTH}>
+            <TextField fullWidth label="Título de la junta" name="title" value={form.title} onChange={updateField} error={Boolean(fieldErrors.title)} helperText={fieldErrors.title || 'Así se mostrará en el anuncio público y en el histórico.'} />
+          </Grid>
+          <Grid size={FULL_WIDTH}>
+            <TextField fullWidth multiline minRows={ANNOUNCEMENT_MIN_ROWS} label="Información de la junta" name="announcement" value={form.announcement} onChange={updateField} helperText="Se mostrará en el apartado «Anuncio de convocatoria». Si lo deja vacío, se usará el texto predeterminado." />
+          </Grid>
+        </Grid>
+      )}
+      {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+        {activeStep === DATA_STEP && (
+          <Button variant="outlined" onClick={() => setActiveStep(CALLS_STEP)}>
+            Anterior
+          </Button>
+        )}
+        <Button type="submit" variant="contained" disabled={isSubmitting}>
+          {activeStep === CALLS_STEP ? 'Siguiente' : 'Guardar borrador'}
+        </Button>
+      </Box>
+    </Box>
+  )
+}
+
+export default MeetingForm

@@ -16,6 +16,11 @@ Feature: Current meeting
     When a "user" requests the current meeting
     Then the response status is 404
 
+  Scenario: A meeting whose last call was earlier today is still the current one
+    Given a published meeting whose only call was at the start of today in Madrid
+    When a "user" requests the current meeting
+    Then the response status is 200
+
   Scenario: Without a current meeting the informative text is returned
     Given the informative text for when there is no meeting
     When a "user" requests the current meeting

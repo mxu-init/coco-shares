@@ -4,7 +4,11 @@ import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined'
 import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined'
 import { useState } from 'react'
 import { sendRepresentationForm } from '../../services/representationFormService'
-import { FILE_RULES_HINT, formatFileSize, validatePdfFile } from './representationFormRules'
+import {
+  FILE_RESTRICTIONS_TEXT,
+  formatFileSize,
+  validateFile,
+} from '../DocumentUpload/documentUploadValidation'
 
 const SENT_TITLE = 'Su boletín se ha enviado'
 const SENT_MESSAGE = 'Se ha remitido por correo electrónico a la sociedad.'
@@ -47,7 +51,7 @@ function RepresentationFormUpload({ meetingId, submitLabel = DEFAULT_SUBMIT_LABE
     const file = event.target.files?.[0]
     event.target.value = ''
     if (!file) return
-    const validationError = validatePdfFile(file)
+    const validationError = validateFile(file)
     setSubmitError('')
     setFileError(validationError)
     setSelectedFile(validationError ? null : file)
@@ -92,7 +96,7 @@ function RepresentationFormUpload({ meetingId, submitLabel = DEFAULT_SUBMIT_LABE
       sx={{ display: 'grid', gap: 2 }}
     >
       <Typography variant="body2" color="text.secondary">
-        {FILE_RULES_HINT}
+        {FILE_RESTRICTIONS_TEXT}
       </Typography>
       {selectedFile ? (
         <SelectedFile file={selectedFile} isSending={isSending} onRemove={handleRemoveFile} />
