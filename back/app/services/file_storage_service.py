@@ -18,7 +18,7 @@ def save_pdf(file: BinaryIO, folder: str) -> str:
     absolute_path.parent.mkdir(parents=True, exist_ok=True)
     try:
         write_within_size_limit(file, absolute_path)
-    except PayloadTooLargeError:
+    except Exception:
         absolute_path.unlink(missing_ok=True)
         raise
     return relative_path.as_posix()

@@ -36,6 +36,14 @@ Feature: Document upload
     And the meeting has no documents
     And the upload folder is empty
 
+  Scenario: A partially written file is removed when writing fails
+    Given a "manager" is logged in
+    And the disk fails while writing the file
+    When they upload a valid PDF titled "Orden del día" while the server fails
+    Then the response status is 500
+    And the meeting has no documents
+    And the upload folder is empty
+
   Scenario: A file without the PDF signature is rejected
     Given a "manager" is logged in
     When they upload a file that is not a PDF titled "Orden del día"

@@ -14,6 +14,7 @@ from app.core.security import create_access_token
 from app.main import app
 from app.models import AppUser, Document, Meeting, MeetingCall
 from app.repositories import document_repository
+from app.services import file_storage_service
 
 scenarios("document_upload.feature")
 
@@ -75,6 +76,15 @@ def fail_document_save(monkeypatch: pytest.MonkeyPatch) -> None:
         raise SQLAlchemyError()
 
     monkeypatch.setattr(document_repository, "add", raise_database_error)
+
+
+@given("the disk fails while writing the file")
+def fail_file_write(monkeypatch: pytest.MonkeyPatch) -> None:
+    def write_partially_and_fail(_, destination: Path) -> None:
+        destination.write_bytes(VALID_PDF_CONTENT)
+        raise OSError()
+
+    monkeypatch.setattr(file_storage_service, "write_within_size_limit", write_partially_and_fail)
 
 
 @given(parsers.parse('a "{role}" is logged in'), target_fixture="logged_user")
