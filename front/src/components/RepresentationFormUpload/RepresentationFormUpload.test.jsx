@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material/styles'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import theme from '../../theme'
@@ -73,16 +73,17 @@ describe('RepresentationFormUpload', () => {
     expect(sendButton().disabled).toBe(true)
   })
 
-  it('sends the selected PDF and shows a confirmation', async () => {
+  it('sends the selected PDF and passes the sent form to the parent', async () => {
     const pdf = buildPdf()
-    sendRepresentationForm.mockResolvedValue({ id: 1, meeting_id: MEETING_ID, status: 'sent' })
-    renderUpload()
+    const sentForm = { id: 1, meeting_id: MEETING_ID, status: 'sent' }
+    const onSent = vi.fn()
+    sendRepresentationForm.mockResolvedValue(sentForm)
+    renderUpload({ onSent })
     selectFile(pdf)
     fireEvent.click(sendButton())
 
-    expect(await screen.findByText('Su boletín se ha enviado')).toBeTruthy()
+    await waitFor(() => expect(onSent).toHaveBeenCalledWith(sentForm))
     expect(sendRepresentationForm).toHaveBeenCalledWith(MEETING_ID, pdf)
-    expect(screen.queryByRole('button', { name: 'Enviar boletín' })).toBeNull()
   })
 
   it('shows the error message and warns the parent when the form cannot be sent', async () => {
