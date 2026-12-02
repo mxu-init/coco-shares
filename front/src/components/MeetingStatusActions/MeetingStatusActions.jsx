@@ -12,17 +12,17 @@ import {
 import PublishOutlined from '@mui/icons-material/PublishOutlined'
 import UnpublishedOutlined from '@mui/icons-material/UnpublishedOutlined'
 import { updateMeetingStatus } from '../../services/meetingService'
-import { MEETING_PHASE, MEETING_STATUS, getMeetingPhase } from './meetingPhase'
+import { MEETING_STATUS } from '../../pages/meetings/meetingConfig'
 
 const STATUS_ACTIONS = {
-  [MEETING_PHASE.DRAFT]: {
+  [MEETING_STATUS.DRAFT]: {
     label: 'Publicar',
     newStatus: MEETING_STATUS.PUBLISHED,
     Icon: PublishOutlined,
     title: '¿Publicar la junta?',
     description: 'La junta aparecerá en el anuncio público y en la zona privada de los accionistas.',
   },
-  [MEETING_PHASE.CURRENT]: {
+  [MEETING_STATUS.PUBLISHED]: {
     label: 'Despublicar',
     newStatus: MEETING_STATUS.DRAFT,
     Icon: UnpublishedOutlined,
@@ -35,10 +35,7 @@ function MeetingStatusActions({ meeting, onMeetingChange }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isWorking, setIsWorking] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
-  const action = STATUS_ACTIONS[getMeetingPhase(meeting)]
-
-  if (!action) return null
-
+  const action = STATUS_ACTIONS[meeting.status]
   const { Icon } = action
   const titleId = `meeting-status-title-${meeting.id}`
   const descriptionId = `meeting-status-description-${meeting.id}`
