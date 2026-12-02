@@ -11,6 +11,7 @@ from app.core.exceptions import (
     ConflictError,
     InvalidDataError,
     NotFoundError,
+    PayloadTooLargeError,
     PermissionDeniedError,
     UnauthorizedError,
 )
@@ -21,6 +22,7 @@ ERROR_STATUS_CODES: dict[type[AppError], int] = {
     UnauthorizedError: status.HTTP_401_UNAUTHORIZED,
     PermissionDeniedError: status.HTTP_403_FORBIDDEN,
     InvalidDataError: status.HTTP_422_UNPROCESSABLE_ENTITY,
+    PayloadTooLargeError: status.HTTP_413_CONTENT_TOO_LARGE,
 }
 UNAUTHORIZED_HEADERS = {"WWW-Authenticate": "Bearer"}
 INVALID_DATA_MESSAGE = "Los datos enviados no son válidos"
