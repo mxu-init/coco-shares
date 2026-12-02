@@ -41,7 +41,7 @@ function App() {
             <ProtectedRoute currentUser={currentUser} isLoadingUser={isLoadingUser} allowedRoles={ALL_ROLES} />
           }
         >
-          <Route path="/meetings" element={<Meetings />} />
+          <Route path="/meetings" element={<Meetings currentUser={currentUser} />} />
           <Route path="/meetings/history" element={<MeetingsHistory />} />
           <Route path="/meetings/:meetingId" element={<MeetingDetail />} />
           <Route path="/shareholders" element={<Shareholders />} />

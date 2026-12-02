@@ -1,4 +1,6 @@
 import { Box, Container, Link, Paper, Typography } from '@mui/material'
+import RepresentationFormSection from '../RepresentationFormUpload/RepresentationFormSection'
+import { canSendRepresentationForm } from '../RepresentationFormUpload/representationFormRules'
 import { formatCallDateTime, formatUploadDate } from './meetingFormatters'
 
 function MeetingSection({ title, children }) {
@@ -62,7 +64,7 @@ function DocumentsSection({ documents }) {
   )
 }
 
-function CurrentMeeting({ meeting }) {
+function CurrentMeeting({ meeting, currentUser }) {
   return (
     <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
       <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
@@ -90,6 +92,7 @@ function CurrentMeeting({ meeting }) {
             Si no va a asistir, descargue el boletín en blanco, fírmelo y súbalo en PDF. Solo puede enviar un
             boletín por junta.
           </Typography>
+          {canSendRepresentationForm(currentUser) && <RepresentationFormSection meetingId={meeting.id} />}
         </MeetingSection>
       </Box>
     </Container>

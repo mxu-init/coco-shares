@@ -10,7 +10,7 @@ const NO_MEETING_TITLE = 'No hay ninguna junta convocada'
 const NO_MEETING_DESCRIPTION =
   'Puede consultar las juntas anteriores y su documentación en el histórico.'
 
-function MeetingsContent({ result }) {
+function MeetingsContent({ result, currentUser }) {
   if (result === null) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
@@ -39,10 +39,10 @@ function MeetingsContent({ result }) {
     )
   }
 
-  return <CurrentMeeting meeting={result.meeting} />
+  return <CurrentMeeting meeting={result.meeting} currentUser={currentUser} />
 }
 
-function Meetings() {
+function Meetings({ currentUser }) {
   const [result, setResult] = useState(null)
 
   useEffect(() => {
@@ -61,7 +61,7 @@ function Meetings() {
     }
   }, [])
 
-  return <MeetingsContent result={result} />
+  return <MeetingsContent result={result} currentUser={currentUser} />
 }
 
 export default Meetings
