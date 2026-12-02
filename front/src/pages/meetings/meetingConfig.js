@@ -11,12 +11,3 @@ export const MEETING_PHASES = {
 }
 
 export const HISTORIC_PHASE = MEETING_PHASES.HISTORIC
-
-export const ALL_PHASES = 'all'
-
-export const MEETING_PHASE_LABELS = {
-  [ALL_PHASES]: 'Todas',
-  [MEETING_PHASES.DRAFT]: 'Borradores',
-  [MEETING_PHASES.CURRENT]: 'Vigente',
-  [MEETING_PHASES.HISTORIC]: 'Histórico',
-}

@@ -3,7 +3,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import { getMeetingPath } from '../../pages/meetings/meetingConfig'
 import { MEETING_TYPE_LABELS, PHASE_LABELS, formatLastCallDate } from './meetingSummaryLabels'
 
-function MeetingSummaryCard({ meeting, showPhase = false }) {
+function MeetingSummaryCard({ meeting,}) {
   return (
     <Paper
       component="article"
@@ -30,7 +30,6 @@ function MeetingSummaryCard({ meeting, showPhase = false }) {
           {`Última convocatoria: ${formatLastCallDate(meeting.last_call_at)}`}
         </Typography>
       </Box>
-      {showPhase && <Chip label={PHASE_LABELS[meeting.phase]} size="small" />}
     </Paper>
   )
 }
