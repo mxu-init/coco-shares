@@ -22,6 +22,12 @@ class MeetingStatus(StrEnum):
     PUBLISHED = "published"
 
 
+class MeetingPhase(StrEnum):
+    DRAFT = "draft"
+    CURRENT = "current"
+    HISTORIC = "historic"
+
+
 class RepresentationFormStatus(StrEnum):
     SENT = "sent"
     FAILED = "failed"

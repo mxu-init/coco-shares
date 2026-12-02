@@ -1,0 +1,37 @@
+import api from './api'
+
+const PERCENT = 100
+const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000
+const STATUSES_WITH_API_MESSAGE = [404, 413, 422]
+const UPLOAD_DOCUMENT_ERROR = 'No se ha podido subir el documento. Inténtelo de nuevo más tarde.'
+
+const meetingDocumentsPath = (meetingId) => `/meetings/${meetingId}/documents`
+
+const buildUploadErrorMessage = (error) => {
+  const status = error.response?.status
+  const detail = error.response?.data?.detail
+  if (STATUSES_WITH_API_MESSAGE.includes(status) && typeof detail === 'string') return detail
+  return UPLOAD_DOCUMENT_ERROR
+}
+
+const buildDocumentFormData = ({ title, file }) => {
+  const formData = new FormData()
+  formData.append('title', title)
+  formData.append('file', file)
+  return formData
+}
+
+const toPercentage = ({ loaded, total }) => (total ? Math.round((loaded * PERCENT) / total) : 0)
+
+export const uploadDocument = async (meetingId, documentData, onProgress) => {
+  try {
+    const response = await api.post(meetingDocumentsPath(meetingId), buildDocumentFormData(documentData), {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      timeout: UPLOAD_TIMEOUT_MS,
+      onUploadProgress: (progressEvent) => onProgress?.(toPercentage(progressEvent)),
+    })
+    return response.data
+  } catch (error) {
+    throw new Error(buildUploadErrorMessage(error), { cause: error })
+  }
+}

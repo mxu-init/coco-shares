@@ -5,6 +5,8 @@ const CONFLICT = 409
 const UNPROCESSABLE_CONTENT = 422
 
 const INVALID_DATA_ERROR = 'Los datos enviados no son válidos'
+const FETCH_USERS_ERROR = 'No se ha podido cargar el listado de usuarios. Inténtelo de nuevo más tarde.'
+const FETCH_USER_ERROR = 'No se ha podido cargar el usuario. Inténtelo de nuevo más tarde.'
 const CREATE_USER_ERROR = 'No se ha podido crear el usuario. Inténtelo de nuevo más tarde.'
 const UPDATE_USER_ERROR = 'No se han podido guardar los cambios. Inténtelo de nuevo más tarde.'
 const UPDATE_STATUS_ERROR = 'No se ha podido cambiar el estado del usuario. Inténtelo de nuevo más tarde.'
@@ -28,6 +30,10 @@ const sendUserRequest = async (request, fallbackMessage) => {
 }
 
 const getUserPath = (userId) => `${USERS_PATH}/${userId}`
+
+export const getUsers = (params) => sendUserRequest(() => api.get(USERS_PATH, { params }), FETCH_USERS_ERROR)
+
+export const getUserById = (userId) => sendUserRequest(() => api.get(getUserPath(userId)), FETCH_USER_ERROR)
 
 export const createUser = (userData) => sendUserRequest(() => api.post(USERS_PATH, userData), CREATE_USER_ERROR)
 

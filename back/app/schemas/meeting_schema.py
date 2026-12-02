@@ -3,7 +3,7 @@ from typing import Self
 
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from app.core.enums import MeetingStatus, MeetingType
+from app.core.enums import MeetingPhase, MeetingStatus, MeetingType
 from app.models.meeting_call_model import LOCATION_MAX_LENGTH, ONLINE_URL_MAX_LENGTH
 from app.models.meeting_model import TITLE_MAX_LENGTH
 
@@ -102,3 +102,18 @@ class MeetingRead(MeetingBaseRead):
 class MeetingDefaultTextsRead(BaseModel):
     announcement: str
     legal_terms: str
+
+
+class MeetingSummaryRead(BaseModel):
+    id: int
+    type: MeetingType
+    title: str
+    phase: MeetingPhase
+    published_at: datetime | None
+    last_call_at: datetime | None
+
+
+class MeetingDetailRead(MeetingBaseRead):
+    phase: MeetingPhase
+    last_call_at: datetime | None
+    documents: list[DocumentRead]

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { getUserById } from '../api/usersApi'
+import { getUserById } from '../services/userService'
 
 export const useUser = (userId) => {
   const [result, setResult] = useState({ userId: null, user: null, errorStatus: null })
@@ -11,7 +11,7 @@ export const useUser = (userId) => {
         if (!ignore) setResult({ userId, user, errorStatus: null })
       })
       .catch((error) => {
-        if (!ignore) setResult({ userId, user: null, errorStatus: error.response?.status ?? 0 })
+        if (!ignore) setResult({ userId, user: null, errorStatus: error.cause?.response?.status ?? 0 })
       })
     return () => {
       ignore = true

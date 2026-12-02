@@ -52,6 +52,12 @@ Feature: User management
     And the user cannot log in with the old password
     And the user can set a new password with the activation link
 
+  Scenario: The password of an inactive user cannot be reset
+    Given the user is not active anymore
+    When the admin resets the user password
+    Then the response status is 409
+    And the response detail is "Active el usuario antes de restablecer su contraseña"
+
   Scenario: An admin cannot delete itself
     When the admin deletes itself
     Then the response status is 409
