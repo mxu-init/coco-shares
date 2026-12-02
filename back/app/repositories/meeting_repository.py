@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, selectinload
 from app.core.enums import MeetingPhase, MeetingStatus
 from app.models.meeting_call_model import MeetingCall
 from app.models.meeting_model import Meeting
+from app.models.representation_form_model import RepresentationForm
 
 
 def build_last_call_subquery() -> Subquery:
@@ -66,3 +67,14 @@ def find_by_id(db: Session, meeting_id: int) -> Meeting | None:
         .options(selectinload(Meeting.calls), selectinload(Meeting.documents))
     )
     return db.scalar(stmt)
+
+
+def save(db: Session, meeting: Meeting) -> Meeting:
+    db.commit()
+    db.refresh(meeting)
+    return meeting
+
+
+def has_representation_forms(db: Session, meeting_id: int) -> bool:
+    stmt = select(RepresentationForm.id).where(RepresentationForm.meeting_id == meeting_id).limit(1)
+    return db.scalar(stmt) is not None

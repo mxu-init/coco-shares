@@ -11,6 +11,7 @@ from app.schemas.meeting_schema import (
     MeetingDefaultTextsRead,
     MeetingDetailRead,
     MeetingRead,
+    MeetingStatusUpdate,
     MeetingSummaryRead,
 )
 from app.services import meeting_service
@@ -61,3 +62,16 @@ def read_meeting(
     current_user: AppUser = Depends(get_current_user),
 ) -> MeetingDetailRead:
     return meeting_service.get_meeting(db, current_user, meeting_id)
+
+
+@router.patch(
+    "/{meeting_id}/status",
+    response_model=MeetingRead,
+    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
+)
+def change_meeting_status(
+    meeting_id: int,
+    status_data: MeetingStatusUpdate,
+    db: Session = Depends(get_db),
+) -> Meeting:
+    return meeting_service.change_meeting_status(db, meeting_id, status_data)

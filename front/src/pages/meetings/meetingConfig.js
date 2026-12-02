@@ -17,3 +17,8 @@ export const MEETING_PHASES = {
 }
 
 export const HISTORIC_PHASE = MEETING_PHASES.HISTORIC
+
+export const MEETING_STATUS = {
+  DRAFT: 'draft',
+  PUBLISHED: 'published',
+}

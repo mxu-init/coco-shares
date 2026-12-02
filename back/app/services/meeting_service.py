@@ -4,7 +4,7 @@ from zoneinfo import ZoneInfo
 from sqlalchemy.orm import Session
 
 from app.core.enums import MeetingPhase, MeetingStatus, PageKey, UserRole
-from app.core.exceptions import NotFoundError
+from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError
 from app.models.app_user_model import AppUser
 from app.models.meeting_call_model import FIRST_CALL_NUMBER, SECOND_CALL_NUMBER, MeetingCall
 from app.models.meeting_model import Meeting
@@ -14,6 +14,7 @@ from app.schemas.meeting_schema import (
     MeetingCreate,
     MeetingDefaultTextsRead,
     MeetingDetailRead,
+    MeetingStatusUpdate,
     MeetingSummaryRead,
 )
 
@@ -22,6 +23,16 @@ MEETING_NOT_FOUND_MESSAGE = "Junta no encontrada"
 MADRID_TIME_ZONE = ZoneInfo("Europe/Madrid")
 DRAFT_VIEWER_ROLES = (UserRole.ADMIN, UserRole.MANAGER)
 EMPTY_TEXT = ""
+MEETING_ALREADY_IN_STATUS_MESSAGES = {
+    MeetingStatus.PUBLISHED: "La junta ya está publicada",
+    MeetingStatus.DRAFT: "La junta ya está en borrador",
+}
+EMPTY_ANNOUNCEMENT_MESSAGE = "El anuncio de la junta no puede estar vacío"
+EMPTY_LEGAL_TERMS_MESSAGE = "Los términos legales no pueden estar vacíos"
+FIRST_CALL_NOT_IN_FUTURE_MESSAGE = "La primera convocatoria debe tener una fecha futura"
+ANOTHER_CURRENT_MEETING_MESSAGE = "Ya hay otra junta vigente publicada"
+MEETING_NOT_CURRENT_MESSAGE = "Solo se puede despublicar la junta vigente"
+MEETING_HAS_REPRESENTATION_FORMS_MESSAGE = "No se puede despublicar una junta que ya ha recibido boletines"
 
 
 def get_page_text(db: Session, page_key: PageKey, fallback: str = EMPTY_TEXT) -> str:
@@ -54,6 +65,65 @@ def get_default_texts(db: Session) -> MeetingDefaultTextsRead:
         announcement=get_page_text(db, PageKey.DEFAULT_ANNOUNCEMENT),
         legal_terms=get_page_text(db, PageKey.DEFAULT_LEGAL_TERMS),
     )
+
+
+def get_existing_meeting(db: Session, meeting_id: int) -> Meeting:
+    meeting = meeting_repository.find_by_id(db, meeting_id)
+    if meeting is None:
+        raise NotFoundError(MEETING_NOT_FOUND_MESSAGE)
+    return meeting
+
+
+def change_meeting_status(db: Session, meeting_id: int, status_data: MeetingStatusUpdate) -> Meeting:
+    meeting = get_existing_meeting(db, meeting_id)
+    if meeting.status == status_data.status:
+        raise ConflictError(MEETING_ALREADY_IN_STATUS_MESSAGES[status_data.status])
+    now = datetime.now(UTC)
+    if status_data.status == MeetingStatus.PUBLISHED:
+        publish_meeting(db, meeting, now)
+    else:
+        unpublish_meeting(db, meeting, now)
+    return meeting_repository.save(db, meeting)
+
+
+def publish_meeting(db: Session, meeting: Meeting, now: datetime) -> None:
+    ensure_meeting_is_publishable(meeting, now)
+    ensure_no_current_meeting(db, now)
+    meeting.status = MeetingStatus.PUBLISHED
+    meeting.published_at = now
+
+
+def unpublish_meeting(db: Session, meeting: Meeting, now: datetime) -> None:
+    ensure_meeting_is_current(db, meeting, now)
+    ensure_meeting_has_no_representation_forms(db, meeting)
+    meeting.status = MeetingStatus.DRAFT
+    meeting.published_at = None
+
+
+def ensure_meeting_is_publishable(meeting: Meeting, now: datetime) -> None:
+    if not meeting.announcement.strip():
+        raise InvalidDataError(EMPTY_ANNOUNCEMENT_MESSAGE)
+    if not meeting.legal_terms.strip():
+        raise InvalidDataError(EMPTY_LEGAL_TERMS_MESSAGE)
+    first_call = next((call for call in meeting.calls if call.call_number == FIRST_CALL_NUMBER), None)
+    if first_call is None or first_call.starts_at <= now:
+        raise InvalidDataError(FIRST_CALL_NOT_IN_FUTURE_MESSAGE)
+
+
+def ensure_no_current_meeting(db: Session, now: datetime) -> None:
+    if meeting_repository.find_current(db, start_of_madrid_day(now)) is not None:
+        raise ConflictError(ANOTHER_CURRENT_MEETING_MESSAGE)
+
+
+def ensure_meeting_is_current(db: Session, meeting: Meeting, now: datetime) -> None:
+    current_meeting = meeting_repository.find_current(db, start_of_madrid_day(now))
+    if current_meeting is None or current_meeting.id != meeting.id:
+        raise InvalidDataError(MEETING_NOT_CURRENT_MESSAGE)
+
+
+def ensure_meeting_has_no_representation_forms(db: Session, meeting: Meeting) -> None:
+    if meeting_repository.has_representation_forms(db, meeting.id):
+        raise ConflictError(MEETING_HAS_REPRESENTATION_FORMS_MESSAGE)
 
 
 def build_calls(meeting_data: MeetingCreate) -> list[MeetingCall]:
