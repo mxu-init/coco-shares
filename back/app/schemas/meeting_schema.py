@@ -8,6 +8,7 @@ from app.models.meeting_call_model import LOCATION_MAX_LENGTH, ONLINE_URL_MAX_LE
 from app.models.meeting_model import TITLE_MAX_LENGTH
 
 HTTPS_URL_PATTERN = r"^https://\S+$"
+NON_NULLABLE_UPDATE_FIELDS = frozenset({"type", "title", "announcement", "legal_terms", "first_call"})
 
 
 class MeetingCallCreate(BaseModel):
@@ -49,6 +50,30 @@ class MeetingCreate(BaseModel):
     @model_validator(mode="after")
     def require_second_call_after_first(self) -> Self:
         if self.second_call is not None and self.second_call.starts_at <= self.first_call.starts_at:
+            raise ValueError("La segunda convocatoria debe ser posterior a la primera")
+        return self
+
+
+class MeetingUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    type: MeetingType | None = None
+    title: str | None = Field(None, min_length=1, max_length=TITLE_MAX_LENGTH)
+    announcement: str | None = Field(None, min_length=1)
+    legal_terms: str | None = Field(None, min_length=1)
+    first_call: MeetingCallCreate | None = None
+    second_call: MeetingCallCreate | None = None
+
+    @model_validator(mode="after")
+    def forbid_null_required_fields(self) -> Self:
+        sent_fields = self.model_fields_set & NON_NULLABLE_UPDATE_FIELDS
+        if any(getattr(self, field_name) is None for field_name in sent_fields):
+            raise ValueError("Los campos obligatorios de la junta no pueden estar vacíos")
+        return self
+
+    @model_validator(mode="after")
+    def require_second_call_after_first(self) -> Self:
+        if self.first_call and self.second_call and self.second_call.starts_at <= self.first_call.starts_at:
             raise ValueError("La segunda convocatoria debe ser posterior a la primera")
         return self
 

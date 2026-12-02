@@ -16,6 +16,7 @@ from app.schemas.meeting_schema import (
     MeetingDetailRead,
     MeetingStatusUpdate,
     MeetingSummaryRead,
+    MeetingUpdate,
 )
 
 NO_ACTIVE_MEETING_MESSAGE = "No hay ninguna junta convocada"
@@ -33,6 +34,10 @@ FIRST_CALL_NOT_IN_FUTURE_MESSAGE = "La primera convocatoria debe tener una fecha
 ANOTHER_CURRENT_MEETING_MESSAGE = "Ya hay otra junta vigente publicada"
 MEETING_NOT_CURRENT_MESSAGE = "Solo se puede despublicar la junta vigente"
 MEETING_HAS_REPRESENTATION_FORMS_MESSAGE = "No se puede despublicar una junta que ya ha recibido boletines"
+HISTORIC_MEETING_NOT_EDITABLE_MESSAGE = "No se puede editar una junta histórica"
+CURRENT_MEETING_TYPE_NOT_EDITABLE_MESSAGE = "No se puede cambiar el tipo de una junta vigente"
+SECOND_CALL_NOT_AFTER_FIRST_MESSAGE = "La segunda convocatoria debe ser posterior a la primera"
+MEETING_EDITABLE_FIELDS = frozenset({"type", "title", "announcement", "legal_terms"})
 
 
 def get_page_text(db: Session, page_key: PageKey, fallback: str = EMPTY_TEXT) -> str:
@@ -124,6 +129,66 @@ def ensure_meeting_is_current(db: Session, meeting: Meeting, now: datetime) -> N
 def ensure_meeting_has_no_representation_forms(db: Session, meeting: Meeting) -> None:
     if meeting_repository.has_representation_forms(db, meeting.id):
         raise ConflictError(MEETING_HAS_REPRESENTATION_FORMS_MESSAGE)
+
+
+def update_meeting(db: Session, meeting_id: int, meeting_data: MeetingUpdate) -> Meeting:
+    meeting = get_existing_meeting(db, meeting_id)
+    ensure_meeting_is_editable(meeting, meeting_data, datetime.now(UTC))
+    apply_meeting_fields(meeting, meeting_data)
+    apply_meeting_calls(meeting, meeting_data)
+    ensure_calls_in_order(meeting)
+    return meeting_repository.save(db, meeting)
+
+
+def ensure_meeting_is_editable(meeting: Meeting, meeting_data: MeetingUpdate, now: datetime) -> None:
+    meeting_phase = get_meeting_phase(meeting, now)
+    if meeting_phase == MeetingPhase.HISTORIC:
+        raise ConflictError(HISTORIC_MEETING_NOT_EDITABLE_MESSAGE)
+    is_type_changed = "type" in meeting_data.model_fields_set and meeting_data.type != meeting.type
+    if meeting_phase == MeetingPhase.CURRENT and is_type_changed:
+        raise ConflictError(CURRENT_MEETING_TYPE_NOT_EDITABLE_MESSAGE)
+
+
+def apply_meeting_fields(meeting: Meeting, meeting_data: MeetingUpdate) -> None:
+    for field_name, value in meeting_data.model_dump(include=MEETING_EDITABLE_FIELDS, exclude_unset=True).items():
+        setattr(meeting, field_name, value)
+
+
+def apply_meeting_calls(meeting: Meeting, meeting_data: MeetingUpdate) -> None:
+    if meeting_data.first_call is not None:
+        set_call(meeting, FIRST_CALL_NUMBER, meeting_data.first_call)
+    if "second_call" not in meeting_data.model_fields_set:
+        return
+    if meeting_data.second_call is None:
+        remove_call(meeting, SECOND_CALL_NUMBER)
+    else:
+        set_call(meeting, SECOND_CALL_NUMBER, meeting_data.second_call)
+
+
+def set_call(meeting: Meeting, call_number: int, call_data: MeetingCallCreate) -> None:
+    existing_call = find_call(meeting, call_number)
+    if existing_call is None:
+        meeting.calls.append(build_call(call_number, call_data))
+        return
+    for field_name, value in call_data.model_dump().items():
+        setattr(existing_call, field_name, value)
+
+
+def remove_call(meeting: Meeting, call_number: int) -> None:
+    existing_call = find_call(meeting, call_number)
+    if existing_call is not None:
+        meeting.calls.remove(existing_call)
+
+
+def find_call(meeting: Meeting, call_number: int) -> MeetingCall | None:
+    return next((call for call in meeting.calls if call.call_number == call_number), None)
+
+
+def ensure_calls_in_order(meeting: Meeting) -> None:
+    first_call = find_call(meeting, FIRST_CALL_NUMBER)
+    second_call = find_call(meeting, SECOND_CALL_NUMBER)
+    if first_call and second_call and as_utc(second_call.starts_at) <= as_utc(first_call.starts_at):
+        raise InvalidDataError(SECOND_CALL_NOT_AFTER_FIRST_MESSAGE)
 
 
 def build_calls(meeting_data: MeetingCreate) -> list[MeetingCall]:
