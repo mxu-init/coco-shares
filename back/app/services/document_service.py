@@ -10,6 +10,7 @@ from app.repositories import document_repository, meeting_repository
 from app.services import file_storage_service
 
 MEETING_NOT_FOUND_MESSAGE = "Junta no encontrada"
+DOCUMENT_NOT_FOUND_MESSAGE = "Documento no encontrado"
 
 
 def upload_document(db: Session, meeting_id: int, title: str, file: BinaryIO, uploader: AppUser) -> Document:
@@ -27,6 +28,19 @@ def upload_document(db: Session, meeting_id: int, title: str, file: BinaryIO, up
         db.rollback()
         file_storage_service.delete_file(file_path)
         raise
+
+
+def delete_document(db: Session, document_id: int) -> None:
+    document = get_document(db, document_id)
+    document_repository.delete(db, document)
+    file_storage_service.delete_file(document.file_path)
+
+
+def get_document(db: Session, document_id: int) -> Document:
+    document = document_repository.find_by_id(db, document_id)
+    if document is None:
+        raise NotFoundError(DOCUMENT_NOT_FOUND_MESSAGE)
+    return document
 
 
 def ensure_meeting_exists(db: Session, meeting_id: int) -> None:
