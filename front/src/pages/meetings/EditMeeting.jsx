@@ -3,27 +3,31 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { Alert, Box, LinearProgress, Typography } from '@mui/material'
 import BackButton from '../../components/BackButton/BackButton'
 import MeetingForm from '../../components/MeetingForm/MeetingForm'
+import MeetingStatusActions from '../../components/MeetingStatusActions/MeetingStatusActions'
 import { buildMeetingForm } from '../../components/MeetingForm/meetingFormData'
 import { fetchMeeting, updateMeeting } from '../../services/meetingService'
 import { MEETINGS_MANAGEMENT_PATH } from '../management/managementSections'
-import { MEETING_PAGE_SX, MEETING_PHASES } from './meetingConfig'
+import { MEETING_PAGE_SX, MEETING_PHASES, MEETING_STATUS_CHANGED_MESSAGES } from './meetingConfig'
 
 const MEETING_NOT_FOUND_MESSAGE = 'La junta que busca no existe o ya no está disponible.'
 const HISTORIC_MEETING_MESSAGE = 'Las juntas históricas no se pueden editar. Puede añadir documentos desde su ficha.'
 
-function EditMeetingContent({ isLoading, result, onSubmit }) {
+function EditMeetingContent({ isLoading, result, onSubmit, onStatusChange }) {
   if (isLoading) return <LinearProgress aria-label="Cargando la junta" />
   if (result.errorMessage) return <Alert severity="error">{result.errorMessage}</Alert>
   if (!result.meeting) return <Alert severity="warning">{MEETING_NOT_FOUND_MESSAGE}</Alert>
   if (result.meeting.phase === MEETING_PHASES.HISTORIC) return <Alert severity="info">{HISTORIC_MEETING_MESSAGE}</Alert>
 
   return (
-    <MeetingForm
-      initialForm={buildMeetingForm(result.meeting)}
-      isEditing
-      isTypeLocked={result.meeting.phase === MEETING_PHASES.CURRENT}
-      onSubmit={onSubmit}
-    />
+    <Box sx={{ display: 'grid', gap: 3 }}>
+      <MeetingStatusActions meeting={result.meeting} onMeetingChange={onStatusChange} />
+      <MeetingForm
+        initialForm={buildMeetingForm(result.meeting)}
+        isEditing
+        isTypeLocked={result.meeting.phase === MEETING_PHASES.CURRENT}
+        onSubmit={onSubmit}
+      />
+    </Box>
   )
 }
 
@@ -31,6 +35,8 @@ function EditMeeting() {
   const { meetingId } = useParams()
   const [result, setResult] = useState(null)
   const navigate = useNavigate()
+  const [reloadVersion, setReloadVersion] = useState(0)
+  const [statusMessage, setStatusMessage] = useState(null)
 
   useEffect(() => {
     let isCurrentRequest = true
@@ -46,7 +52,12 @@ function EditMeeting() {
     return () => {
       isCurrentRequest = false
     }
-  }, [meetingId])
+  }, [meetingId, reloadVersion])
+
+  const changeMeetingStatus = (updatedMeeting) => {
+    setStatusMessage(MEETING_STATUS_CHANGED_MESSAGES[updatedMeeting.status])
+    setReloadVersion((version) => version + 1)
+  }
 
   const saveMeeting = async (meetingData) => {
     await updateMeeting(meetingId, meetingData)
@@ -59,10 +70,16 @@ function EditMeeting() {
       <Typography variant="h3" component="h2" sx={{ mb: 3 }}>
         Editar junta
       </Typography>
+      {statusMessage && (
+        <Alert severity="success" sx={{ mb: 3 }}>
+          {statusMessage}
+        </Alert>
+      )}
       <EditMeetingContent
         isLoading={result?.meetingId !== meetingId}
         result={result}
         onSubmit={saveMeeting}
+        onStatusChange={changeMeetingStatus}
       />
     </Box>
   )

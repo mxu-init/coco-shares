@@ -2,9 +2,13 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ManagementMeetings from './Meetings'
-import { deleteMeeting, fetchMeetings } from '../../services/meetingService'
+import { deleteMeeting, fetchMeetings, updateMeetingStatus } from '../../services/meetingService'
 
-vi.mock('../../services/meetingService', () => ({ fetchMeetings: vi.fn(), deleteMeeting: vi.fn() }))
+vi.mock('../../services/meetingService', () => ({
+  fetchMeetings: vi.fn(),
+  deleteMeeting: vi.fn(),
+  updateMeetingStatus: vi.fn(),
+}))
 
 const MEETINGS_IN_EVERY_PHASE = [
   { id: 1, title: 'Junta borrador', phase: 'draft', last_call_at: null },
@@ -98,6 +102,39 @@ describe('ManagementMeetings', () => {
     expect(screen.queryByRole('button', { name: 'Borrar Junta vigente' })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Editar Junta histórica' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Borrar Junta histórica' })).toBeNull()
+  })
+
+  it('offers publishing for drafts and unpublishing for the current meeting', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: 'Publicar Junta borrador' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Despublicar Junta vigente' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Junta histórica/ })).toBeNull()
+  })
+
+  it('unpublishes the current meeting and reloads the list', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    updateMeetingStatus.mockResolvedValue({ id: 2, title: 'Junta vigente', status: 'draft' })
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Despublicar Junta vigente' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Despublicar' }))
+
+    expect(await screen.findByText('La junta se ha despublicado')).toBeTruthy()
+    expect(updateMeetingStatus).toHaveBeenCalledWith(2, 'draft')
+    expect(fetchMeetings).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the error message when the status cannot be changed', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    updateMeetingStatus.mockRejectedValue(new Error('Ya hay otra junta vigente publicada'))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar Junta borrador' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publicar' }))
+
+    expect(await screen.findByText('Ya hay otra junta vigente publicada')).toBeTruthy()
   })
 
   it('asks for confirmation and removes the meeting after deleting it', async () => {

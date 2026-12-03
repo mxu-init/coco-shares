@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { Fragment, useState } from 'react'
 import {
   Alert,
   Box,
@@ -8,11 +8,12 @@ import {
   DialogContent,
   DialogContentText,
   DialogTitle,
+  IconButton,
 } from '@mui/material'
 import PublishOutlined from '@mui/icons-material/PublishOutlined'
 import UnpublishedOutlined from '@mui/icons-material/UnpublishedOutlined'
 import { updateMeetingStatus } from '../../services/meetingService'
-import { MEETING_STATUS } from '../../pages/meetings/meetingConfig'
+import { MEETING_STATUS, getMeetingStatus } from '../../pages/meetings/meetingConfig'
 
 const STATUS_ACTIONS = {
   [MEETING_STATUS.DRAFT]: {
@@ -31,14 +32,16 @@ const STATUS_ACTIONS = {
   },
 }
 
-function MeetingStatusActions({ meeting, onMeetingChange }) {
+function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = false }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isWorking, setIsWorking] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
-  const action = STATUS_ACTIONS[meeting.status]
+  const action = STATUS_ACTIONS[getMeetingStatus(meeting)]
   const { Icon } = action
   const titleId = `meeting-status-title-${meeting.id}`
   const descriptionId = `meeting-status-description-${meeting.id}`
+  const reportError = onError ?? setErrorMessage
+  const Wrapper = isCompact ? Fragment : Box
 
   const confirmAction = async () => {
     setIsDialogOpen(false)
@@ -47,17 +50,27 @@ function MeetingStatusActions({ meeting, onMeetingChange }) {
     try {
       onMeetingChange(await updateMeetingStatus(meeting.id, action.newStatus))
     } catch (error) {
-      setErrorMessage(error.message)
+      reportError(error.message)
     } finally {
       setIsWorking(false)
     }
   }
 
+  const openDialog = () => setIsDialogOpen(true)
+
+  const trigger = isCompact ? (
+    <IconButton aria-label={`${action.label} ${meeting.title}`} disabled={isWorking} onClick={openDialog}>
+      <Icon />
+    </IconButton>
+  ) : (
+    <Button variant="contained" startIcon={<Icon />} disabled={isWorking} onClick={openDialog}>
+      {action.label}
+    </Button>
+  )
+
   return (
-    <Box>
-      <Button variant="contained" startIcon={<Icon />} disabled={isWorking} onClick={() => setIsDialogOpen(true)}>
-        {action.label}
-      </Button>
+    <Wrapper>
+      {trigger}
       {errorMessage && (
         <Alert severity="error" sx={{ mt: 2 }}>
           {errorMessage}
@@ -80,7 +93,7 @@ function MeetingStatusActions({ meeting, onMeetingChange }) {
           </Button>
         </DialogActions>
       </Dialog>
-    </Box>
+    </Wrapper>
   )
 }
 

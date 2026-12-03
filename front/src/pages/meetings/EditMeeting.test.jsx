@@ -1,10 +1,14 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EditMeeting from './EditMeeting'
-import { fetchMeeting, updateMeeting } from '../../services/meetingService'
+import { fetchMeeting, updateMeeting, updateMeetingStatus } from '../../services/meetingService'
 
-vi.mock('../../services/meetingService', () => ({ fetchMeeting: vi.fn(), updateMeeting: vi.fn() }))
+vi.mock('../../services/meetingService', () => ({
+  fetchMeeting: vi.fn(),
+  updateMeeting: vi.fn(),
+  updateMeetingStatus: vi.fn(),
+}))
 vi.mock('../../components/BackButton/BackButton', () => ({
   default: ({ label }) => <button>{label}</button>,
 }))
@@ -72,6 +76,19 @@ describe('EditMeeting', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
     expect(await screen.findByText('No se puede cambiar el tipo de una junta vigente')).toBeTruthy()
+  })
+
+  it('unpublishes the current meeting and reloads it', async () => {
+    fetchMeeting.mockResolvedValueOnce(CURRENT_MEETING).mockResolvedValueOnce({ ...CURRENT_MEETING, phase: 'draft' })
+    updateMeetingStatus.mockResolvedValue({ ...CURRENT_MEETING, status: 'draft' })
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Despublicar' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Despublicar' }))
+
+    expect(await screen.findByText('La junta se ha despublicado')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Publicar' })).toBeTruthy()
+    expect(updateMeetingStatus).toHaveBeenCalledWith(7, 'draft')
   })
 
   it('does not show the form for a historic meeting', async () => {

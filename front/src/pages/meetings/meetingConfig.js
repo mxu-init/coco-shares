@@ -26,3 +26,11 @@ export const MEETING_STATUS = {
   DRAFT: 'draft',
   PUBLISHED: 'published',
 }
+
+export const MEETING_STATUS_CHANGED_MESSAGES = {
+  [MEETING_STATUS.DRAFT]: 'La junta se ha despublicado',
+  [MEETING_STATUS.PUBLISHED]: 'La junta se ha publicado',
+}
+
+export const getMeetingStatus = (meeting) =>
+  meeting.status ?? (meeting.phase === MEETING_PHASES.DRAFT ? MEETING_STATUS.DRAFT : MEETING_STATUS.PUBLISHED)
