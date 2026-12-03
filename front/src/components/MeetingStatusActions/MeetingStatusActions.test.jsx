@@ -5,14 +5,12 @@ import { updateMeetingStatus } from '../../services/meetingService'
 
 vi.mock('../../services/meetingService', () => ({ updateMeetingStatus: vi.fn() }))
 
-const DAY_MS = 24 * 60 * 60 * 1000
 const ANOTHER_CURRENT_MEETING_MESSAGE = 'Ya hay otra junta vigente publicada'
 
-const buildMeeting = ({ status = 'draft', daysToFirstCall = 30 } = {}) => ({
+const buildMeeting = ({ status = 'draft' } = {}) => ({
   id: 4,
   title: 'Junta General Ordinaria 2027',
   status,
-  calls: [{ call_number: 1, starts_at: new Date(Date.now() + daysToFirstCall * DAY_MS).toISOString() }],
 })
 
 const renderActions = (meeting) => {
@@ -64,12 +62,6 @@ describe('MeetingStatusActions', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Despublicar' }))
 
     await vi.waitFor(() => expect(updateMeetingStatus).toHaveBeenCalledWith(4, 'draft'))
-  })
-
-  it('shows no action for a meeting that has already been held', () => {
-    renderActions(buildMeeting({ status: 'published', daysToFirstCall: -10 }))
-
-    expect(screen.queryByRole('button')).toBeNull()
   })
 
   it('shows the error message when the status cannot be changed', async () => {

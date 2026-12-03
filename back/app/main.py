@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.exceptions import (
     AppError,
     ConflictError,
+    EmailDeliveryError,
     InvalidDataError,
     NotFoundError,
     PayloadTooLargeError,
@@ -23,6 +24,7 @@ ERROR_STATUS_CODES: dict[type[AppError], int] = {
     PermissionDeniedError: status.HTTP_403_FORBIDDEN,
     InvalidDataError: status.HTTP_422_UNPROCESSABLE_ENTITY,
     PayloadTooLargeError: status.HTTP_413_CONTENT_TOO_LARGE,
+    EmailDeliveryError: status.HTTP_502_BAD_GATEWAY,
 }
 UNAUTHORIZED_HEADERS = {"WWW-Authenticate": "Bearer"}
 INVALID_DATA_MESSAGE = "Los datos enviados no son válidos"
