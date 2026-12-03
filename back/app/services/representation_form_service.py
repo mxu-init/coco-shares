@@ -21,7 +21,7 @@ from app.repositories import meeting_repository, representation_form_repository
 from app.schemas.representation_form_schema import MyRepresentationFormRead, ReceivedRepresentationFormRead
 from app.services import email_service, file_storage_service
 from app.services.email_service import EmailAttachment
-from app.services.meeting_service import MEETING_NOT_FOUND_MESSAGE
+from app.services.meeting_service import MEETING_NOT_FOUND_MESSAGE, start_of_madrid_day
 
 ATTACHMENT_FILENAME = "boletin_representacion.pdf"
 NOT_SHAREHOLDER_MESSAGE = "Solo los accionistas pueden enviar el boletín de representación"
@@ -92,7 +92,7 @@ def find_user_shareholder(user: AppUser) -> Shareholder:
 
 
 def find_current_meeting(db: Session, meeting_id: int, now: datetime) -> Meeting | None:
-    meeting = meeting_repository.find_current(db, now)
+    meeting = meeting_repository.find_current(db, start_of_madrid_day(now))
     return meeting if meeting is not None and meeting.id == meeting_id else None
 
 
