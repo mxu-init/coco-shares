@@ -4,6 +4,7 @@ const MEETINGS_PATH = '/meetings'
 const CURRENT_MEETING_PATH = `${MEETINGS_PATH}/current`
 const DEFAULT_TEXTS_PATH = `${MEETINGS_PATH}/default-texts`
 const NOT_FOUND = 404
+const CONFLICT = 409
 const UNPROCESSABLE_CONTENT = 422
 
 const INVALID_DATA_ERROR = 'Los datos enviados no son válidos'
@@ -11,12 +12,19 @@ const CREATE_MEETING_ERROR = 'No se ha podido guardar la junta. Inténtelo de nu
 const FETCH_CURRENT_MEETING_ERROR = 'No se ha podido cargar la junta. Inténtelo de nuevo más tarde.'
 const FETCH_MEETINGS_ERROR = 'No se ha podido cargar el listado de juntas. Inténtelo de nuevo más tarde.'
 const FETCH_MEETING_ERROR = 'No se ha podido cargar la junta. Inténtelo de nuevo más tarde.'
+const UPDATE_MEETING_STATUS_ERROR = 'No se ha podido cambiar el estado de la junta. Inténtelo de nuevo más tarde.'
+const MEETING_STATUS_ERRORS_WITH_DETAIL = [NOT_FOUND, CONFLICT, UNPROCESSABLE_CONTENT]
 const MEETING_NOT_FOUND_STATUSES = [NOT_FOUND, UNPROCESSABLE_CONTENT]
 
 const getMeetingDetailPath = (meetingId) => `${MEETINGS_PATH}/${meetingId}`
 
 const getErrorMessage = (error) =>
   error.response?.status === UNPROCESSABLE_CONTENT ? INVALID_DATA_ERROR : CREATE_MEETING_ERROR
+
+const getMeetingStatusErrorMessage = (error) =>
+  MEETING_STATUS_ERRORS_WITH_DETAIL.includes(error.response?.status)
+    ? error.response.data?.detail ?? UPDATE_MEETING_STATUS_ERROR
+    : UPDATE_MEETING_STATUS_ERROR
 
 export const fetchCurrentMeeting = async () => {
   try {
@@ -60,5 +68,14 @@ export const fetchMeeting = async (meetingId) => {
   } catch (error) {
     if (MEETING_NOT_FOUND_STATUSES.includes(error.response?.status)) return null
     throw new Error(FETCH_MEETING_ERROR, { cause: error })
+  }
+}
+
+export const updateMeetingStatus = async (meetingId, status) => {
+  try {
+    const response = await api.patch(`${MEETINGS_PATH}/${meetingId}/status`, { status })
+    return response.data
+  } catch (error) {
+    throw new Error(getMeetingStatusErrorMessage(error), { cause: error })
   }
 }
