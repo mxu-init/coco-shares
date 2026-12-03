@@ -3,6 +3,7 @@ import { Link as RouterLink } from 'react-router-dom'
 import {
   Alert,
   Box,
+  Button,
   CircularProgress,
   IconButton,
   Link,
@@ -15,11 +16,12 @@ import {
   TableRow,
   Typography,
 } from '@mui/material'
+import AddOutlined from '@mui/icons-material/AddOutlined'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import DeleteMeetingDialog from '../../components/DeleteMeetingDialog/DeleteMeetingDialog'
 import { PHASE_LABELS, formatLastCallDate } from '../../components/MeetingSummaryCard/meetingSummaryLabels'
-import { MEETING_PHASES, getEditMeetingPath, getMeetingPath } from '../meetings/meetingConfig'
+import { MEETING_PHASES, NEW_MEETING_PATH, getEditMeetingPath, getMeetingPath } from '../meetings/meetingConfig'
 import { deleteMeeting, fetchMeetings } from '../../services/meetingService'
 
 const ALL_PHASES = ''
@@ -114,9 +116,12 @@ function ManagementMeetings() {
 
   return (
     <Box>
-      <Typography variant="h5" gutterBottom>
-        Gestión de juntas
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}>
+        <Typography variant="h5">Gestión de juntas</Typography>
+        <Button variant="contained" component={RouterLink} to={NEW_MEETING_PATH} startIcon={<AddOutlined />}>
+          Nueva junta
+        </Button>
+      </Box>
       <Select
         size="small"
         value={phase}

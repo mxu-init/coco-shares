@@ -79,6 +79,14 @@ describe('ManagementMeetings', () => {
     expect(screen.queryByText('No se ha podido cargar el listado de juntas.')).toBeNull()
   })
 
+  it('links to the form to create a new meeting', async () => {
+    fetchMeetings.mockResolvedValue([])
+    renderPage()
+
+    const newMeetingLink = await screen.findByRole('link', { name: 'Nueva junta' })
+    expect(newMeetingLink.getAttribute('href')).toBe('/management/meetings/new')
+  })
+
   it('offers editing for drafts and the current meeting, and deleting only for drafts', async () => {
     fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
     renderPage()
