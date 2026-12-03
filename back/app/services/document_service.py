@@ -1,23 +1,22 @@
 import re
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import BinaryIO
 
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
-from app.core.enums import MeetingStatus, UserRole
-from app.core.exceptions import NotFoundError, PermissionDeniedError
+from app.core.exceptions import NotFoundError
 from app.models.app_user_model import AppUser
 from app.models.document_model import Document
 from app.models.meeting_model import Meeting
 from app.repositories import document_repository, meeting_repository
-from app.services import file_storage_service
+from app.services import file_storage_service, meeting_service
 
 MEETING_NOT_FOUND_MESSAGE = "Junta no encontrada"
 DOCUMENT_NOT_FOUND_MESSAGE = "Documento no encontrado"
 FILE_NOT_FOUND_MESSAGE = "Archivo no encontrado"
-DRAFT_VIEWER_ROLES = (UserRole.MANAGER, UserRole.ADMIN)
 INVALID_FILE_NAME_CHARACTERS = re.compile(r'[\\/:*?"<>|\r\n]+')
 DEFAULT_DOWNLOAD_NAME = "documento"
 
@@ -55,33 +54,25 @@ def build_meeting_folder(meeting_id: int) -> str:
 
 
 def list_meeting_documents(db: Session, meeting_id: int, viewer: AppUser) -> list[Document]:
-    meeting = find_meeting(db, meeting_id)
-    ensure_can_view_documents(meeting, viewer)
+    meeting = meeting_repository.find_by_id(db, meeting_id)
+    if meeting is None or is_meeting_hidden_from(viewer, meeting):
+        raise NotFoundError(MEETING_NOT_FOUND_MESSAGE)
     return document_repository.find_by_meeting(db, meeting_id)
 
 
 def get_document_file(db: Session, document_id: int, viewer: AppUser) -> DocumentFile:
     document = document_repository.find_by_id(db, document_id)
-    if document is None:
+    if document is None or is_meeting_hidden_from(viewer, document.meeting):
         raise NotFoundError(DOCUMENT_NOT_FOUND_MESSAGE)
-    ensure_can_view_documents(document.meeting, viewer)
     file_path = file_storage_service.resolve_upload_path(document.file_path)
     if not file_path.is_file():
         raise NotFoundError(FILE_NOT_FOUND_MESSAGE)
     return DocumentFile(path=file_path, download_name=build_download_name(document.title))
 
 
-def find_meeting(db: Session, meeting_id: int) -> Meeting:
-    meeting = meeting_repository.find_by_id(db, meeting_id)
-    if meeting is None:
-        raise NotFoundError(MEETING_NOT_FOUND_MESSAGE)
-    return meeting
-
-
-def ensure_can_view_documents(meeting: Meeting, viewer: AppUser) -> None:
-    if meeting.status == MeetingStatus.PUBLISHED or viewer.role in DRAFT_VIEWER_ROLES:
-        return
-    raise PermissionDeniedError()
+def is_meeting_hidden_from(viewer: AppUser, meeting: Meeting) -> bool:
+    meeting_phase = meeting_service.get_meeting_phase(meeting, datetime.now(UTC))
+    return meeting_service.is_hidden_from(viewer, meeting_phase)
 
 
 def build_download_name(title: str) -> str:
