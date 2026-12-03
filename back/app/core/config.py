@@ -11,6 +11,7 @@ class Settings(BaseSettings):
     APP_VERSION: str
     APP_DESCRIPTION: str
     API_V1_PREFIX: str = "/api/v1"
+    APP_TIMEZONE: str = "Europe/Madrid"
 
     DB_HOST: str
     DB_PORT: int = 5432
@@ -33,6 +34,8 @@ class Settings(BaseSettings):
     SMTP_USER: str = ""
     SMTP_PASSWORD: str = ""
     SMTP_FROM: str = ""
+    SMTP_USE_TLS: bool = True
+    SMTP_TIMEOUT_SECONDS: int = 30
     REPRESENTATION_EMAIL: str = ""
 
     FIRST_ADMIN_EMAIL: str

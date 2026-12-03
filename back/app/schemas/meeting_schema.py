@@ -53,6 +53,12 @@ class MeetingCreate(BaseModel):
         return self
 
 
+class MeetingStatusUpdate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    status: MeetingStatus
+
+
 class MeetingCallRead(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
