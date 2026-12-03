@@ -4,16 +4,20 @@ import {
   Alert,
   Box,
   Button,
-  CircularProgress,
+  Chip,
   IconButton,
+  LinearProgress,
   Link,
   MenuItem,
-  Select,
+  Paper,
+  Stack,
   Table,
   TableBody,
   TableCell,
+  TableContainer,
   TableHead,
   TableRow,
+  TextField,
   Typography,
 } from '@mui/material'
 import AddOutlined from '@mui/icons-material/AddOutlined'
@@ -35,6 +39,15 @@ const ALL_PHASES = ''
 const EDITABLE_PHASES = [MEETING_PHASES.DRAFT, MEETING_PHASES.CURRENT]
 const DELETED_MEETING_MESSAGE = 'La junta se ha borrado'
 const PHASE_OPTIONS = [{ value: ALL_PHASES, label: 'Todas' }, ...Object.entries(PHASE_LABELS).map(([value, label]) => ({ value, label }))]
+const PHASE_CHIP_COLORS = {
+  [MEETING_PHASES.DRAFT]: 'default',
+  [MEETING_PHASES.CURRENT]: 'success',
+  [MEETING_PHASES.HISTORIC]: 'info',
+}
+const SELECT_SLOT_PROPS = { select: { displayEmpty: true }, inputLabel: { shrink: true } }
+const HIDDEN_ON_MOBILE = { display: { xs: 'none', md: 'table-cell' } }
+const TABLE_COLUMNS_COUNT = 4
+const EMPTY_MEETINGS_MESSAGE = 'No se han encontrado juntas.'
 
 function MeetingActions({ meeting, onDelete, onStatusChange, onError }) {
   return (
@@ -56,32 +69,46 @@ function MeetingActions({ meeting, onDelete, onStatusChange, onError }) {
   )
 }
 
-function MeetingsTable({ meetings, onDelete, onStatusChange, onError }) {
+function MeetingsTable({ meetings, isEmpty, onDelete, onStatusChange, onError }) {
   return (
-    <Table size="small">
-      <TableHead>
-        <TableRow>
-          <TableCell>Junta</TableCell>
-          <TableCell>Fase</TableCell>
-          <TableCell>Última convocatoria</TableCell>
-          <TableCell aria-label="Acciones" />
-        </TableRow>
-      </TableHead>
-      <TableBody>
-        {meetings.map((meeting) => (
-          <TableRow key={meeting.id} hover>
-            <TableCell>
-              <Link component={RouterLink} to={getMeetingPath(meeting.id)}>
-                {meeting.title}
-              </Link>
-            </TableCell>
-            <TableCell>{PHASE_LABELS[meeting.phase]}</TableCell>
-            <TableCell>{formatLastCallDate(meeting.last_call_at)}</TableCell>
-            <MeetingActions meeting={meeting} onDelete={onDelete} onStatusChange={onStatusChange} onError={onError} />
+    <TableContainer>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableCell>Junta</TableCell>
+            <TableCell>Fase</TableCell>
+            <TableCell sx={HIDDEN_ON_MOBILE}>Última convocatoria</TableCell>
+            <TableCell align="right">Acciones</TableCell>
           </TableRow>
-        ))}
-      </TableBody>
-    </Table>
+        </TableHead>
+        <TableBody>
+          {meetings.map((meeting) => (
+            <TableRow key={meeting.id} hover>
+              <TableCell>
+                <Link component={RouterLink} to={getMeetingPath(meeting.id)} underline="hover">
+                  {meeting.title}
+                </Link>
+                <Typography variant="body2" color="text.secondary" sx={{ display: { xs: 'block', md: 'none' } }}>
+                  {formatLastCallDate(meeting.last_call_at)}
+                </Typography>
+              </TableCell>
+              <TableCell>
+                <Chip size="small" label={PHASE_LABELS[meeting.phase]} color={PHASE_CHIP_COLORS[meeting.phase]} />
+              </TableCell>
+              <TableCell sx={HIDDEN_ON_MOBILE}>{formatLastCallDate(meeting.last_call_at)}</TableCell>
+              <MeetingActions meeting={meeting} onDelete={onDelete} onStatusChange={onStatusChange} onError={onError} />
+            </TableRow>
+          ))}
+          {isEmpty && (
+            <TableRow>
+              <TableCell colSpan={TABLE_COLUMNS_COUNT} align="center">
+                {EMPTY_MEETINGS_MESSAGE}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </TableContainer>
   )
 }
 
@@ -109,6 +136,8 @@ function ManagementMeetings() {
   }, [phase, reloadVersion])
 
   const isLoading = result?.phase !== phase
+  const meetings = result?.meetings ?? []
+  const isEmpty = !isLoading && !result.errorMessage && meetings.length === 0
 
   const changePhase = (event) => {
     setPhase(event.target.value)
@@ -138,41 +167,54 @@ function ManagementMeetings() {
   }
 
   return (
-    <Box>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2, mb: 2 }}>
-        <Typography variant="h5">Gestión de juntas</Typography>
-        <Button variant="contained" component={RouterLink} to={NEW_MEETING_PATH} startIcon={<AddOutlined />}>
+    <Box component="section">
+      <Stack direction="row" sx={{ mb: 3, alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 2 }}>
+        <Typography variant="h3" component="h2">
+          Gestión de juntas
+        </Typography>
+        <Button component={RouterLink} to={NEW_MEETING_PATH} variant="contained" startIcon={<AddOutlined />}>
           Nueva junta
         </Button>
-      </Box>
-      <Select
-        size="small"
-        value={phase}
-        onChange={changePhase}
-        inputProps={{ 'aria-label': 'Filtrar por fase' }}
-        sx={{ mb: 2, minWidth: 180 }}
-      >
-        {PHASE_OPTIONS.map((option) => (
-          <MenuItem key={option.value} value={option.value}>
-            {option.label}
-          </MenuItem>
-        ))}
-      </Select>
+      </Stack>
+
+      <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} sx={{ mb: 3 }}>
+        <TextField
+          select
+          label="Fase"
+          value={phase}
+          onChange={changePhase}
+          slotProps={SELECT_SLOT_PROPS}
+          sx={{ minWidth: 180 }}
+        >
+          {PHASE_OPTIONS.map((option) => (
+            <MenuItem key={option.value} value={option.value}>
+              {option.label}
+            </MenuItem>
+          ))}
+        </TextField>
+      </Stack>
+
       {feedback && (
         <Alert severity={feedback.severity} sx={{ mb: 2 }}>
           {feedback.message}
         </Alert>
       )}
-      {isLoading && <CircularProgress aria-label="Cargando las juntas" />}
-      {!isLoading && result.errorMessage && <Alert severity="error">{result.errorMessage}</Alert>}
-      {!isLoading && !result.errorMessage && (
+      {!isLoading && result.errorMessage && (
+        <Alert severity="error" sx={{ mb: 2 }}>
+          {result.errorMessage}
+        </Alert>
+      )}
+
+      <Paper variant="outlined">
+        {isLoading ? <LinearProgress aria-label="Cargando las juntas" /> : <Box sx={{ height: 4 }} />}
         <MeetingsTable
-          meetings={result.meetings}
+          meetings={meetings}
+          isEmpty={isEmpty}
           onDelete={setMeetingToDelete}
           onStatusChange={changeMeetingStatus}
           onError={showError}
         />
-      )}
+      </Paper>
       {meetingToDelete && (
         <DeleteMeetingDialog meeting={meetingToDelete} onCancel={() => setMeetingToDelete(null)} onConfirm={removeMeeting} />
       )}

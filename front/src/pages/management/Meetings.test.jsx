@@ -55,7 +55,7 @@ describe('ManagementMeetings', () => {
   it('filters by phase when the user changes the selector', async () => {
     fetchMeetings.mockResolvedValue([])
     renderPage()
-    const selector = await screen.findByRole('combobox', { name: 'Filtrar por fase' })
+    const selector = await screen.findByRole('combobox', { name: 'Fase' })
 
     fireEvent.mouseDown(selector)
     fireEvent.click(within(screen.getByRole('listbox')).getByText('Borrador'))
@@ -76,11 +76,18 @@ describe('ManagementMeetings', () => {
     renderPage()
     await screen.findByText('No se ha podido cargar el listado de juntas.')
 
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Filtrar por fase' }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Fase' }))
     fireEvent.click(within(screen.getByRole('listbox')).getByText('Vigente'))
 
     expect(await screen.findByRole('link', { name: 'Junta vigente' })).toBeTruthy()
     expect(screen.queryByText('No se ha podido cargar el listado de juntas.')).toBeNull()
+  })
+
+  it('shows a message when there are no meetings', async () => {
+    fetchMeetings.mockResolvedValue([])
+    renderPage()
+
+    expect(await screen.findByText('No se han encontrado juntas.')).toBeTruthy()
   })
 
   it('links to the form to create a new meeting', async () => {
@@ -160,7 +167,7 @@ describe('ManagementMeetings', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar' }))
     expect(await screen.findByText('La junta se ha borrado')).toBeTruthy()
 
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Filtrar por fase' }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Fase' }))
     fireEvent.click(screen.getByRole('option', { name: 'Borrador' }))
 
     expect(screen.queryByText('La junta se ha borrado')).toBeNull()
