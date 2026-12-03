@@ -20,3 +20,12 @@ class MyRepresentationFormRead(BaseModel):
     sent_at: datetime | None
     deadline: datetime
     can_submit: bool
+
+
+class ReceivedRepresentationFormRead(BaseModel):
+    id: int
+    shareholder_id: int
+    shareholder_name: str
+    sent_to: str
+    sent_at: datetime
+    status: RepresentationFormStatus
