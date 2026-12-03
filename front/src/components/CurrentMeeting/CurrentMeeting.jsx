@@ -42,29 +42,6 @@ function MeetingCallItem({ call }) {
   )
 }
 
-function DocumentItem({ document }) {
-  return (
-    <Box>
-      <Typography>{document.title}</Typography>
-      <Typography variant="body2" color="text.secondary">
-        {`Subido el ${formatUploadDate(document.uploaded_at)}`}
-      </Typography>
-    </Box>
-  )
-}
-
-function DocumentsSection({ documents }) {
-  if (documents.length === 0) return <Typography>Todavía no hay documentos.</Typography>
-
-  return (
-    <Box sx={{ display: 'grid', gap: 2 }}>
-      {documents.map((document) => (
-        <DocumentItem key={document.id} document={document} />
-      ))}
-    </Box>
-  )
-}
-
 function CurrentMeeting({ meeting, currentUser }) {
   return (
     <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
