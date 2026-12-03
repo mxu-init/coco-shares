@@ -1,0 +1,91 @@
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from pytest_bdd import given, parsers, scenarios, then, when
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from app.core.config import settings
+from app.core.enums import MeetingStatus, MeetingType, UserRole
+from app.models import Document, Meeting, MeetingCall
+
+scenarios("meeting_delete.feature")
+
+MEETINGS_PATH = "/api/v1/meetings"
+MISSING_MEETING_ID = 999
+FUTURE_DAYS = 30
+PAST_DAYS = -10
+DOCUMENT_FILE_PATH = "meetings/test/documento.pdf"
+PDF_CONTENT = b"%PDF-1.7\n%test document\n%%EOF\n"
+FIRST_CALL_DAYS_BY_PHASE = {
+    "current": FUTURE_DAYS,
+    "historic": PAST_DAYS,
+}
+
+
+@pytest.fixture(autouse=True)
+def upload_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+    return tmp_path
+
+
+def add_meeting(db_session: Session, *, status: MeetingStatus, first_call_in_days: int) -> Meeting:
+    now = datetime.now(UTC)
+    meeting = Meeting(
+        type=MeetingType.ORDINARY,
+        title="Junta General Ordinaria",
+        announcement="Anuncio de prueba",
+        legal_terms="Marco legal de prueba",
+        status=status,
+        published_at=now if status == MeetingStatus.PUBLISHED else None,
+    )
+    meeting.calls = [MeetingCall(call_number=1, starts_at=now + timedelta(days=first_call_in_days), location="Madrid")]
+    db_session.add(meeting)
+    db_session.commit()
+    return meeting
+
+
+@given("a draft meeting with a document", target_fixture="meeting")
+def draft_meeting_with_document(db_session: Session, upload_dir: Path) -> Meeting:
+    meeting = add_meeting(db_session, status=MeetingStatus.DRAFT, first_call_in_days=FUTURE_DAYS)
+    stored_file = upload_dir / DOCUMENT_FILE_PATH
+    stored_file.parent.mkdir(parents=True)
+    stored_file.write_bytes(PDF_CONTENT)
+    meeting.documents.append(Document(title="Orden del día", file_path=DOCUMENT_FILE_PATH))
+    db_session.commit()
+    return meeting
+
+
+@given(parsers.parse("a {phase} meeting"), target_fixture="meeting")
+def published_meeting(db_session: Session, phase: str) -> Meeting:
+    return add_meeting(db_session, status=MeetingStatus.PUBLISHED, first_call_in_days=FIRST_CALL_DAYS_BY_PHASE[phase])
+
+
+@when(parsers.parse('a "{role}" deletes the meeting'), target_fixture="response")
+def delete_meeting(client, auth_headers, meeting: Meeting, role: str):
+    return client.delete(f"{MEETINGS_PATH}/{meeting.id}", headers=auth_headers(UserRole(role)))
+
+
+@when(parsers.parse('a "{role}" deletes a meeting that does not exist'), target_fixture="response")
+def delete_missing_meeting(client, auth_headers, role: str):
+    return client.delete(f"{MEETINGS_PATH}/{MISSING_MEETING_ID}", headers=auth_headers(UserRole(role)))
+
+
+@then("the meeting, its calls and its documents no longer exist")
+def check_meeting_deleted(db_session: Session, meeting: Meeting) -> None:
+    db_session.expire_all()
+    assert db_session.get(Meeting, meeting.id) is None
+    assert db_session.scalar(select(MeetingCall).where(MeetingCall.meeting_id == meeting.id)) is None
+    assert db_session.scalar(select(Document).where(Document.meeting_id == meeting.id)) is None
+
+
+@then("the document file is removed from the upload folder")
+def check_file_removed(upload_dir: Path) -> None:
+    assert not (upload_dir / DOCUMENT_FILE_PATH).exists()
+
+
+@then("the meeting still exists")
+def check_meeting_exists(db_session: Session, meeting: Meeting) -> None:
+    db_session.expire_all()
+    assert db_session.get(Meeting, meeting.id) is not None
