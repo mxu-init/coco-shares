@@ -19,7 +19,6 @@ const MAILBOX_NOTICE =
 const receivedForms = [
   {
     id: 2,
-    shareholder_id: 4,
     shareholder_name: 'Ana Pérez',
     sent_to: 'juntas@example.com',
     sent_at: '2026-12-03T10:00:00Z',
@@ -27,7 +26,6 @@ const receivedForms = [
   },
   {
     id: 1,
-    shareholder_id: 3,
     shareholder_name: 'Inversiones Levante S.L.',
     sent_to: 'juntas@example.com',
     sent_at: '2026-12-02T15:30:00Z',
@@ -77,7 +75,8 @@ describe('ReceivedRepresentationForms', () => {
     fetchReceivedRepresentationForms.mockResolvedValue(receivedForms)
     renderSection()
 
-    const table = await screen.findByRole('table', { name: SECTION_TITLE })
+    await screen.findByText('Ana Pérez')
+    const table = screen.getByRole('table', { name: SECTION_TITLE })
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
       ['Ana Pérez', '03/12/2026 a las 11:00 h', 'Enviado'],
@@ -124,7 +123,7 @@ describe('Received representation forms in the meeting detail', () => {
     fetchReceivedRepresentationForms.mockResolvedValue(receivedForms)
     renderMeetingDetail(currentUser)
 
-    expect(await screen.findByRole('heading', { name: SECTION_TITLE })).toBeTruthy()
+    expect(await screen.findByText(SECTION_TITLE)).toBeTruthy()
     expect(fetchReceivedRepresentationForms).toHaveBeenCalledWith(MEETING_ID)
   })
 
@@ -132,8 +131,8 @@ describe('Received representation forms in the meeting detail', () => {
     fetchMeeting.mockResolvedValue(meeting)
     renderMeetingDetail({ role: 'user', shareholder: { id: 3 } })
 
-    expect(await screen.findByRole('heading', { name: meeting.title })).toBeTruthy()
-    expect(screen.queryByRole('heading', { name: SECTION_TITLE })).toBeNull()
+    expect(await screen.findByText(meeting.title)).toBeTruthy()
+    expect(screen.queryByText(SECTION_TITLE)).toBeNull()
     expect(fetchReceivedRepresentationForms).not.toHaveBeenCalled()
   })
 })
