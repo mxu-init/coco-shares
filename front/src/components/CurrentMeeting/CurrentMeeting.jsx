@@ -1,5 +1,6 @@
 import { Box, Container, Link, Paper, Typography } from '@mui/material'
-import { formatCallDateTime, formatUploadDate } from './meetingFormatters'
+import DocumentList from '../DocumentList/DocumentList'
+import { formatCallDateTime } from './meetingFormatters'
 
 function MeetingSection({ title, children }) {
   return (
@@ -39,29 +40,6 @@ function MeetingCallItem({ call }) {
   )
 }
 
-function DocumentItem({ document }) {
-  return (
-    <Box>
-      <Typography>{document.title}</Typography>
-      <Typography variant="body2" color="text.secondary">
-        {`Subido el ${formatUploadDate(document.uploaded_at)}`}
-      </Typography>
-    </Box>
-  )
-}
-
-function DocumentsSection({ documents }) {
-  if (documents.length === 0) return <Typography>Todavía no hay documentos.</Typography>
-
-  return (
-    <Box sx={{ display: 'grid', gap: 2 }}>
-      {documents.map((document) => (
-        <DocumentItem key={document.id} document={document} />
-      ))}
-    </Box>
-  )
-}
-
 function CurrentMeeting({ meeting }) {
   return (
     <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
@@ -83,7 +61,7 @@ function CurrentMeeting({ meeting }) {
           <Typography sx={{ whiteSpace: 'pre-line' }}>{meeting.legal_terms}</Typography>
         </MeetingSection>
         <MeetingSection title="Documentación">
-          <DocumentsSection documents={meeting.documents} />
+          <DocumentList documents={meeting.documents} />
         </MeetingSection>
         <MeetingSection title="Boletín de representación">
           <Typography>
