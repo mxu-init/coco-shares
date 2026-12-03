@@ -26,6 +26,7 @@ const renderPage = () =>
     <MemoryRouter initialEntries={['/management/meetings/7/edit']}>
       <Routes>
         <Route path="/management/meetings/:meetingId/edit" element={<EditMeeting />} />
+        <Route path="/management/meetings" element={<h1>Gestión de juntas</h1>} />
       </Routes>
     </MemoryRouter>,
   )
@@ -45,7 +46,7 @@ describe('EditMeeting', () => {
     expect(screen.getByLabelText('Información de la junta').value).toBe('Anuncio de la junta')
   })
 
-  it('saves the changes of the current meeting even if its first call has passed', async () => {
+  it('saves the changes of the current meeting even if its first call has passed and goes back to the list', async () => {
     fetchMeeting.mockResolvedValue(CURRENT_MEETING)
     updateMeeting.mockResolvedValue({ ...CURRENT_MEETING, title: 'Junta corregida' })
     renderPage()
@@ -54,7 +55,7 @@ describe('EditMeeting', () => {
     fireEvent.change(screen.getByLabelText('Título de la junta'), { target: { value: 'Junta corregida' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
 
-    expect(await screen.findByText('Los cambios se han guardado')).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: 'Gestión de juntas' })).toBeTruthy()
     expect(updateMeeting).toHaveBeenCalledWith('7', {
       type: 'ordinary',
       title: 'Junta corregida',
