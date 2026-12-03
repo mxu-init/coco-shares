@@ -8,6 +8,10 @@ export const getMeetingPath = (meetingId) => `${MEETINGS_PATH}/${meetingId}`
 
 export const NEW_MEETING_PATH = `${MEETINGS_MANAGEMENT_PATH}/new`
 
+export const EDIT_MEETING_PATH = `${MEETINGS_MANAGEMENT_PATH}/:meetingId/edit`
+
+export const getEditMeetingPath = (meetingId) => `${MEETINGS_MANAGEMENT_PATH}/${meetingId}/edit`
+
 export const MEETING_PAGE_SX = { width: '100%', maxWidth: 'md' }
 
 export const MEETING_PHASES = {

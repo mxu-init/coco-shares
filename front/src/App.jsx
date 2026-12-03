@@ -14,7 +14,8 @@ import AccessDenied from './pages/accessdenied/AccessDenied'
 import Management from './pages/management/Management'
 import ManagementMeetings from './pages/management/Meetings'
 import NewMeeting from './pages/meetings/NewMeeting'
-import { NEW_MEETING_PATH } from './pages/meetings/meetingConfig'
+import EditMeeting from './pages/meetings/EditMeeting'
+import { EDIT_MEETING_PATH, NEW_MEETING_PATH } from './pages/meetings/meetingConfig'
 import { MEETINGS_MANAGEMENT_PATH, TEXTS_MANAGEMENT_PATH } from './pages/management/managementSections'
 import NotFound from './pages/notfound/NotFound'
 import Profile from './pages/profile/Profile'
@@ -59,6 +60,7 @@ function App() {
             <Route index element={<Navigate to={MEETINGS_MANAGEMENT_PATH} replace />} />
             <Route path={MEETINGS_MANAGEMENT_PATH} element={<ManagementMeetings />} />
             <Route path={NEW_MEETING_PATH} element={<NewMeeting />} />
+            <Route path={EDIT_MEETING_PATH} element={<EditMeeting />} />
             <Route path={TEXTS_MANAGEMENT_PATH} element={<ComingSoonSection title="Textos editables" />} />
             <Route
               element={

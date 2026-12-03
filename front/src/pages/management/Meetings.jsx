@@ -4,6 +4,7 @@ import {
   Alert,
   Box,
   CircularProgress,
+  IconButton,
   Link,
   MenuItem,
   Select,
@@ -14,14 +15,36 @@ import {
   TableRow,
   Typography,
 } from '@mui/material'
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
+import EditOutlined from '@mui/icons-material/EditOutlined'
+import DeleteMeetingDialog from '../../components/DeleteMeetingDialog/DeleteMeetingDialog'
 import { PHASE_LABELS, formatLastCallDate } from '../../components/MeetingSummaryCard/meetingSummaryLabels'
-import { getMeetingPath } from '../meetings/meetingConfig'
-import { fetchMeetings } from '../../services/meetingService'
+import { MEETING_PHASES, getEditMeetingPath, getMeetingPath } from '../meetings/meetingConfig'
+import { deleteMeeting, fetchMeetings } from '../../services/meetingService'
 
 const ALL_PHASES = ''
+const EDITABLE_PHASES = [MEETING_PHASES.DRAFT, MEETING_PHASES.CURRENT]
+const DELETED_MEETING_MESSAGE = 'La junta se ha borrado'
 const PHASE_OPTIONS = [{ value: ALL_PHASES, label: 'Todas' }, ...Object.entries(PHASE_LABELS).map(([value, label]) => ({ value, label }))]
 
-function MeetingsTable({ meetings }) {
+function MeetingActions({ meeting, onDelete }) {
+  return (
+    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+      {EDITABLE_PHASES.includes(meeting.phase) && (
+        <IconButton component={RouterLink} to={getEditMeetingPath(meeting.id)} aria-label={`Editar ${meeting.title}`}>
+          <EditOutlined />
+        </IconButton>
+      )}
+      {meeting.phase === MEETING_PHASES.DRAFT && (
+        <IconButton aria-label={`Borrar ${meeting.title}`} onClick={() => onDelete(meeting)}>
+          <DeleteOutlined />
+        </IconButton>
+      )}
+    </TableCell>
+  )
+}
+
+function MeetingsTable({ meetings, onDelete }) {
   return (
     <Table size="small">
       <TableHead>
@@ -29,6 +52,7 @@ function MeetingsTable({ meetings }) {
           <TableCell>Junta</TableCell>
           <TableCell>Fase</TableCell>
           <TableCell>Última convocatoria</TableCell>
+          <TableCell aria-label="Acciones" />
         </TableRow>
       </TableHead>
       <TableBody>
@@ -41,6 +65,7 @@ function MeetingsTable({ meetings }) {
             </TableCell>
             <TableCell>{PHASE_LABELS[meeting.phase]}</TableCell>
             <TableCell>{formatLastCallDate(meeting.last_call_at)}</TableCell>
+            <MeetingActions meeting={meeting} onDelete={onDelete} />
           </TableRow>
         ))}
       </TableBody>
@@ -51,6 +76,8 @@ function MeetingsTable({ meetings }) {
 function ManagementMeetings() {
   const [phase, setPhase] = useState(ALL_PHASES)
   const [result, setResult] = useState(null)
+  const [meetingToDelete, setMeetingToDelete] = useState(null)
+  const [feedback, setFeedback] = useState(null)
 
   useEffect(() => {
     let isCurrentRequest = true
@@ -70,6 +97,21 @@ function ManagementMeetings() {
 
   const isLoading = result?.phase !== phase
 
+  const removeMeeting = async () => {
+    const meeting = meetingToDelete
+    setMeetingToDelete(null)
+    try {
+      await deleteMeeting(meeting.id)
+      setResult((currentResult) => ({
+        ...currentResult,
+        meetings: currentResult.meetings.filter(({ id }) => id !== meeting.id),
+      }))
+      setFeedback({ severity: 'success', message: DELETED_MEETING_MESSAGE })
+    } catch (error) {
+      setFeedback({ severity: 'error', message: error.message })
+    }
+  }
+
   return (
     <Box>
       <Typography variant="h5" gutterBottom>
@@ -88,9 +130,17 @@ function ManagementMeetings() {
           </MenuItem>
         ))}
       </Select>
+      {feedback && (
+        <Alert severity={feedback.severity} sx={{ mb: 2 }}>
+          {feedback.message}
+        </Alert>
+      )}
       {isLoading && <CircularProgress aria-label="Cargando las juntas" />}
       {!isLoading && result.errorMessage && <Alert severity="error">{result.errorMessage}</Alert>}
-      {!isLoading && !result.errorMessage && <MeetingsTable meetings={result.meetings} />}
+      {!isLoading && !result.errorMessage && <MeetingsTable meetings={result.meetings} onDelete={setMeetingToDelete} />}
+      {meetingToDelete && (
+        <DeleteMeetingDialog meeting={meetingToDelete} onCancel={() => setMeetingToDelete(null)} onConfirm={removeMeeting} />
+      )}
     </Box>
   )
 }

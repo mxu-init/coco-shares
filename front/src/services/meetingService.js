@@ -13,7 +13,9 @@ const FETCH_CURRENT_MEETING_ERROR = 'No se ha podido cargar la junta. Inténtelo
 const FETCH_MEETINGS_ERROR = 'No se ha podido cargar el listado de juntas. Inténtelo de nuevo más tarde.'
 const FETCH_MEETING_ERROR = 'No se ha podido cargar la junta. Inténtelo de nuevo más tarde.'
 const UPDATE_MEETING_STATUS_ERROR = 'No se ha podido cambiar el estado de la junta. Inténtelo de nuevo más tarde.'
-const MEETING_STATUS_ERRORS_WITH_DETAIL = [NOT_FOUND, CONFLICT, UNPROCESSABLE_CONTENT]
+const UPDATE_MEETING_ERROR = 'No se ha podido guardar la junta. Inténtelo de nuevo más tarde.'
+const DELETE_MEETING_ERROR = 'No se ha podido borrar la junta. Inténtelo de nuevo más tarde.'
+const ERRORS_WITH_DETAIL = [NOT_FOUND, CONFLICT, UNPROCESSABLE_CONTENT]
 const MEETING_NOT_FOUND_STATUSES = [NOT_FOUND, UNPROCESSABLE_CONTENT]
 
 const getMeetingDetailPath = (meetingId) => `${MEETINGS_PATH}/${meetingId}`
@@ -21,10 +23,8 @@ const getMeetingDetailPath = (meetingId) => `${MEETINGS_PATH}/${meetingId}`
 const getErrorMessage = (error) =>
   error.response?.status === UNPROCESSABLE_CONTENT ? INVALID_DATA_ERROR : CREATE_MEETING_ERROR
 
-const getMeetingStatusErrorMessage = (error) =>
-  MEETING_STATUS_ERRORS_WITH_DETAIL.includes(error.response?.status)
-    ? error.response.data?.detail ?? UPDATE_MEETING_STATUS_ERROR
-    : UPDATE_MEETING_STATUS_ERROR
+const getServerMessage = (error, fallbackMessage) =>
+  ERRORS_WITH_DETAIL.includes(error.response?.status) ? error.response.data?.detail ?? fallbackMessage : fallbackMessage
 
 export const fetchCurrentMeeting = async () => {
   try {
@@ -76,6 +76,23 @@ export const updateMeetingStatus = async (meetingId, status) => {
     const response = await api.patch(`${MEETINGS_PATH}/${meetingId}/status`, { status })
     return response.data
   } catch (error) {
-    throw new Error(getMeetingStatusErrorMessage(error), { cause: error })
+    throw new Error(getServerMessage(error, UPDATE_MEETING_STATUS_ERROR), { cause: error })
+  }
+}
+
+export const updateMeeting = async (meetingId, meetingData) => {
+  try {
+    const response = await api.patch(getMeetingDetailPath(meetingId), meetingData)
+    return response.data
+  } catch (error) {
+    throw new Error(getServerMessage(error, UPDATE_MEETING_ERROR), { cause: error })
+  }
+}
+
+export const deleteMeeting = async (meetingId) => {
+  try {
+    await api.delete(getMeetingDetailPath(meetingId))
+  } catch (error) {
+    throw new Error(getServerMessage(error, DELETE_MEETING_ERROR), { cause: error })
   }
 }

@@ -1,0 +1,90 @@
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import EditMeeting from './EditMeeting'
+import { fetchMeeting, updateMeeting } from '../../services/meetingService'
+
+vi.mock('../../services/meetingService', () => ({ fetchMeeting: vi.fn(), updateMeeting: vi.fn() }))
+vi.mock('../../components/BackButton/BackButton', () => ({
+  default: ({ label }) => <button>{label}</button>,
+}))
+
+const CURRENT_MEETING = {
+  id: 7,
+  type: 'ordinary',
+  title: 'Junta General Ordinaria',
+  announcement: 'Anuncio de la junta',
+  phase: 'current',
+  calls: [
+    { call_number: 1, starts_at: '2020-06-15T08:00:00Z', location: 'Madrid', online_url: null },
+    { call_number: 2, starts_at: '2099-06-15T08:00:00Z', location: 'Madrid', online_url: null },
+  ],
+}
+
+const renderPage = () =>
+  render(
+    <MemoryRouter initialEntries={['/management/meetings/7/edit']}>
+      <Routes>
+        <Route path="/management/meetings/:meetingId/edit" element={<EditMeeting />} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+describe('EditMeeting', () => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(cleanup)
+
+  it('loads the meeting into the form', async () => {
+    fetchMeeting.mockResolvedValue(CURRENT_MEETING)
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
+
+    expect(fetchMeeting).toHaveBeenCalledWith('7')
+    expect(screen.getByLabelText('Título de la junta').value).toBe('Junta General Ordinaria')
+    expect(screen.getByLabelText('Información de la junta').value).toBe('Anuncio de la junta')
+  })
+
+  it('saves the changes of the current meeting even if its first call has passed', async () => {
+    fetchMeeting.mockResolvedValue(CURRENT_MEETING)
+    updateMeeting.mockResolvedValue({ ...CURRENT_MEETING, title: 'Junta corregida' })
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
+    fireEvent.change(screen.getByLabelText('Título de la junta'), { target: { value: 'Junta corregida' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await screen.findByText('Los cambios se han guardado')).toBeTruthy()
+    expect(updateMeeting).toHaveBeenCalledWith('7', {
+      type: 'ordinary',
+      title: 'Junta corregida',
+      announcement: 'Anuncio de la junta',
+    })
+  })
+
+  it('shows the error message when the changes cannot be saved', async () => {
+    fetchMeeting.mockResolvedValue(CURRENT_MEETING)
+    updateMeeting.mockRejectedValue(new Error('No se puede cambiar el tipo de una junta vigente'))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    expect(await screen.findByText('No se puede cambiar el tipo de una junta vigente')).toBeTruthy()
+  })
+
+  it('does not show the form for a historic meeting', async () => {
+    fetchMeeting.mockResolvedValue({ ...CURRENT_MEETING, phase: 'historic' })
+    renderPage()
+
+    expect(await screen.findByText(/Las juntas históricas no se pueden editar/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Siguiente' })).toBeNull()
+  })
+
+  it('shows a message when the meeting does not exist', async () => {
+    fetchMeeting.mockResolvedValue(null)
+    renderPage()
+
+    expect(await screen.findByText('La junta que busca no existe o ya no está disponible.')).toBeTruthy()
+  })
+})

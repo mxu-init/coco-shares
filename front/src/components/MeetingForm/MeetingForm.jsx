@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Alert, Box, Button, Grid, MenuItem, Step, StepLabel, Stepper, TextField, Typography } from '@mui/material'
 import { buildMeetingTitle, fillAnnouncement } from './meetingAnnouncement'
-import { EXTRAORDINARY, ORDINARY, buildMeetingData } from './meetingFormData'
+import { EXTRAORDINARY, ORDINARY, buildMeetingData, buildMeetingUpdateData } from './meetingFormData'
 import { validateCallsStep, validateDataStep } from './meetingFormValidation'
 
 const CALLS_STEP = 0
@@ -16,6 +16,10 @@ const TYPE_OPTIONS = [
   { value: ORDINARY, label: 'Ordinaria' },
   { value: EXTRAORDINARY, label: 'Extraordinaria' },
 ]
+const SAVE_DRAFT_LABEL = 'Guardar borrador'
+const SAVE_CHANGES_LABEL = 'Guardar cambios'
+const NEW_ANNOUNCEMENT_HELP = 'Se mostrará en el apartado «Anuncio de convocatoria». Si lo deja vacío, se usará el texto predeterminado.'
+const EDIT_ANNOUNCEMENT_HELP = 'Se mostrará en el apartado «Anuncio de convocatoria».'
 const CALL_GROUPS = [
   { name: 'first_call', legend: '1.ª convocatoria' },
   { name: 'second_call', legend: '2.ª convocatoria (opcional)' },
@@ -58,7 +62,7 @@ function CallFields({ callName, legend, call, errors, onChange }) {
   )
 }
 
-function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
+function MeetingForm({ initialForm, announcementTemplate = '', isEditing = false, isTypeLocked = false, onSubmit }) {
   const [form, setForm] = useState(initialForm)
   const [activeStep, setActiveStep] = useState(CALLS_STEP)
   const [fieldErrors, setFieldErrors] = useState({})
@@ -70,11 +74,20 @@ function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
     setForm((currentForm) => ({ ...currentForm, [name]: value }))
   }
 
-  const fillGeneratedTexts = (currentForm) => ({
-    ...currentForm,
-    title: buildMeetingTitle(currentForm),
-    announcement: announcementTemplate ? fillAnnouncement(announcementTemplate, currentForm) : currentForm.announcement,
-  })
+  const savedForm = isEditing ? initialForm : null
+  const submitLabel = isEditing ? SAVE_CHANGES_LABEL : SAVE_DRAFT_LABEL
+  const announcementHelp = isEditing ? EDIT_ANNOUNCEMENT_HELP : NEW_ANNOUNCEMENT_HELP
+
+  const fillGeneratedTexts = (currentForm) => {
+    if (isEditing) return currentForm
+    return {
+      ...currentForm,
+      title: buildMeetingTitle(currentForm),
+      announcement: announcementTemplate ? fillAnnouncement(announcementTemplate, currentForm) : currentForm.announcement,
+    }
+  }
+
+  const buildSubmitData = () => (isEditing ? buildMeetingUpdateData(form, savedForm) : buildMeetingData(form))
 
   const updateType = (event) => {
     const { value } = event.target
@@ -87,7 +100,7 @@ function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
   }
 
   const goToDataStep = () => {
-    const errors = validateCallsStep(form)
+    const errors = validateCallsStep(form, savedForm)
     setFieldErrors(errors)
     if (hasErrors(errors)) return
     setForm(fillGeneratedTexts)
@@ -95,13 +108,13 @@ function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
   }
 
   const saveMeeting = async () => {
-    const errors = validateDataStep(form)
+    const errors = validateDataStep(form, isEditing)
     setFieldErrors(errors)
     if (hasErrors(errors)) return
     setErrorMessage(null)
     setIsSubmitting(true)
     try {
-      await onSubmit(buildMeetingData(form))
+      await onSubmit(buildSubmitData())
     } catch (error) {
       setErrorMessage(error.message)
     } finally {
@@ -136,7 +149,7 @@ function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
       ) : (
         <Grid container spacing={2}>
           <Grid size={HALF_WIDTH}>
-            <TextField select fullWidth label="Tipo de junta" name="type" value={form.type} onChange={updateType}>
+            <TextField select fullWidth label="Tipo de junta" name="type" value={form.type} onChange={updateType} disabled={isTypeLocked}>
               {TYPE_OPTIONS.map((option) => (
                 <MenuItem key={option.value} value={option.value}>
                   {option.label}
@@ -148,7 +161,7 @@ function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
             <TextField fullWidth label="Título de la junta" name="title" value={form.title} onChange={updateField} error={Boolean(fieldErrors.title)} helperText={fieldErrors.title || 'Así se mostrará en el anuncio público y en el histórico.'} />
           </Grid>
           <Grid size={FULL_WIDTH}>
-            <TextField fullWidth multiline minRows={ANNOUNCEMENT_MIN_ROWS} label="Información de la junta" name="announcement" value={form.announcement} onChange={updateField} helperText="Se mostrará en el apartado «Anuncio de convocatoria». Si lo deja vacío, se usará el texto predeterminado." />
+            <TextField fullWidth multiline minRows={ANNOUNCEMENT_MIN_ROWS} label="Información de la junta" name="announcement" value={form.announcement} onChange={updateField} error={Boolean(fieldErrors.announcement)} helperText={fieldErrors.announcement || announcementHelp} />
           </Grid>
         </Grid>
       )}
@@ -160,7 +173,7 @@ function MeetingForm({ initialForm, announcementTemplate = '', onSubmit }) {
           </Button>
         )}
         <Button type="submit" variant="contained" disabled={isSubmitting}>
-          {activeStep === CALLS_STEP ? 'Siguiente' : 'Guardar borrador'}
+          {activeStep === CALLS_STEP ? 'Siguiente' : submitLabel}
         </Button>
       </Box>
     </Box>
