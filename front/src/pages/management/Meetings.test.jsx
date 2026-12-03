@@ -16,9 +16,9 @@ const MEETINGS_IN_EVERY_PHASE = [
   { id: 3, title: 'Junta histórica', phase: 'historic', last_call_at: null },
 ]
 
-const renderPage = () =>
+const renderPage = (initialEntries = undefined) =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={initialEntries}>
       <ManagementMeetings />
     </MemoryRouter>,
   )
@@ -194,5 +194,12 @@ describe('ManagementMeetings', () => {
 
     expect(await screen.findByText('Solo se pueden borrar juntas en borrador')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Junta borrador' })).toBeTruthy()
+  })
+
+  it('shows the message received after saving a meeting', async () => {
+    fetchMeetings.mockResolvedValue([])
+    renderPage([{ pathname: '/management/meetings', state: { successMessage: 'Los cambios de la junta se han guardado' } }])
+
+    expect(await screen.findByText('Los cambios de la junta se han guardado')).toBeTruthy()
   })
 })

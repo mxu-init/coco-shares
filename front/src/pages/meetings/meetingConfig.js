@@ -27,6 +27,8 @@ export const MEETING_STATUS = {
   PUBLISHED: 'published',
 }
 
+export const MEETING_SAVED_MESSAGE = 'Los cambios de la junta se han guardado'
+
 export const MEETING_STATUS_CHANGED_MESSAGES = {
   [MEETING_STATUS.DRAFT]: 'La junta se ha despublicado',
   [MEETING_STATUS.PUBLISHED]: 'La junta se ha publicado',

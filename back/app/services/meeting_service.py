@@ -12,6 +12,7 @@ from app.models.meeting_model import Meeting
 from app.repositories import meeting_repository, page_content_repository
 from app.services import file_storage_service
 from app.schemas.meeting_schema import (
+    SECOND_CALL_NOT_AFTER_FIRST_MESSAGE,
     MeetingCallCreate,
     MeetingCreate,
     MeetingDefaultTextsRead,
@@ -40,7 +41,6 @@ MEETING_NOT_CURRENT_MESSAGE = "Solo se puede despublicar la junta vigente"
 MEETING_HAS_REPRESENTATION_FORMS_MESSAGE = "No se puede despublicar una junta que ya ha recibido boletines"
 HISTORIC_MEETING_NOT_EDITABLE_MESSAGE = "No se puede editar una junta histórica"
 CURRENT_MEETING_TYPE_NOT_EDITABLE_MESSAGE = "No se puede cambiar el tipo de una junta vigente"
-SECOND_CALL_NOT_AFTER_FIRST_MESSAGE = "La segunda convocatoria debe ser posterior a la primera"
 MEETING_EDITABLE_FIELDS = frozenset({"type", "title", "announcement", "legal_terms"})
 MEETING_NOT_DELETABLE_MESSAGE = "Solo se pueden borrar juntas en borrador"
 

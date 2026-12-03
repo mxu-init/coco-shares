@@ -25,6 +25,7 @@ export const EMPTY_MEETING_FORM = {
   type: ORDINARY,
   title: '',
   announcement: '',
+  legal_terms: '',
 }
 
 const valueOrNull = (value) => value.trim() || null
@@ -74,6 +75,7 @@ export const buildMeetingForm = (meeting) => ({
   type: meeting.type,
   title: meeting.title,
   announcement: meeting.announcement,
+  legal_terms: meeting.legal_terms,
 })
 
 export const isSameCall = (call, savedCall) =>
@@ -83,5 +85,5 @@ export const buildMeetingUpdateData = (form, savedForm) => {
   const { first_call: firstCall, second_call: secondCall, ...meetingData } = buildMeetingData(form)
   const calls = { first_call: firstCall, second_call: secondCall }
   const changedCalls = Object.entries(calls).filter(([callName]) => !isSameCall(form[callName], savedForm[callName]))
-  return { ...meetingData, ...Object.fromEntries(changedCalls) }
+  return { ...meetingData, legal_terms: valueOrNull(form.legal_terms), ...Object.fromEntries(changedCalls) }
 }

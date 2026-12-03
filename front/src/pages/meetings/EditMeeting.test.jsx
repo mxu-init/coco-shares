@@ -18,6 +18,7 @@ const CURRENT_MEETING = {
   type: 'ordinary',
   title: 'Junta General Ordinaria',
   announcement: 'Anuncio de la junta',
+  legal_terms: 'Marco legal de la junta',
   phase: 'current',
   calls: [
     { call_number: 1, starts_at: '2020-06-15T08:00:00Z', location: 'Madrid', online_url: null },
@@ -48,6 +49,7 @@ describe('EditMeeting', () => {
     expect(fetchMeeting).toHaveBeenCalledWith('7')
     expect(screen.getByLabelText('Título de la junta').value).toBe('Junta General Ordinaria')
     expect(screen.getByLabelText('Información de la junta').value).toBe('Anuncio de la junta')
+    expect(screen.getByLabelText('Marco legal').value).toBe('Marco legal de la junta')
   })
 
   it('saves the changes of the current meeting even if its first call has passed and goes back to the list', async () => {
@@ -64,6 +66,7 @@ describe('EditMeeting', () => {
       type: 'ordinary',
       title: 'Junta corregida',
       announcement: 'Anuncio de la junta',
+      legal_terms: 'Marco legal de la junta',
     })
   })
 

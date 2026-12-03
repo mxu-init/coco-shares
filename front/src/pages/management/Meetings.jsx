@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link as RouterLink } from 'react-router-dom'
+import { Link as RouterLink, useLocation } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -112,11 +112,15 @@ function MeetingsTable({ meetings, isEmpty, onDelete, onStatusChange, onError })
   )
 }
 
+const buildInitialFeedback = (locationState) =>
+  locationState?.successMessage ? { severity: 'success', message: locationState.successMessage } : null
+
 function ManagementMeetings() {
   const [phase, setPhase] = useState(ALL_PHASES)
   const [result, setResult] = useState(null)
   const [meetingToDelete, setMeetingToDelete] = useState(null)
-  const [feedback, setFeedback] = useState(null)
+  const location = useLocation()
+  const [feedback, setFeedback] = useState(() => buildInitialFeedback(location.state))
   const [reloadVersion, setReloadVersion] = useState(0)
 
   useEffect(() => {

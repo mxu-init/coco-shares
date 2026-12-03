@@ -17,6 +17,7 @@ export const SECOND_CALL_BEFORE_FIRST_MESSAGE = 'La 2.ª convocatoria debe ser p
 export const REQUIRED_TITLE_MESSAGE = 'Introduzca el título de la junta'
 export const TITLE_TOO_LONG_MESSAGE = `El título no puede superar los ${TITLE_MAX_LENGTH} caracteres`
 export const REQUIRED_ANNOUNCEMENT_MESSAGE = 'Introduzca la información de la junta'
+export const REQUIRED_LEGAL_TERMS_MESSAGE = 'Introduzca el marco legal de la junta'
 
 const removeEmptyErrors = (errors) => Object.fromEntries(Object.entries(errors).filter(([, message]) => message))
 
@@ -71,11 +72,11 @@ const validateTitle = (title) => {
   return title.length <= TITLE_MAX_LENGTH ? '' : TITLE_TOO_LONG_MESSAGE
 }
 
-const validateAnnouncement = (announcement, isAnnouncementRequired) =>
-  isAnnouncementRequired && !announcement.trim() ? REQUIRED_ANNOUNCEMENT_MESSAGE : ''
+const validateRequiredText = (text, isRequired, requiredMessage) => (isRequired && !text.trim() ? requiredMessage : '')
 
-export const validateDataStep = (form, isAnnouncementRequired = false) =>
+export const validateDataStep = (form, isEditing = false) =>
   removeEmptyErrors({
     title: validateTitle(form.title.trim()),
-    announcement: validateAnnouncement(form.announcement, isAnnouncementRequired),
+    announcement: validateRequiredText(form.announcement, isEditing, REQUIRED_ANNOUNCEMENT_MESSAGE),
+    legal_terms: validateRequiredText(form.legal_terms, isEditing, REQUIRED_LEGAL_TERMS_MESSAGE),
   })

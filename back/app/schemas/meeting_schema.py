@@ -8,6 +8,7 @@ from app.models.meeting_call_model import LOCATION_MAX_LENGTH, ONLINE_URL_MAX_LE
 from app.models.meeting_model import TITLE_MAX_LENGTH
 
 HTTPS_URL_PATTERN = r"^https://\S+$"
+SECOND_CALL_NOT_AFTER_FIRST_MESSAGE = "La segunda convocatoria debe ser posterior a la primera"
 NON_NULLABLE_UPDATE_FIELDS = frozenset({"type", "title", "announcement", "legal_terms", "first_call"})
 
 
@@ -50,7 +51,7 @@ class MeetingCreate(BaseModel):
     @model_validator(mode="after")
     def require_second_call_after_first(self) -> Self:
         if self.second_call is not None and self.second_call.starts_at <= self.first_call.starts_at:
-            raise ValueError("La segunda convocatoria debe ser posterior a la primera")
+            raise ValueError(SECOND_CALL_NOT_AFTER_FIRST_MESSAGE)
         return self
 
 
@@ -74,7 +75,7 @@ class MeetingUpdate(BaseModel):
     @model_validator(mode="after")
     def require_second_call_after_first(self) -> Self:
         if self.first_call and self.second_call and self.second_call.starts_at <= self.first_call.starts_at:
-            raise ValueError("La segunda convocatoria debe ser posterior a la primera")
+            raise ValueError(SECOND_CALL_NOT_AFTER_FIRST_MESSAGE)
         return self
 
 

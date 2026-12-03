@@ -7,6 +7,7 @@ import {
   PAST_CALL_MESSAGE,
   REQUIRED_DATE_MESSAGE,
   REQUIRED_ANNOUNCEMENT_MESSAGE,
+  REQUIRED_LEGAL_TERMS_MESSAGE,
   REQUIRED_PLACE_MESSAGE,
   REQUIRED_TIME_MESSAGE,
   REQUIRED_TITLE_MESSAGE,
@@ -37,6 +38,7 @@ const SAVED_FORM = {
   type: 'ordinary',
   title: 'Junta guardada',
   announcement: 'Anuncio guardado',
+  legal_terms: 'Marco legal guardado',
 }
 
 const renderEditForm = (props = {}) => {
@@ -170,6 +172,26 @@ describe('MeetingForm', () => {
       expect(onSubmit).not.toHaveBeenCalled()
     })
 
+    it('requires the legal terms', () => {
+      const onSubmit = renderEditForm()
+      clickButton('Siguiente')
+      fireEvent.change(screen.getByLabelText('Marco legal'), { target: { value: ' ' } })
+      clickButton('Guardar cambios')
+
+      expect(screen.getByText(REQUIRED_LEGAL_TERMS_MESSAGE)).toBeTruthy()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('sends the edited legal terms', async () => {
+      const onSubmit = renderEditForm()
+      clickButton('Siguiente')
+      fireEvent.change(screen.getByLabelText('Marco legal'), { target: { value: 'Marco legal corregido' } })
+      clickButton('Guardar cambios')
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+      expect(onSubmit.mock.calls[0][0].legal_terms).toBe('Marco legal corregido')
+    })
+
     it('sends only the calls that have changed', async () => {
       const onSubmit = renderEditForm()
       fillCall(SECOND_CALL_LEGEND, { Fecha: '', Hora: '', Lugar: '' })
@@ -182,6 +204,7 @@ describe('MeetingForm', () => {
         type: 'ordinary',
         title: 'Junta corregida',
         announcement: 'Anuncio guardado',
+        legal_terms: 'Marco legal guardado',
         second_call: null,
       })
     })

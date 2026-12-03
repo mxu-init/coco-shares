@@ -7,7 +7,7 @@ import MeetingStatusActions from '../../components/MeetingStatusActions/MeetingS
 import { buildMeetingForm } from '../../components/MeetingForm/meetingFormData'
 import { fetchMeeting, updateMeeting } from '../../services/meetingService'
 import { MEETINGS_MANAGEMENT_PATH } from '../management/managementSections'
-import { MEETING_PAGE_SX, MEETING_PHASES, MEETING_STATUS_CHANGED_MESSAGES } from './meetingConfig'
+import { MEETING_PAGE_SX, MEETING_PHASES, MEETING_SAVED_MESSAGE, MEETING_STATUS_CHANGED_MESSAGES } from './meetingConfig'
 
 const MEETING_NOT_FOUND_MESSAGE = 'La junta que busca no existe o ya no está disponible.'
 const HISTORIC_MEETING_MESSAGE = 'Las juntas históricas no se pueden editar. Puede añadir documentos desde su ficha.'
@@ -61,7 +61,7 @@ function EditMeeting() {
 
   const saveMeeting = async (meetingData) => {
     await updateMeeting(meetingId, meetingData)
-    navigate(MEETINGS_MANAGEMENT_PATH)
+    navigate(MEETINGS_MANAGEMENT_PATH, { state: { successMessage: MEETING_SAVED_MESSAGE } })
   }
 
   return (

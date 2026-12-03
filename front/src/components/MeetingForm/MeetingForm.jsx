@@ -10,6 +10,8 @@ const STEP_LABELS = ['Convocatorias', 'Datos de la junta']
 const FULL_WIDTH = 12
 const HALF_WIDTH = { xs: FULL_WIDTH, md: 6 }
 const ANNOUNCEMENT_MIN_ROWS = 12
+const LEGAL_TERMS_MIN_ROWS = 6
+const LEGAL_TERMS_HELP = 'Se mostrará en el apartado «Marco legal» de esta junta.'
 const SHRUNK_LABEL = { inputLabel: { shrink: true } }
 const FIELDSET_SX = { border: 0, p: 0, m: 0 }
 const TYPE_OPTIONS = [
@@ -163,6 +165,11 @@ function MeetingForm({ initialForm, announcementTemplate = '', isEditing = false
           <Grid size={FULL_WIDTH}>
             <TextField fullWidth multiline minRows={ANNOUNCEMENT_MIN_ROWS} label="Información de la junta" name="announcement" value={form.announcement} onChange={updateField} error={Boolean(fieldErrors.announcement)} helperText={fieldErrors.announcement || announcementHelp} />
           </Grid>
+          {isEditing && (
+            <Grid size={FULL_WIDTH}>
+              <TextField fullWidth multiline minRows={LEGAL_TERMS_MIN_ROWS} label="Marco legal" name="legal_terms" value={form.legal_terms} onChange={updateField} error={Boolean(fieldErrors.legal_terms)} helperText={fieldErrors.legal_terms || LEGAL_TERMS_HELP} />
+            </Grid>
+          )}
         </Grid>
       )}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
