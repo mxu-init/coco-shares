@@ -26,8 +26,20 @@ Feature: Document list and download
   Scenario: A user cannot list the documents of a draft meeting
     Given a draft meeting with the document "Borrador del acta"
     When a "user" lists the documents of the meeting
-    Then the response status is 403
-    And the response detail is "No tienes permiso para realizar esta acción"
+    Then the response status is 404
+    And the response detail is "Junta no encontrada"
+
+  Scenario Outline: Any role lists the documents of a historic meeting
+    Given a historic meeting with the document "Acta de la junta"
+    When a "<role>" lists the documents of the meeting
+    Then the response status is 200
+    And the list only shows the document "Acta de la junta" with its upload date
+
+    Examples:
+      | role    |
+      | admin   |
+      | manager |
+      | user    |
 
   Scenario: The documents of a meeting that does not exist cannot be listed
     When a "user" lists the documents of a meeting that does not exist
@@ -66,8 +78,14 @@ Feature: Document list and download
   Scenario: A user cannot download a document of a draft meeting
     Given a draft meeting with the document "Borrador del acta"
     When a "user" downloads the document
-    Then the response status is 403
-    And the response detail is "No tienes permiso para realizar esta acción"
+    Then the response status is 404
+    And the response detail is "Documento no encontrado"
+
+  Scenario: A user downloads a document of a historic meeting
+    Given a historic meeting with the document "Acta de la junta"
+    When a "user" downloads the document
+    Then the response status is 200
+    And the response is the stored PDF as a private attachment
 
   Scenario: An anonymous visitor cannot download a document
     Given a published meeting with the document "Orden del día"

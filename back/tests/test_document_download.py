@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.core.enums import MeetingStatus, MeetingType, UserRole
-from app.models import Document, Meeting
+from app.models import Document, Meeting, MeetingCall
+from app.models.meeting_call_model import FIRST_CALL_NUMBER
 
 scenarios("document_download.feature")
 
@@ -17,6 +18,8 @@ PDF_MIME_TYPE = "application/pdf"
 STORED_FILE_PATH = "meetings/1/stored-document.pdf"
 MISSING_FILE_PATH = "meetings/1/missing-document.pdf"
 LIST_FIELDS = {"id", "title", "uploaded_at"}
+CURRENT_CALL_OFFSET = timedelta(days=30)
+HISTORIC_CALL_OFFSET = -timedelta(days=30)
 
 
 @pytest.fixture(autouse=True)
@@ -34,15 +37,23 @@ def file_path(document_id: int) -> str:
 
 
 def add_document(
-    db_session: Session, upload_dir: Path, *, status: MeetingStatus, title: str, store_file: bool = True
+    db_session: Session,
+    upload_dir: Path,
+    *,
+    status: MeetingStatus,
+    title: str,
+    call_offset: timedelta = CURRENT_CALL_OFFSET,
+    store_file: bool = True,
 ) -> Document:
+    now = datetime.now(UTC)
     meeting = Meeting(
         type=MeetingType.ORDINARY,
         title="Junta 2026",
         announcement="Anuncio",
         legal_terms="Bases",
         status=status,
-        published_at=datetime.now(UTC) if status == MeetingStatus.PUBLISHED else None,
+        published_at=now if status == MeetingStatus.PUBLISHED else None,
+        calls=[MeetingCall(call_number=FIRST_CALL_NUMBER, starts_at=now + call_offset, location="Madrid")],
     )
     relative_path = STORED_FILE_PATH if store_file else MISSING_FILE_PATH
     meeting.documents = [Document(title=title, file_path=relative_path)]
@@ -58,6 +69,13 @@ def add_document(
 @given(parsers.parse('a published meeting with the document "{title}"'), target_fixture="document")
 def published_meeting_with_document(db_session: Session, upload_dir: Path, title: str) -> Document:
     return add_document(db_session, upload_dir, status=MeetingStatus.PUBLISHED, title=title)
+
+
+@given(parsers.parse('a historic meeting with the document "{title}"'), target_fixture="document")
+def historic_meeting_with_document(db_session: Session, upload_dir: Path, title: str) -> Document:
+    return add_document(
+        db_session, upload_dir, status=MeetingStatus.PUBLISHED, title=title, call_offset=HISTORIC_CALL_OFFSET
+    )
 
 
 @given(parsers.parse('a draft meeting with the document "{title}"'), target_fixture="document")
