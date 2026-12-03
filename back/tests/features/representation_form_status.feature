@@ -42,6 +42,13 @@ Feature: Check my representation form
     And the representation form status is "pending"
     And the shareholder cannot submit the representation form
 
+  Scenario: The current meeting can still be checked after its last call on the same day
+    Given a current meeting whose calls took place earlier today
+    When the shareholder checks the representation form of that meeting
+    Then the response status is 200
+    And the representation form status is "pending"
+    And the shareholder cannot submit the representation form
+
   Scenario: Only the current meeting can be checked
     Given a meeting whose calls have already passed
     When the shareholder checks the representation form of that meeting

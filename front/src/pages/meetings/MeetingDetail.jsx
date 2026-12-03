@@ -5,6 +5,8 @@ import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import BackButton from '../../components/BackButton/BackButton'
 import EmptyState from '../../components/EmptyState/EmptyState'
 import MeetingDetails from '../../components/MeetingDetails/MeetingDetails'
+import ReceivedRepresentationForms from '../../components/ReceivedRepresentationForms/ReceivedRepresentationForms'
+import { canViewReceivedRepresentationForms } from '../../components/RepresentationFormUpload/representationFormRules'
 import { fetchMeeting } from '../../services/meetingService'
 import { MEETING_HISTORY_PATH } from './meetingConfig'
 
@@ -22,7 +24,7 @@ function MeetingDetailContent({ result, isLoading }) {
   return <MeetingDetails meeting={result.meeting} />
 }
 
-function MeetingDetail() {
+function MeetingDetail({ currentUser }) {
   const { meetingId } = useParams()
   const [result, setResult] = useState(null)
 
@@ -60,6 +62,9 @@ function MeetingDetail() {
     <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
       <BackButton to={MEETING_HISTORY_PATH} label="Volver al histórico" />
       <MeetingDetailContent result={result} isLoading={isLoading} />
+      {!isLoading && result.meeting && canViewReceivedRepresentationForms(currentUser) && (
+        <ReceivedRepresentationForms meetingId={result.meeting.id} />
+      )}
     </Container>
   )
 }
