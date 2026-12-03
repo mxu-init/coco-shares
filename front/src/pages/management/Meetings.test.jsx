@@ -114,6 +114,21 @@ describe('ManagementMeetings', () => {
     expect(screen.queryByRole('link', { name: 'Junta borrador' })).toBeNull()
   })
 
+  it('hides the deletion message when the phase filter changes', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    deleteMeeting.mockResolvedValue()
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Junta borrador' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar' }))
+    expect(await screen.findByText('La junta se ha borrado')).toBeTruthy()
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Filtrar por fase' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Borrador' }))
+
+    expect(screen.queryByText('La junta se ha borrado')).toBeNull()
+  })
+
   it('does not delete the meeting when the user cancels', async () => {
     fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
     renderPage()

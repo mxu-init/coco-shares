@@ -99,6 +99,11 @@ function ManagementMeetings() {
 
   const isLoading = result?.phase !== phase
 
+  const changePhase = (event) => {
+    setPhase(event.target.value)
+    setFeedback(null)
+  }
+
   const removeMeeting = async () => {
     const meeting = meetingToDelete
     setMeetingToDelete(null)
@@ -125,7 +130,7 @@ function ManagementMeetings() {
       <Select
         size="small"
         value={phase}
-        onChange={(event) => setPhase(event.target.value)}
+        onChange={changePhase}
         inputProps={{ 'aria-label': 'Filtrar por fase' }}
         sx={{ mb: 2, minWidth: 180 }}
       >
