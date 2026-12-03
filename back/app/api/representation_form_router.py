@@ -5,13 +5,29 @@ from app.core.dependencies import get_db, require_roles
 from app.core.enums import UserRole
 from app.models.app_user_model import AppUser
 from app.models.representation_form_model import RepresentationForm
-from app.schemas.representation_form_schema import MyRepresentationFormRead, RepresentationFormRead
+from app.schemas.representation_form_schema import (
+    MyRepresentationFormRead,
+    ReceivedRepresentationFormRead,
+    RepresentationFormRead,
+)
 from app.services import representation_form_service
 
 router = APIRouter(
     prefix="/meetings/{meeting_id}/representation-forms",
     tags=["representation-forms"],
 )
+
+
+@router.get(
+    "",
+    response_model=list[ReceivedRepresentationFormRead],
+    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
+)
+def list_received_representation_forms(
+    meeting_id: int,
+    db: Session = Depends(get_db),
+) -> list[ReceivedRepresentationFormRead]:
+    return representation_form_service.list_received_representation_forms(db, meeting_id)
 
 
 @router.get("/me", response_model=MyRepresentationFormRead)

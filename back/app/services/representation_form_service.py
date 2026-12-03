@@ -18,9 +18,10 @@ from app.models.meeting_model import Meeting
 from app.models.representation_form_model import RepresentationForm
 from app.models.shareholder_model import Shareholder
 from app.repositories import meeting_repository, representation_form_repository
-from app.schemas.representation_form_schema import MyRepresentationFormRead
+from app.schemas.representation_form_schema import MyRepresentationFormRead, ReceivedRepresentationFormRead
 from app.services import email_service, file_storage_service
 from app.services.email_service import EmailAttachment
+from app.services.meeting_service import MEETING_NOT_FOUND_MESSAGE, start_of_madrid_day
 
 ATTACHMENT_FILENAME = "boletin_representacion.pdf"
 NOT_SHAREHOLDER_MESSAGE = "Solo los accionistas pueden enviar el boletín de representación"
@@ -28,6 +29,23 @@ NOT_CURRENT_MEETING_MESSAGE = "Solo se puede enviar el boletín de representaci�
 DEADLINE_PASSED_MESSAGE = "El plazo para enviar el boletín de representación ha terminado"
 ALREADY_SENT_MESSAGE = "El boletín de representación de esta junta ya se ha enviado"
 CURRENT_MEETING_NOT_FOUND_MESSAGE = "No se ha encontrado la junta vigente"
+
+
+def list_received_representation_forms(db: Session, meeting_id: int) -> list[ReceivedRepresentationFormRead]:
+    if not meeting_repository.exists(db, meeting_id):
+        raise NotFoundError(MEETING_NOT_FOUND_MESSAGE)
+    representation_forms = representation_form_repository.find_by_meeting(db, meeting_id)
+    return [build_received_representation_form(representation_form) for representation_form in representation_forms]
+
+
+def build_received_representation_form(representation_form: RepresentationForm) -> ReceivedRepresentationFormRead:
+    return ReceivedRepresentationFormRead(
+        id=representation_form.id,
+        shareholder_name=full_name(representation_form.shareholder.user),
+        sent_to=representation_form.sent_to,
+        sent_at=representation_form.sent_at,
+        status=representation_form.status,
+    )
 
 
 def get_my_representation_form(db: Session, meeting_id: int, user: AppUser) -> MyRepresentationFormRead:
@@ -73,7 +91,7 @@ def find_user_shareholder(user: AppUser) -> Shareholder:
 
 
 def find_current_meeting(db: Session, meeting_id: int, now: datetime) -> Meeting | None:
-    meeting = meeting_repository.find_current(db, now)
+    meeting = meeting_repository.find_current(db, start_of_madrid_day(now))
     return meeting if meeting is not None and meeting.id == meeting_id else None
 
 

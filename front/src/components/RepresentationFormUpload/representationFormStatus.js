@@ -17,6 +17,11 @@ const timeFormat = new Intl.DateTimeFormat(LOCALE, {
   timeZone: MADRID_TIME_ZONE,
 })
 
+export const RECEIVED_STATUS_VIEWS = {
+  [SENT_STATUS]: { label: 'Enviado', color: 'success' },
+  [FAILED_STATUS]: { label: 'Error en el envío', color: 'error' },
+}
+
 export const formatSubmissionDeadline = (deadline) => {
   const lastMinute = new Date(new Date(deadline).getTime() - ONE_MINUTE_MS)
   return `${longDateFormat.format(lastMinute)} a las ${timeFormat.format(lastMinute)} h`
