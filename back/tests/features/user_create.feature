@@ -35,3 +35,8 @@ Feature: User creation
       | role    |
       | manager |
       | admin   |
+
+  Scenario: A company needs a representative
+    When an admin creates a company without representative
+    Then the response status is 422
+    And the response detail is "Una persona jurídica debe tener un representante"

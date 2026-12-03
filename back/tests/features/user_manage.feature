@@ -19,6 +19,12 @@ Feature: User management
     Then the response status is 422
     And the response detail is "Una persona jurídica debe tener ficha de accionista"
 
+  Scenario: A shareholder without representative cannot become a company
+    Given the user has a shareholder record without representative
+    When the admin turns the user into a company with tax id "B12345674"
+    Then the response status is 422
+    And the response detail is "Una persona jurídica debe tener un representante"
+
   Scenario: An edition with the email of another user is rejected
     Given another user with email "marta.ruiz@correo.es" exists
     When the admin changes the user email to "marta.ruiz@correo.es"

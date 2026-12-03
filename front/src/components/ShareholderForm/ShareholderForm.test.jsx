@@ -8,6 +8,7 @@ import {
   INVALID_SHARE_CAPITAL_MESSAGE,
   INVALID_SHARES_COUNT_MESSAGE,
   INVALID_SHARES_PERCENTAGE_MESSAGE,
+  REQUIRED_REPRESENTATIVE_MESSAGE,
 } from './shareholderFormValidation'
 
 vi.mock('../../services/api', () => ({
@@ -147,6 +148,14 @@ describe('ShareholderForm', () => {
 
       await waitFor(() => expect(api.patch).toHaveBeenCalledWith(SHAREHOLDER_PATH, { shares_count: 200 }))
     })
+  })
+
+  it('requires a representative when the user is a legal entity', () => {
+    renderForm({ requiresRepresentative: true })
+    submitWith({})
+
+    expect(screen.getByText(REQUIRED_REPRESENTATIVE_MESSAGE)).toBeTruthy()
+    expect(api.post).not.toHaveBeenCalled()
   })
 
   it('does not offer to delete a record that cannot be deleted', () => {

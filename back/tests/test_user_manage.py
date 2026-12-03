@@ -79,6 +79,14 @@ def make_user_shareholder(db_session: Session, user: AppUser) -> None:
     db_session.commit()
 
 
+@given("the user has a shareholder record without representative")
+def add_shareholder_without_representative(db_session: Session, user: AppUser) -> None:
+    user.phone = SHAREHOLDER_PHONE
+    user.address = SHAREHOLDER_ADDRESS
+    user.shareholder = Shareholder(shares_count=100, shares_percentage=Decimal("1.5"), share_capital=Decimal("100"))
+    db_session.commit()
+
+
 @given("the user created a meeting", target_fixture="meeting")
 def save_meeting_created_by_user(db_session: Session, user: AppUser) -> Meeting:
     meeting = Meeting(

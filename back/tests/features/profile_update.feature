@@ -44,3 +44,11 @@ Feature: Profile update
     When the user becomes a company with tax id "B12345674"
     Then the response status is 422
     And the response detail is "Una persona jurídica debe tener ficha de accionista"
+
+  Scenario: A company cannot remove its representative
+    Given a logged in user
+    And the user has a shareholder record
+    And the user is a company
+    When the user removes their representative
+    Then the response status is 422
+    And the response detail is "Una persona jurídica debe tener un representante"

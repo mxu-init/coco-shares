@@ -14,6 +14,7 @@ const COMPANY_VALUES = {
   shares_count: '5000',
   shares_percentage: '25',
   share_capital: '5000',
+  representative_name: 'Carmen Ortiz Ruiz',
 }
 
 const renderForm = () => {
@@ -38,6 +39,7 @@ describe('UserForm', () => {
     expect(shareholderCheckbox.checked).toBe(true)
     expect(shareholderCheckbox.disabled).toBe(true)
     expect(screen.getByText('Obligatoria para una persona jurídica')).toBeTruthy()
+    expect(screen.getByLabelText(/^Representante/).required).toBe(true)
   })
 
   it('creates a legal entity as a shareholder with its record', async () => {
@@ -52,7 +54,7 @@ describe('UserForm', () => {
     expect(onSubmit.mock.calls[0][0]).toMatchObject({
       role: 'user',
       person_type: 'legal_entity',
-      shareholder: { shares_count: 5000 },
+      shareholder: { shares_count: 5000, representative_name: 'Carmen Ortiz Ruiz' },
     })
   })
 })

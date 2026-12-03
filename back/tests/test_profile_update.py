@@ -28,7 +28,20 @@ def save_logged_in_user(create_user: Callable[..., AppUser], db_session: Session
 def add_shareholder(db_session: Session, user: AppUser) -> None:
     user.phone = "600111222"
     user.address = "Calle Mayor 1, Murcia"
-    user.shareholder = Shareholder(shares_count=100, shares_percentage=Decimal("1.5"), share_capital=Decimal("100"))
+    user.shareholder = Shareholder(
+        shares_count=100,
+        shares_percentage=Decimal("1.5"),
+        share_capital=Decimal("100"),
+        representative_name="Carmen Ortiz Ruiz",
+    )
+    db_session.commit()
+
+
+@given("the user is a company")
+def make_user_company(db_session: Session, user: AppUser) -> None:
+    user.person_type = PersonType.LEGAL_ENTITY
+    user.last_name = None
+    user.tax_id = "B12345674"
     db_session.commit()
 
 
@@ -54,6 +67,11 @@ def change_profile_field(client, headers: dict[str, str], field: str, value: str
 def change_to_company(client, headers: dict[str, str], tax_id: str):
     profile_changes = {"person_type": PersonType.LEGAL_ENTITY, "tax_id": tax_id}
     return client.patch(CURRENT_USER_PATH, json=profile_changes, headers=headers)
+
+
+@when("the user removes their representative", target_fixture="response")
+def remove_representative(client, headers: dict[str, str]):
+    return client.patch(CURRENT_USER_PATH, json={"shareholder": {"representative_name": ""}}, headers=headers)
 
 
 @then(parsers.parse('the profile "{field}" is "{value}"'))

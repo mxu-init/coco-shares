@@ -105,12 +105,23 @@ describe('ProfileForm', () => {
     const onSaved = renderForm()
     fireEvent.click(screen.getByLabelText('Persona jurídica'))
     fillField(/^NIF\s*\*?$/, 'B12345674')
+    fillField(/^Representante/, 'Carmen Ortiz Ruiz')
 
     expect(screen.queryByLabelText(/^Apellidos/)).toBeNull()
     submitForm()
 
     await waitFor(() => expect(onSaved).toHaveBeenCalled())
     expect(sentProfileData()).toMatchObject({ person_type: 'legal_entity', last_name: null, tax_id: 'B12345674' })
+  })
+
+  it('requires a representative when the user becomes a legal entity', () => {
+    renderForm()
+    fireEvent.click(screen.getByLabelText('Persona jurídica'))
+    fillField(/^NIF\s*\*?$/, 'B12345674')
+    submitForm()
+
+    expect(screen.getByText(REQUIRED_FIELD_MESSAGE)).toBeTruthy()
+    expect(api.patch).not.toHaveBeenCalled()
   })
 
   it('does not let a user without shareholder record become a legal entity', () => {

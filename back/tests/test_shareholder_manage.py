@@ -120,6 +120,11 @@ def change_percentage(client, headers, user: AppUser, percentage: str):
     return client.patch(shareholder_path(user.id), json={"shares_percentage": percentage}, headers=headers)
 
 
+@when("the admin removes the representative name", target_fixture="response")
+def remove_representative_name(client, headers, user: AppUser):
+    return client.patch(shareholder_path(user.id), json={"representative_name": None}, headers=headers)
+
+
 @when("the admin deletes the shareholder record", target_fixture="response")
 def delete_shareholder(client, headers, user: AppUser):
     return client.delete(shareholder_path(user.id), headers=headers)
