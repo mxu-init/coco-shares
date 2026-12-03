@@ -2,7 +2,7 @@ import { Box, Container, Link, Paper, Typography } from '@mui/material'
 import DocumentList from '../DocumentList/DocumentList'
 import RepresentationFormSection from '../RepresentationFormUpload/RepresentationFormSection'
 import { canSendRepresentationForm } from '../RepresentationFormUpload/representationFormRules'
-import { formatCallDateTime, formatUploadDate } from './meetingFormatters'
+import { formatCallDateTime } from './meetingFormatters'
 
 function MeetingSection({ title, children }) {
   return (
