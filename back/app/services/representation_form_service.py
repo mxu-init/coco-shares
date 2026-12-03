@@ -41,7 +41,6 @@ def list_received_representation_forms(db: Session, meeting_id: int) -> list[Rec
 def build_received_representation_form(representation_form: RepresentationForm) -> ReceivedRepresentationFormRead:
     return ReceivedRepresentationFormRead(
         id=representation_form.id,
-        shareholder_id=representation_form.shareholder_id,
         shareholder_name=full_name(representation_form.shareholder.user),
         sent_to=representation_form.sent_to,
         sent_at=representation_form.sent_at,

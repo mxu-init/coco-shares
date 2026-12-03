@@ -24,7 +24,6 @@ class MyRepresentationFormRead(BaseModel):
 
 class ReceivedRepresentationFormRead(BaseModel):
     id: int
-    shareholder_id: int
     shareholder_name: str
     sent_to: str
     sent_at: datetime
