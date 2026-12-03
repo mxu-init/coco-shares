@@ -7,6 +7,13 @@ Feature: Meeting deletion
     And the meeting, its calls and its documents no longer exist
     And the document file is removed from the upload folder
 
+  Scenario: The meeting is deleted even if its document file cannot be removed
+    Given a draft meeting with a document
+    And the document file cannot be removed
+    When a "manager" deletes the meeting
+    Then the response status is 204
+    And the meeting, its calls and its documents no longer exist
+
   Scenario Outline: A published meeting cannot be deleted
     Given a <phase> meeting
     When a "manager" deletes the meeting

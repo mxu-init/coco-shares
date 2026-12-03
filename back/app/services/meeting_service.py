@@ -1,3 +1,4 @@
+import logging
 from datetime import UTC, datetime, time
 from zoneinfo import ZoneInfo
 
@@ -19,6 +20,8 @@ from app.schemas.meeting_schema import (
     MeetingSummaryRead,
     MeetingUpdate,
 )
+
+logger = logging.getLogger(__name__)
 
 NO_ACTIVE_MEETING_MESSAGE = "No hay ninguna junta convocada"
 MEETING_NOT_FOUND_MESSAGE = "Junta no encontrada"
@@ -199,7 +202,14 @@ def delete_meeting(db: Session, meeting_id: int) -> None:
     document_paths = [document.file_path for document in meeting.documents]
     meeting_repository.delete(db, meeting)
     for document_path in document_paths:
+        delete_document_file(document_path)
+
+
+def delete_document_file(document_path: str) -> None:
+    try:
         file_storage_service.delete_file(document_path)
+    except OSError as error:
+        logger.warning("Document file could not be deleted: %s", error)
 
 
 def ensure_meeting_is_draft(meeting: Meeting) -> None:

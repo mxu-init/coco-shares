@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 from app.core.config import settings
 from app.core.enums import MeetingStatus, MeetingType, UserRole
 from app.models import Document, Meeting, MeetingCall
+from app.services import file_storage_service
 
 scenarios("meeting_delete.feature")
 
@@ -55,6 +56,14 @@ def draft_meeting_with_document(db_session: Session, upload_dir: Path) -> Meetin
     meeting.documents.append(Document(title="Orden del día", file_path=DOCUMENT_FILE_PATH))
     db_session.commit()
     return meeting
+
+
+@given("the document file cannot be removed")
+def document_file_cannot_be_removed(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail_to_delete(relative_path: str) -> None:
+        raise PermissionError(relative_path)
+
+    monkeypatch.setattr(file_storage_service, "delete_file", fail_to_delete)
 
 
 @given(parsers.parse("a {phase} meeting"), target_fixture="meeting")
