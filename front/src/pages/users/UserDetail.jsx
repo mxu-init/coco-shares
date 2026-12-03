@@ -49,6 +49,7 @@ function UserDetail() {
   }
 
   const { shareholder } = user
+  const isLegalEntity = user.person_type === LEGAL_ENTITY
 
   const handleShareholderChange = (updatedShareholder) => {
     replaceUser({ ...user, shareholder: updatedShareholder })
@@ -99,7 +100,8 @@ function UserDetail() {
               userId={user.id}
               shareholder={shareholder}
               showForm
-              canDelete={user.person_type !== LEGAL_ENTITY}
+              canDelete={!isLegalEntity}
+              requiresRepresentative={isLegalEntity}
               onCancel={() => setIsEditingShareholder(false)}
               onShareholderChange={handleShareholderChange}
             />

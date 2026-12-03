@@ -46,7 +46,7 @@ function ReadOnlyField({ label, value, helperText, isFullRow = false }) {
   )
 }
 
-function ShareholderFields({ shareholder, buildFieldProps }) {
+function ShareholderFields({ shareholder, buildFieldProps, isLegalEntity }) {
   if (!shareholder) {
     return (
       <Typography variant="body2" color="text.secondary">
@@ -63,7 +63,11 @@ function ShareholderFields({ shareholder, buildFieldProps }) {
       <ReadOnlyField label="Nº de acciones" value={formatSharesCount(shareholder.shares_count)} />
       <ReadOnlyField label="% de acciones" value={formatSharesPercentage(shareholder.shares_percentage)} />
       <ReadOnlyField label="Capital social" value={formatShareCapital(shareholder.share_capital)} />
-      <TextField label="Representante (opcional)" {...buildFieldProps('representative_name')} />
+      <TextField
+        label={isLegalEntity ? 'Representante' : 'Representante (opcional)'}
+        required={isLegalEntity}
+        {...buildFieldProps('representative_name')}
+      />
       <TextField label="NIF del representante (opcional)" {...buildFieldProps('representative_tax_id')} />
     </Box>
   )
@@ -143,7 +147,11 @@ function ProfileForm({ user, onSaved, onCancel }) {
           </Box>
         </ProfileCard>
         <ProfileCard title="Ficha de accionista">
-          <ShareholderFields shareholder={user.shareholder} buildFieldProps={buildFieldProps} />
+          <ShareholderFields
+            shareholder={user.shareholder}
+            buildFieldProps={buildFieldProps}
+            isLegalEntity={!isIndividual}
+          />
         </ProfileCard>
       </Box>
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}

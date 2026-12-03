@@ -34,6 +34,7 @@ LAST_ACTIVE_ADMIN_MESSAGE = "Debe quedar al menos un administrador activo"
 INACTIVE_USER_PASSWORD_RESET_MESSAGE = "Active el usuario antes de restablecer su contraseña"
 LEGAL_ENTITY_ROLE_MESSAGE = "Una persona jurídica solo puede tener el rol de accionista"
 LEGAL_ENTITY_SHAREHOLDER_MESSAGE = "Una persona jurídica debe tener ficha de accionista"
+LEGAL_ENTITY_REPRESENTATIVE_MESSAGE = "Una persona jurídica debe tener un representante"
 MIN_ACTIVE_ADMINS = 1
 EDITABLE_USER_FIELDS = ("role", "person_type", "first_name", "last_name", "email", "tax_id", "phone", "address")
 
@@ -80,6 +81,8 @@ def create_user(db: Session, user_data: UserCreate) -> UserCreatedRead:
     apply_person_type_rules(user_data)
     has_shareholder = user_data.shareholder is not None
     ensure_legal_entity_is_shareholder(user_data, user_data.role, has_shareholder=has_shareholder)
+    representative_name = user_data.shareholder.representative_name if has_shareholder else None
+    ensure_legal_entity_has_representative(user_data.person_type, representative_name)
     ensure_shareholder_has_contact(user_data, has_shareholder=has_shareholder)
     ensure_user_is_unique(db, user_data)
     user = app_user_repository.add(db, build_user(user_data))
@@ -94,6 +97,8 @@ def update_profile(db: Session, user: AppUser, profile_data: ProfileUpdate) -> A
     apply_person_type_rules(personal_data)
     has_shareholder = user.shareholder is not None
     ensure_legal_entity_is_shareholder(personal_data, user.role, has_shareholder=has_shareholder)
+    representative_name = resolve_representative_name(user, profile_data.shareholder)
+    ensure_legal_entity_has_representative(personal_data.person_type, representative_name)
     ensure_shareholder_has_contact(personal_data, has_shareholder=has_shareholder)
     ensure_tax_id_is_unique(db, personal_data.tax_id, current_user_id=user.id)
     apply_profile_changes(user, personal_data, profile_data.shareholder)
@@ -103,6 +108,16 @@ def update_profile(db: Session, user: AppUser, profile_data: ProfileUpdate) -> A
 def ensure_user_has_shareholder_to_update(user: AppUser, profile_data: ProfileUpdate) -> None:
     if profile_data.shareholder is not None and user.shareholder is None:
         raise InvalidDataError(MISSING_SHAREHOLDER_MESSAGE)
+
+
+def resolve_representative_name(user: AppUser, representative_data: RepresentativeUpdate | None) -> str | None:
+    if representative_data is not None and "representative_name" in representative_data.model_fields_set:
+        return representative_data.representative_name
+    return get_representative_name(user)
+
+
+def get_representative_name(user: AppUser) -> str | None:
+    return user.shareholder.representative_name if user.shareholder is not None else None
 
 
 def merge_personal_data(user: AppUser, profile_data: ProfileUpdate) -> UserPersonalData:
@@ -155,6 +170,11 @@ def ensure_legal_entity_is_shareholder(personal_data: UserPersonalData, role: Us
         raise InvalidDataError(LEGAL_ENTITY_SHAREHOLDER_MESSAGE)
 
 
+def ensure_legal_entity_has_representative(person_type: PersonType, representative_name: str | None) -> None:
+    if person_type == PersonType.LEGAL_ENTITY and not (representative_name or "").strip():
+        raise InvalidDataError(LEGAL_ENTITY_REPRESENTATIVE_MESSAGE)
+
+
 def ensure_shareholder_has_contact(personal_data: UserPersonalData, has_shareholder: bool) -> None:
     if has_shareholder and not (personal_data.phone and personal_data.address):
         raise InvalidDataError()
@@ -197,6 +217,7 @@ def update_user(db: Session, user_id: int, changes: UserUpdate, current_user: Ap
     apply_person_type_rules(user_data)
     has_shareholder = user.shareholder is not None
     ensure_legal_entity_is_shareholder(user_data, user_data.role, has_shareholder=has_shareholder)
+    ensure_legal_entity_has_representative(user_data.person_type, get_representative_name(user))
     ensure_shareholder_has_contact(user_data, has_shareholder=has_shareholder)
     ensure_user_is_unique(db, user_data, current_user_id=user.id)
     apply_user_changes(user, user_data)

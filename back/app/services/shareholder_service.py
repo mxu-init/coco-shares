@@ -30,6 +30,7 @@ def create_shareholder(db: Session, user_id: int, shareholder_data: ShareholderC
     if user.shareholder is not None:
         raise ConflictError(SHAREHOLDER_ALREADY_EXISTS_MESSAGE)
     ensure_user_has_contact(user)
+    app_user_service.ensure_legal_entity_has_representative(user.person_type, shareholder_data.representative_name)
     shareholder = Shareholder(user_id=user.id, **shareholder_data.model_dump())
     try:
         return shareholder_repository.add(db, shareholder)
@@ -41,6 +42,9 @@ def create_shareholder(db: Session, user_id: int, shareholder_data: ShareholderC
 def update_shareholder(db: Session, user_id: int, changes: ShareholderUpdate) -> Shareholder:
     shareholder = get_user_shareholder(db, user_id)
     shareholder_data = merge_shareholder_changes(shareholder, changes)
+    app_user_service.ensure_legal_entity_has_representative(
+        shareholder.user.person_type, shareholder_data.representative_name
+    )
     for field, value in shareholder_data.model_dump().items():
         setattr(shareholder, field, value)
     return shareholder_repository.save(db, shareholder)

@@ -54,7 +54,7 @@ function FormField({ size, ...textFieldProps }) {
   )
 }
 
-function ShareholderFields({ form, onChange }) {
+function ShareholderFields({ form, onChange, isLegalEntity }) {
   return (
     <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
       <Typography component="legend" variant="h3" sx={{ mb: 2 }}>
@@ -64,7 +64,7 @@ function ShareholderFields({ form, onChange }) {
         <FormField size={FIELD_SIZES.sharesCount} label="Nº de acciones" name="shares_count" type="number" required value={form.shares_count} onChange={onChange} slotProps={{ htmlInput: { min: 0, step: 1 } }} />
         <FormField size={FIELD_SIZES.sharesPercentage} label="% de acciones" name="shares_percentage" type="number" required value={form.shares_percentage} onChange={onChange} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.0001 } }} />
         <FormField size={FIELD_SIZES.shareCapital} label="Capital social (€)" name="share_capital" type="number" required value={form.share_capital} onChange={onChange} slotProps={{ htmlInput: { min: 0, step: 0.01 } }} />
-        <FormField size={FIELD_SIZES.representativeName} label="Representante (opcional)" name="representative_name" value={form.representative_name} onChange={onChange} />
+        <FormField size={FIELD_SIZES.representativeName} label={isLegalEntity ? 'Representante' : 'Representante (opcional)'} name="representative_name" required={isLegalEntity} value={form.representative_name} onChange={onChange} />
         <FormField size={FIELD_SIZES.representativeTaxId} label="NIF del representante (opcional)" name="representative_tax_id" value={form.representative_tax_id} onChange={onChange} />
       </Grid>
     </Box>
@@ -134,7 +134,7 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
           </Grid>
         )}
       </Grid>
-      {includesShareholder && form.has_shareholder && <ShareholderFields form={form} onChange={updateField} />}
+      {includesShareholder && form.has_shareholder && <ShareholderFields form={form} onChange={updateField} isLegalEntity={isLegalEntity} />}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
       <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ justifySelf: { xs: 'stretch', md: 'end' } }}>
         {submitLabel}
