@@ -125,6 +125,17 @@ def current_meeting_today(db_session: Session) -> Meeting:
     return add_meeting(db_session, last_moment_of_today.astimezone(UTC), MeetingStatus.PUBLISHED)
 
 
+@given("a current meeting whose calls took place earlier today", target_fixture="meeting")
+def current_meeting_held_earlier_today(db_session: Session) -> Meeting:
+    meeting_timezone = ZoneInfo(settings.APP_TIMEZONE)
+    start_of_today = datetime.combine(datetime.now(meeting_timezone).date(), time.min, tzinfo=meeting_timezone)
+    first_call_at = start_of_today.astimezone(UTC) + timedelta(seconds=1)
+    meeting = add_meeting(db_session, first_call_at, MeetingStatus.PUBLISHED)
+    meeting.calls[1].starts_at = first_call_at + timedelta(seconds=1)
+    db_session.commit()
+    return meeting
+
+
 @given("a meeting whose calls have already passed", target_fixture="meeting")
 def passed_meeting(db_session: Session) -> Meeting:
     return add_meeting(db_session, datetime.now(UTC) - timedelta(days=10), MeetingStatus.PUBLISHED)
