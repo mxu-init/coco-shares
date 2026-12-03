@@ -32,6 +32,8 @@ SELF_DEACTIVATION_MESSAGE = "No puede desactivar su propio usuario"
 SELF_DELETION_MESSAGE = "No puede borrar su propio usuario"
 LAST_ACTIVE_ADMIN_MESSAGE = "Debe quedar al menos un administrador activo"
 INACTIVE_USER_PASSWORD_RESET_MESSAGE = "Active el usuario antes de restablecer su contraseña"
+LEGAL_ENTITY_ROLE_MESSAGE = "Una persona jurídica solo puede tener el rol de accionista"
+LEGAL_ENTITY_SHAREHOLDER_MESSAGE = "Una persona jurídica debe tener ficha de accionista"
 MIN_ACTIVE_ADMINS = 1
 EDITABLE_USER_FIELDS = ("role", "person_type", "first_name", "last_name", "email", "tax_id", "phone", "address")
 
@@ -76,7 +78,9 @@ def get_user(db: Session, user_id: int) -> AppUser:
 
 def create_user(db: Session, user_data: UserCreate) -> UserCreatedRead:
     apply_person_type_rules(user_data)
-    ensure_shareholder_has_contact(user_data, has_shareholder=user_data.shareholder is not None)
+    has_shareholder = user_data.shareholder is not None
+    ensure_legal_entity_is_shareholder(user_data, user_data.role, has_shareholder=has_shareholder)
+    ensure_shareholder_has_contact(user_data, has_shareholder=has_shareholder)
     ensure_user_is_unique(db, user_data)
     user = app_user_repository.add(db, build_user(user_data))
     created_user = UserDetailRead.model_validate(user)
@@ -88,7 +92,9 @@ def update_profile(db: Session, user: AppUser, profile_data: ProfileUpdate) -> A
     ensure_user_has_shareholder_to_update(user, profile_data)
     personal_data = merge_personal_data(user, profile_data)
     apply_person_type_rules(personal_data)
-    ensure_shareholder_has_contact(personal_data, has_shareholder=user.shareholder is not None)
+    has_shareholder = user.shareholder is not None
+    ensure_legal_entity_is_shareholder(personal_data, user.role, has_shareholder=has_shareholder)
+    ensure_shareholder_has_contact(personal_data, has_shareholder=has_shareholder)
     ensure_tax_id_is_unique(db, personal_data.tax_id, current_user_id=user.id)
     apply_profile_changes(user, personal_data, profile_data.shareholder)
     return app_user_repository.save(db, user)
@@ -140,6 +146,15 @@ def ensure_legal_entity_is_valid(personal_data: UserPersonalData) -> None:
         raise InvalidDataError()
 
 
+def ensure_legal_entity_is_shareholder(personal_data: UserPersonalData, role: UserRole, has_shareholder: bool) -> None:
+    if personal_data.person_type != PersonType.LEGAL_ENTITY:
+        return
+    if role != UserRole.USER:
+        raise InvalidDataError(LEGAL_ENTITY_ROLE_MESSAGE)
+    if not has_shareholder:
+        raise InvalidDataError(LEGAL_ENTITY_SHAREHOLDER_MESSAGE)
+
+
 def ensure_shareholder_has_contact(personal_data: UserPersonalData, has_shareholder: bool) -> None:
     if has_shareholder and not (personal_data.phone and personal_data.address):
         raise InvalidDataError()
@@ -180,7 +195,9 @@ def update_user(db: Session, user_id: int, changes: UserUpdate, current_user: Ap
     if user.role == UserRole.ADMIN and user_data.role != UserRole.ADMIN:
         protect_admin_access(db, user, current_user, SELF_ADMIN_ROLE_REMOVAL_MESSAGE)
     apply_person_type_rules(user_data)
-    ensure_shareholder_has_contact(user_data, has_shareholder=user.shareholder is not None)
+    has_shareholder = user.shareholder is not None
+    ensure_legal_entity_is_shareholder(user_data, user_data.role, has_shareholder=has_shareholder)
+    ensure_shareholder_has_contact(user_data, has_shareholder=has_shareholder)
     ensure_user_is_unique(db, user_data, current_user_id=user.id)
     apply_user_changes(user, user_data)
     return app_user_repository.save(db, user)

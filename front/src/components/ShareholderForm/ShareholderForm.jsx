@@ -66,7 +66,7 @@ function DeleteShareholderDialog({ isOpen, isDeleting, onCancel, onConfirm }) {
   )
 }
 
-function ShareholderForm({ userId, shareholder, onShareholderChange, showForm = false, onCancel }) {
+function ShareholderForm({ userId, shareholder, onShareholderChange, showForm = false, onCancel, canDelete = true }) {
   const [isFormOpen, setIsFormOpen] = useState(showForm || Boolean(shareholder))
   const [formValues, setFormValues] = useState(shareholder ? toFormValues(shareholder) : EMPTY_FORM)
   const [fieldErrors, setFieldErrors] = useState({})
@@ -164,7 +164,7 @@ function ShareholderForm({ userId, shareholder, onShareholderChange, showForm = 
               <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ minHeight: 48 }}>
                 {shareholder ? 'Guardar cambios' : 'Crear ficha'}
               </Button>
-              {shareholder && (
+              {shareholder && canDelete && (
                 <Button
                   color="error"
                   variant="outlined"

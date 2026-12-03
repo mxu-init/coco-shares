@@ -6,6 +6,7 @@ import BackButton from '../../components/BackButton/BackButton'
 import ShareholderForm from '../../components/ShareholderForm/ShareholderForm'
 import UserActions from '../../components/UserActions/UserActions'
 import UserLoadFeedback from '../../components/UserLoadFeedback/UserLoadFeedback'
+import { LEGAL_ENTITY } from '../../components/UserForm/userFormData'
 import { useUser } from '../../hooks/useUser'
 import {
   PERSON_TYPE_LABELS,
@@ -98,6 +99,7 @@ function UserDetail() {
               userId={user.id}
               shareholder={shareholder}
               showForm
+              canDelete={user.person_type !== LEGAL_ENTITY}
               onCancel={() => setIsEditingShareholder(false)}
               onShareholderChange={handleShareholderChange}
             />

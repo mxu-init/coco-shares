@@ -12,6 +12,7 @@ import {
   Typography,
 } from '@mui/material'
 import { updateProfile } from '../../services/authService'
+import { SHAREHOLDER_ROLE } from '../../userRoles'
 import { getRoleLabel } from '../Header/userDetails'
 import ProfileCard from '../ProfileCard/ProfileCard'
 import { FULL_ROW_SX, PROFILE_COLUMNS_SX, PROFILE_FIELDS_SX } from '../ProfileCard/profileLayout'
@@ -70,6 +71,7 @@ function ShareholderFields({ shareholder, buildFieldProps }) {
 
 function ProfileForm({ user, onSaved, onCancel }) {
   const hasShareholder = Boolean(user.shareholder)
+  const canBeLegalEntity = hasShareholder && user.role === SHAREHOLDER_ROLE
   const [form, setForm] = useState(() => buildProfileForm(user))
   const [fieldErrors, setFieldErrors] = useState({})
   const [errorMessage, setErrorMessage] = useState(null)
@@ -124,7 +126,7 @@ function ProfileForm({ user, onSaved, onCancel }) {
                 onChange={updateField}
               >
                 <FormControlLabel value={INDIVIDUAL} control={<Radio />} label="Persona física" />
-                <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" />
+                <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" disabled={!canBeLegalEntity} />
               </RadioGroup>
             </FormControl>
             <TextField

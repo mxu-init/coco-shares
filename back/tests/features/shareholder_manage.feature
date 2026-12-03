@@ -65,6 +65,14 @@ Feature: Shareholder record management
     And the response detail is "No se puede eliminar la ficha porque tiene boletines de representación"
     And the user has a shareholder record with 1000 shares, 10.0000 percent and 1000.00 of capital
 
+  Scenario: The shareholder record of a company cannot be deleted
+    Given the user is a company
+    And the user already has a shareholder record
+    When the admin deletes the shareholder record
+    Then the response status is 409
+    And the response detail is "No se puede eliminar la ficha de una persona jurídica"
+    And the user has a shareholder record with 1000 shares, 10.0000 percent and 1000.00 of capital
+
   Scenario: A user without shareholder record cannot be edited
     When the admin changes the percentage to 50
     Then the response status is 404

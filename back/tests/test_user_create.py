@@ -23,6 +23,9 @@ COMPANY_USER = {
     "first_name": "Inversiones Levante S.L.",
     "email": "contactolevante@correo.es",
     "tax_id": "B12345674",
+    "phone": "968000000",
+    "address": "Avenida Libertad 10, Murcia",
+    "shareholder": {"shares_count": 5000, "shares_percentage": "25.0000", "share_capital": "5000.00"},
 }
 
 
@@ -57,6 +60,16 @@ def create_company(client, auth_headers, last_name: str):
     return client.post(
         USERS_PATH, json={**COMPANY_USER, "last_name": last_name}, headers=auth_headers(UserRole.ADMIN)
     )
+
+
+@when("an admin creates a company without shareholder record", target_fixture="response")
+def create_company_without_shareholder(client, auth_headers):
+    return client.post(USERS_PATH, json={**COMPANY_USER, "shareholder": None}, headers=auth_headers(UserRole.ADMIN))
+
+
+@when(parsers.parse('an admin creates a company with the role "{role}"'), target_fixture="response")
+def create_company_with_role(client, auth_headers, role: str):
+    return client.post(USERS_PATH, json={**COMPANY_USER, "role": role}, headers=auth_headers(UserRole.ADMIN))
 
 
 @then("the created user is returned with an activation token")

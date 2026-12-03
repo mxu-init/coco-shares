@@ -149,6 +149,12 @@ describe('ShareholderForm', () => {
     })
   })
 
+  it('does not offer to delete a record that cannot be deleted', () => {
+    renderForm({ shareholder: SHAREHOLDER, canDelete: false })
+
+    expect(screen.queryByRole('button', { name: 'Eliminar ficha' })).toBeNull()
+  })
+
   describe('API errors', () => {
     it('shows the message of a duplicated record', async () => {
       api.post.mockRejectedValue(apiError(409, { detail: DUPLICATED_MESSAGE }))

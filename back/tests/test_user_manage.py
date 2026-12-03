@@ -8,7 +8,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.core.enums import MeetingType, RepresentationFormStatus, UserRole
+from app.core.enums import MeetingType, PersonType, RepresentationFormStatus, UserRole
 from app.core.exceptions import ConflictError
 from app.core.security import create_access_token, hash_password
 from app.models import AppUser, Meeting, RepresentationForm, Shareholder
@@ -110,6 +110,12 @@ def change_tax_id(client: TestClient, admin: AppUser, user: AppUser, tax_id: str
 @when(parsers.parse('the admin changes the user email to "{email}"'), target_fixture="response")
 def change_email(client: TestClient, admin: AppUser, user: AppUser, email: str) -> Response:
     return client.patch(f"{USERS_PATH}/{user.id}", json={"email": email}, headers=bearer_headers(admin))
+
+
+@when(parsers.parse('the admin turns the user into a company with tax id "{tax_id}"'), target_fixture="response")
+def change_to_company(client: TestClient, admin: AppUser, user: AppUser, tax_id: str) -> Response:
+    changes = {"person_type": PersonType.LEGAL_ENTITY, "tax_id": tax_id}
+    return client.patch(f"{USERS_PATH}/{user.id}", json=changes, headers=bearer_headers(admin))
 
 
 @when("the admin saves the user with its current email", target_fixture="response")

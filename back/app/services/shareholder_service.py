@@ -3,6 +3,7 @@ from pydantic import ValidationError
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from app.core.enums import PersonType
 from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError
 from app.models.app_user_model import AppUser
 from app.models.shareholder_model import Shareholder
@@ -14,6 +15,7 @@ from app.services import app_user_service
 SHAREHOLDER_ALREADY_EXISTS_MESSAGE = "El usuario ya tiene una ficha de accionista"
 SHAREHOLDER_NOT_FOUND_MESSAGE = "El usuario no tiene ficha de accionista"
 SHAREHOLDER_HAS_DEPENDENCIES_MESSAGE = "No se puede eliminar la ficha porque tiene boletines de representación"
+LEGAL_ENTITY_SHAREHOLDER_DELETION_MESSAGE = "No se puede eliminar la ficha de una persona jurídica"
 SHAREHOLDER_CONTACT_REQUIRED_MESSAGE = "El usuario debe tener teléfono y dirección para tener ficha de accionista"
 EDITABLE_SHAREHOLDER_FIELDS = tuple(ShareholderCreate.model_fields)
 
@@ -46,6 +48,8 @@ def update_shareholder(db: Session, user_id: int, changes: ShareholderUpdate) ->
 
 def delete_shareholder(db: Session, user_id: int) -> None:
     shareholder = get_user_shareholder(db, user_id)
+    if shareholder.user.person_type == PersonType.LEGAL_ENTITY:
+        raise ConflictError(LEGAL_ENTITY_SHAREHOLDER_DELETION_MESSAGE)
     if shareholder_repository.has_representation_forms(db, shareholder.id):
         raise ConflictError(SHAREHOLDER_HAS_DEPENDENCIES_MESSAGE)
     shareholder_repository.delete(db, shareholder)

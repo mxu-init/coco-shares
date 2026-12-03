@@ -27,12 +27,20 @@ Feature: Profile update
 
   Scenario: A user becomes a company with a valid NIF
     Given a logged in user
+    And the user has a shareholder record
     When the user becomes a company with tax id "B12345674"
     Then the response status is 200
     And the profile has no last name
 
   Scenario: A user cannot become a company with a DNI
     Given a logged in user
+    And the user has a shareholder record
     When the user becomes a company with tax id "12345678Z"
     Then the response status is 422
     And the response detail is "Los datos enviados no son válidos"
+
+  Scenario: A user without shareholder record cannot become a company
+    Given a logged in user
+    When the user becomes a company with tax id "B12345674"
+    Then the response status is 422
+    And the response detail is "Una persona jurídica debe tener ficha de accionista"

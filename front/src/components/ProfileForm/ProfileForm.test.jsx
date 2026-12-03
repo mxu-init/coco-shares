@@ -113,6 +113,12 @@ describe('ProfileForm', () => {
     expect(sentProfileData()).toMatchObject({ person_type: 'legal_entity', last_name: null, tax_id: 'B12345674' })
   })
 
+  it('does not let a user without shareholder record become a legal entity', () => {
+    renderForm(USER)
+
+    expect(screen.getByLabelText('Persona jurídica').disabled).toBe(true)
+  })
+
   it('shows the API error in Spanish and keeps the form open', async () => {
     api.patch.mockRejectedValue(apiError(409, { detail: DUPLICATED_TAX_ID_MESSAGE }))
     const onSaved = renderForm()

@@ -60,6 +60,14 @@ def remove_phone(db_session: Session, user: AppUser) -> None:
     db_session.commit()
 
 
+@given("the user is a company")
+def make_user_company(db_session: Session, user: AppUser) -> None:
+    user.person_type = PersonType.LEGAL_ENTITY
+    user.last_name = None
+    user.tax_id = "B12345674"
+    db_session.commit()
+
+
 @given("the user already has a shareholder record")
 def add_shareholder(db_session: Session, user: AppUser) -> None:
     user.shareholder = Shareholder(**EXISTING_SHAREHOLDER)
