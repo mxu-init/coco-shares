@@ -9,6 +9,7 @@ from app.models.app_user_model import AppUser
 from app.models.meeting_call_model import FIRST_CALL_NUMBER, SECOND_CALL_NUMBER, MeetingCall
 from app.models.meeting_model import Meeting
 from app.repositories import meeting_repository, page_content_repository
+from app.services import file_storage_service
 from app.schemas.meeting_schema import (
     MeetingCallCreate,
     MeetingCreate,
@@ -38,6 +39,7 @@ HISTORIC_MEETING_NOT_EDITABLE_MESSAGE = "No se puede editar una junta histórica
 CURRENT_MEETING_TYPE_NOT_EDITABLE_MESSAGE = "No se puede cambiar el tipo de una junta vigente"
 SECOND_CALL_NOT_AFTER_FIRST_MESSAGE = "La segunda convocatoria debe ser posterior a la primera"
 MEETING_EDITABLE_FIELDS = frozenset({"type", "title", "announcement", "legal_terms"})
+MEETING_NOT_DELETABLE_MESSAGE = "Solo se pueden borrar juntas en borrador"
 
 
 def get_page_text(db: Session, page_key: PageKey, fallback: str = EMPTY_TEXT) -> str:
@@ -189,6 +191,20 @@ def ensure_calls_in_order(meeting: Meeting) -> None:
     second_call = find_call(meeting, SECOND_CALL_NUMBER)
     if first_call and second_call and as_utc(second_call.starts_at) <= as_utc(first_call.starts_at):
         raise InvalidDataError(SECOND_CALL_NOT_AFTER_FIRST_MESSAGE)
+
+
+def delete_meeting(db: Session, meeting_id: int) -> None:
+    meeting = get_existing_meeting(db, meeting_id)
+    ensure_meeting_is_draft(meeting)
+    document_paths = [document.file_path for document in meeting.documents]
+    meeting_repository.delete(db, meeting)
+    for document_path in document_paths:
+        file_storage_service.delete_file(document_path)
+
+
+def ensure_meeting_is_draft(meeting: Meeting) -> None:
+    if meeting.status != MeetingStatus.DRAFT:
+        raise ConflictError(MEETING_NOT_DELETABLE_MESSAGE)
 
 
 def build_calls(meeting_data: MeetingCreate) -> list[MeetingCall]:
