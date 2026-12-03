@@ -8,7 +8,7 @@ from app.core.dependencies import get_db, require_roles
 from app.core.enums import UserRole
 from app.models.app_user_model import AppUser
 from app.models.document_model import TITLE_MAX_LENGTH, Document
-from app.schemas.document_schema import UploadedDocumentRead
+from app.schemas.document_schema import DocumentSummaryRead, UploadedDocumentRead
 from app.services import document_service
 
 NON_BLANK_PATTERN = r"\S"
@@ -17,6 +17,15 @@ FILE_DESCRIPTION = f"Documento PDF de {settings.MAX_FILE_SIZE_BYTES // BYTES_PER
 router = APIRouter(prefix="/meetings/{meeting_id}/documents", tags=["documents"])
 
 
+@router.get("", response_model=list[DocumentSummaryRead])
+def list_documents(
+    meeting_id: int,
+    viewer: AppUser = Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER, UserRole.USER)),
+    db: Session = Depends(get_db),
+) -> list[Document]:
+    return document_service.list_meeting_documents(db, meeting_id, viewer)
+
+    
 @router.post("", response_model=UploadedDocumentRead, status_code=status.HTTP_201_CREATED)
 def upload_document(
     meeting_id: int,
