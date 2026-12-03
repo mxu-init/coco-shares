@@ -108,4 +108,19 @@ describe('EditMeeting', () => {
 
     expect(await screen.findByText('La junta que busca no existe o ya no está disponible.')).toBeTruthy()
   })
+
+  it('does not allow changing the status while there are unsaved changes', async () => {
+    fetchMeeting.mockResolvedValue(CURRENT_MEETING)
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
+    fireEvent.change(screen.getByLabelText('Título de la junta'), { target: { value: 'Junta corregida' } })
+
+    expect(screen.getByRole('button', { name: 'Despublicar' }).disabled).toBe(true)
+    expect(screen.getByText('Guarde los cambios antes de publicar o despublicar la junta.')).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText('Título de la junta'), { target: { value: 'Junta General Ordinaria' } })
+
+    expect(screen.getByRole('button', { name: 'Despublicar' }).disabled).toBe(false)
+  })
 })

@@ -32,7 +32,7 @@ const STATUS_ACTIONS = {
   },
 }
 
-function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = false }) {
+function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = false, isDisabled = false }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isWorking, setIsWorking] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
@@ -59,11 +59,11 @@ function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = f
   const openDialog = () => setIsDialogOpen(true)
 
   const trigger = isCompact ? (
-    <IconButton aria-label={`${action.label} ${meeting.title}`} disabled={isWorking} onClick={openDialog}>
+    <IconButton aria-label={`${action.label} ${meeting.title}`} disabled={isWorking || isDisabled} onClick={openDialog}>
       <Icon />
     </IconButton>
   ) : (
-    <Button variant="contained" startIcon={<Icon />} disabled={isWorking} onClick={openDialog}>
+    <Button variant="contained" startIcon={<Icon />} disabled={isWorking || isDisabled} onClick={openDialog}>
       {action.label}
     </Button>
   )

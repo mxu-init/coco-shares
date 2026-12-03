@@ -78,6 +78,8 @@ export const buildMeetingForm = (meeting) => ({
   legal_terms: meeting.legal_terms,
 })
 
+export const isSameMeetingForm = (form, savedForm) => JSON.stringify(form) === JSON.stringify(savedForm)
+
 export const isSameCall = (call, savedCall) =>
   Object.keys(EMPTY_CALL).every((field) => call[field].trim() === savedCall[field].trim())
 

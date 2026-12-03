@@ -64,16 +64,21 @@ function CallFields({ callName, legend, call, errors, onChange }) {
   )
 }
 
-function MeetingForm({ initialForm, announcementTemplate = '', isEditing = false, isTypeLocked = false, onSubmit }) {
+function MeetingForm({ initialForm, announcementTemplate = '', isEditing = false, isTypeLocked = false, onSubmit, onFormChange }) {
   const [form, setForm] = useState(initialForm)
   const [activeStep, setActiveStep] = useState(CALLS_STEP)
   const [fieldErrors, setFieldErrors] = useState({})
   const [errorMessage, setErrorMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const changeForm = (nextForm) => {
+    setForm(nextForm)
+    onFormChange?.(nextForm)
+  }
+
   const updateField = (event) => {
     const { name, value } = event.target
-    setForm((currentForm) => ({ ...currentForm, [name]: value }))
+    changeForm({ ...form, [name]: value })
   }
 
   const savedForm = isEditing ? initialForm : null
@@ -93,19 +98,19 @@ function MeetingForm({ initialForm, announcementTemplate = '', isEditing = false
 
   const updateType = (event) => {
     const { value } = event.target
-    setForm((currentForm) => fillGeneratedTexts({ ...currentForm, type: value }))
+    changeForm(fillGeneratedTexts({ ...form, type: value }))
   }
 
   const updateCallField = (callName, event) => {
     const { name, value } = event.target
-    setForm((currentForm) => ({ ...currentForm, [callName]: { ...currentForm[callName], [name]: value } }))
+    changeForm({ ...form, [callName]: { ...form[callName], [name]: value } })
   }
 
   const goToDataStep = () => {
     const errors = validateCallsStep(form, savedForm)
     setFieldErrors(errors)
     if (hasErrors(errors)) return
-    setForm(fillGeneratedTexts)
+    changeForm(fillGeneratedTexts(form))
     setActiveStep(DATA_STEP)
   }
 
