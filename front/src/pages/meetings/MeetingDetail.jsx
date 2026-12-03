@@ -5,6 +5,8 @@ import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import BackButton from '../../components/BackButton/BackButton'
 import EmptyState from '../../components/EmptyState/EmptyState'
 import MeetingDetails from '../../components/MeetingDetails/MeetingDetails'
+import ReceivedRepresentationForms from '../../components/ReceivedRepresentationForms/ReceivedRepresentationForms'
+import { canViewReceivedRepresentationForms } from '../../components/RepresentationFormUpload/representationFormRules'
 import { fetchMeeting } from '../../services/meetingService'
 import { MANAGEMENT_ROLES } from '../../userRoles'
 import { MEETING_HISTORY_PATH } from './meetingConfig'
@@ -74,6 +76,9 @@ function MeetingDetail({ currentUser }) {
         isLoading={isLoading}
         onDocumentDeleted={canManageDocuments ? removeDocument : undefined}
       />
+      {!isLoading && result.meeting && canViewReceivedRepresentationForms(currentUser) && (
+        <ReceivedRepresentationForms meetingId={result.meeting.id} />
+      )}
     </Container>
   )
 }

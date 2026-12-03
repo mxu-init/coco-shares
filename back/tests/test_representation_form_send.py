@@ -12,14 +12,20 @@ from app.core.enums import MeetingStatus, MeetingType, RepresentationFormStatus,
 from app.core.security import create_access_token
 from app.models import AppUser, Meeting, MeetingCall, RepresentationForm, Shareholder
 from app.services import email_service
+from app.services.representation_form_service import full_name
 from tests.fake_mail_server import FakeMailServer
 
-scenarios("representation_form_send.feature", "representation_form_status.feature")
+scenarios(
+    "representation_form_send.feature",
+    "representation_form_status.feature",
+    "representation_form_list.feature",
+)
 
 REPRESENTATION_EMAIL = "juntas@example.com"
 PDF_CONTENT = b"%PDF-1.4 signed representation form"
 NOT_PDF_CONTENT = b"this is not a pdf"
 PENDING_STATUS = "pending"
+MISSING_MEETING_ID = 999999
 
 
 @pytest.fixture
@@ -119,6 +125,17 @@ def current_meeting_today(db_session: Session) -> Meeting:
     return add_meeting(db_session, last_moment_of_today.astimezone(UTC), MeetingStatus.PUBLISHED)
 
 
+@given("a current meeting whose calls took place earlier today", target_fixture="meeting")
+def current_meeting_held_earlier_today(db_session: Session) -> Meeting:
+    meeting_timezone = ZoneInfo(settings.APP_TIMEZONE)
+    start_of_today = datetime.combine(datetime.now(meeting_timezone).date(), time.min, tzinfo=meeting_timezone)
+    first_call_at = start_of_today.astimezone(UTC) + timedelta(seconds=1)
+    meeting = add_meeting(db_session, first_call_at, MeetingStatus.PUBLISHED)
+    meeting.calls[1].starts_at = first_call_at + timedelta(seconds=1)
+    db_session.commit()
+    return meeting
+
+
 @given("a meeting whose calls have already passed", target_fixture="meeting")
 def passed_meeting(db_session: Session) -> Meeting:
     return add_meeting(db_session, datetime.now(UTC) - timedelta(days=10), MeetingStatus.PUBLISHED)
@@ -129,9 +146,14 @@ def existing_representation_form(db_session: Session, shareholder_user: AppUser,
     add_representation_form(db_session, meeting, shareholder_user, status)
 
 
-@given(parsers.parse('another shareholder already has a representation form with the status "{status}"'))
-def other_shareholder_form(db_session: Session, create_user, meeting: Meeting, status: str) -> None:
-    add_representation_form(db_session, meeting, add_shareholder(db_session, create_user), status)
+@given(
+    parsers.parse('another shareholder already has a representation form with the status "{status}"'),
+    target_fixture="other_shareholder_user",
+)
+def other_shareholder_form(db_session: Session, create_user, meeting: Meeting, status: str) -> AppUser:
+    other_shareholder_user = add_shareholder(db_session, create_user)
+    add_representation_form(db_session, meeting, other_shareholder_user, status)
+    return other_shareholder_user
 
 
 @when("the shareholder sends a signed PDF for that meeting", target_fixture="response")
@@ -210,3 +232,43 @@ def check_email_with_pdf(mail_server: FakeMailServer) -> None:
 @then("the company receives no email")
 def check_no_email(mail_server: FakeMailServer) -> None:
     assert mail_server.sent_messages == []
+
+
+@when(parsers.parse('a "{role}" lists the representation forms of that meeting'), target_fixture="response")
+def list_forms_with_role(client, auth_headers, meeting: Meeting, role: str):
+    return client.get(form_path(meeting), headers=auth_headers(UserRole(role)))
+
+
+@when(
+    parsers.parse('a "{role}" lists the representation forms of a meeting that does not exist'),
+    target_fixture="response",
+)
+def list_forms_of_missing_meeting(client, auth_headers, role: str):
+    missing_meeting_path = f"/api/v1/meetings/{MISSING_MEETING_ID}/representation-forms"
+    return client.get(missing_meeting_path, headers=auth_headers(UserRole(role)))
+
+
+@when("the shareholder lists the representation forms of that meeting", target_fixture="response")
+def list_forms_as_shareholder(client, shareholder_user: AppUser, meeting: Meeting):
+    return client.get(form_path(meeting), headers=headers_for(shareholder_user))
+
+
+@then(
+    parsers.parse(
+        'the list shows the shareholder with the status "{status}" '
+        'and the other shareholder with the status "{other_status}"'
+    )
+)
+def check_received_forms(
+    response, shareholder_user: AppUser, other_shareholder_user: AppUser, status: str, other_status: str
+) -> None:
+    received_forms = {(form["shareholder_name"], form["status"]) for form in response.json()}
+    assert received_forms == {
+        (full_name(shareholder_user), status),
+        (full_name(other_shareholder_user), other_status),
+    }
+
+
+@then("the list of representation forms is empty")
+def check_empty_list(response) -> None:
+    assert response.json() == []
