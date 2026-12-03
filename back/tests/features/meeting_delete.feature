@@ -6,6 +6,7 @@ Feature: Meeting deletion
     Then the response status is 204
     And the meeting, its calls and its documents no longer exist
     And the document file is removed from the upload folder
+    And the empty folder of the meeting is removed
 
   Scenario: The meeting is deleted even if its document file cannot be removed
     Given a draft meeting with a document

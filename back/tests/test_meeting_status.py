@@ -82,6 +82,11 @@ def current_meeting_with_form(db_session: Session, create_user) -> Meeting:
     return meeting
 
 
+@given("the meeting is reloaded from the database")
+def reload_meeting(db_session: Session) -> None:
+    db_session.expire_all()
+
+
 @when(parsers.parse('a "{role}" changes the meeting status to "{status}"'), target_fixture="response")
 def change_status(client, auth_headers, meeting: Meeting, role: str, status: str):
     return client.patch(

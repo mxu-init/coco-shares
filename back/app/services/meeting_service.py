@@ -1,5 +1,6 @@
 import logging
 from datetime import UTC, datetime, time
+from pathlib import PurePosixPath
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.orm import Session
@@ -116,7 +117,7 @@ def ensure_meeting_is_publishable(meeting: Meeting, now: datetime) -> None:
     if not meeting.legal_terms.strip():
         raise InvalidDataError(EMPTY_LEGAL_TERMS_MESSAGE)
     first_call = next((call for call in meeting.calls if call.call_number == FIRST_CALL_NUMBER), None)
-    if first_call is None or first_call.starts_at <= now:
+    if first_call is None or as_utc(first_call.starts_at) <= now:
         raise InvalidDataError(FIRST_CALL_NOT_IN_FUTURE_MESSAGE)
 
 
@@ -203,6 +204,8 @@ def delete_meeting(db: Session, meeting_id: int) -> None:
     meeting_repository.delete(db, meeting)
     for document_path in document_paths:
         delete_document_file(document_path)
+    for folder_path in get_document_folders(document_paths):
+        delete_document_folder(folder_path)
 
 
 def delete_document_file(document_path: str) -> None:
@@ -210,6 +213,17 @@ def delete_document_file(document_path: str) -> None:
         file_storage_service.delete_file(document_path)
     except OSError as error:
         logger.warning("Document file could not be deleted: %s", error)
+
+
+def get_document_folders(document_paths: list[str]) -> set[str]:
+    return {PurePosixPath(document_path).parent.as_posix() for document_path in document_paths}
+
+
+def delete_document_folder(folder_path: str) -> None:
+    try:
+        file_storage_service.delete_folder_if_empty(folder_path)
+    except OSError as error:
+        logger.warning("Document folder could not be deleted: %s", error)
 
 
 def ensure_meeting_is_draft(meeting: Meeting) -> None:

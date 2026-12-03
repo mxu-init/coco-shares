@@ -94,6 +94,11 @@ def check_file_removed(upload_dir: Path) -> None:
     assert not (upload_dir / DOCUMENT_FILE_PATH).exists()
 
 
+@then("the empty folder of the meeting is removed")
+def check_folder_removed(upload_dir: Path) -> None:
+    assert not (upload_dir / DOCUMENT_FILE_PATH).parent.exists()
+
+
 @then("the meeting still exists")
 def check_meeting_exists(db_session: Session, meeting: Meeting) -> None:
     db_session.expire_all()
