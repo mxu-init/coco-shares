@@ -2,13 +2,23 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ManagementMeetings from './Meetings'
-import { fetchMeetings } from '../../services/meetingService'
+import { deleteMeeting, fetchMeetings, updateMeetingStatus } from '../../services/meetingService'
 
-vi.mock('../../services/meetingService', () => ({ fetchMeetings: vi.fn() }))
+vi.mock('../../services/meetingService', () => ({
+  fetchMeetings: vi.fn(),
+  deleteMeeting: vi.fn(),
+  updateMeetingStatus: vi.fn(),
+}))
 
-const renderPage = () =>
+const MEETINGS_IN_EVERY_PHASE = [
+  { id: 1, title: 'Junta borrador', phase: 'draft', last_call_at: null },
+  { id: 2, title: 'Junta vigente', phase: 'current', last_call_at: null },
+  { id: 3, title: 'Junta histórica', phase: 'historic', last_call_at: null },
+]
+
+const renderPage = (initialEntries = undefined) =>
   render(
-    <MemoryRouter>
+    <MemoryRouter initialEntries={initialEntries}>
       <ManagementMeetings />
     </MemoryRouter>,
   )
@@ -45,7 +55,7 @@ describe('ManagementMeetings', () => {
   it('filters by phase when the user changes the selector', async () => {
     fetchMeetings.mockResolvedValue([])
     renderPage()
-    const selector = await screen.findByRole('combobox', { name: 'Filtrar por fase' })
+    const selector = await screen.findByRole('combobox', { name: 'Fase' })
 
     fireEvent.mouseDown(selector)
     fireEvent.click(within(screen.getByRole('listbox')).getByText('Borrador'))
@@ -66,10 +76,130 @@ describe('ManagementMeetings', () => {
     renderPage()
     await screen.findByText('No se ha podido cargar el listado de juntas.')
 
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Filtrar por fase' }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Fase' }))
     fireEvent.click(within(screen.getByRole('listbox')).getByText('Vigente'))
 
     expect(await screen.findByRole('link', { name: 'Junta vigente' })).toBeTruthy()
     expect(screen.queryByText('No se ha podido cargar el listado de juntas.')).toBeNull()
+  })
+
+  it('shows a message when there are no meetings', async () => {
+    fetchMeetings.mockResolvedValue([])
+    renderPage()
+
+    expect(await screen.findByText('No se han encontrado juntas.')).toBeTruthy()
+  })
+
+  it('links to the form to create a new meeting', async () => {
+    fetchMeetings.mockResolvedValue([])
+    renderPage()
+
+    const newMeetingLink = await screen.findByRole('link', { name: 'Nueva junta' })
+    expect(newMeetingLink.getAttribute('href')).toBe('/management/meetings/new')
+  })
+
+  it('offers editing for drafts and the current meeting, and deleting only for drafts', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    renderPage()
+
+    const editDraftLink = await screen.findByRole('link', { name: 'Editar Junta borrador' })
+    expect(editDraftLink.getAttribute('href')).toBe('/management/meetings/1/edit')
+    expect(screen.getByRole('link', { name: 'Editar Junta vigente' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Borrar Junta borrador' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Borrar Junta vigente' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Editar Junta histórica' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Borrar Junta histórica' })).toBeNull()
+  })
+
+  it('offers publishing for drafts and unpublishing for the current meeting', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    renderPage()
+
+    expect(await screen.findByRole('button', { name: 'Publicar Junta borrador' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Despublicar Junta vigente' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Junta histórica/ })).toBeNull()
+  })
+
+  it('unpublishes the current meeting and reloads the list', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    updateMeetingStatus.mockResolvedValue({ id: 2, title: 'Junta vigente', status: 'draft' })
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Despublicar Junta vigente' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Despublicar' }))
+
+    expect(await screen.findByText('La junta se ha despublicado')).toBeTruthy()
+    expect(updateMeetingStatus).toHaveBeenCalledWith(2, 'draft')
+    expect(fetchMeetings).toHaveBeenCalledTimes(2)
+  })
+
+  it('shows the error message when the status cannot be changed', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    updateMeetingStatus.mockRejectedValue(new Error('Ya hay otra junta vigente publicada'))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar Junta borrador' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publicar' }))
+
+    expect(await screen.findByText('Ya hay otra junta vigente publicada')).toBeTruthy()
+  })
+
+  it('asks for confirmation and removes the meeting after deleting it', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    deleteMeeting.mockResolvedValue()
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Junta borrador' }))
+    const dialog = screen.getByRole('dialog', { name: '¿Borrar la junta «Junta borrador»?' })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Borrar' }))
+
+    expect(await screen.findByText('La junta se ha borrado')).toBeTruthy()
+    expect(deleteMeeting).toHaveBeenCalledWith(1)
+    expect(screen.queryByRole('link', { name: 'Junta borrador' })).toBeNull()
+  })
+
+  it('hides the deletion message when the phase filter changes', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    deleteMeeting.mockResolvedValue()
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Junta borrador' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar' }))
+    expect(await screen.findByText('La junta se ha borrado')).toBeTruthy()
+
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Fase' }))
+    fireEvent.click(screen.getByRole('option', { name: 'Borrador' }))
+
+    expect(screen.queryByText('La junta se ha borrado')).toBeNull()
+  })
+
+  it('does not delete the meeting when the user cancels', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Junta borrador' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+
+    expect(deleteMeeting).not.toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: 'Junta borrador' })).toBeTruthy()
+  })
+
+  it('shows the error message when the meeting cannot be deleted', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    deleteMeeting.mockRejectedValue(new Error('Solo se pueden borrar juntas en borrador'))
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Junta borrador' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar' }))
+
+    expect(await screen.findByText('Solo se pueden borrar juntas en borrador')).toBeTruthy()
+    expect(screen.getByRole('link', { name: 'Junta borrador' })).toBeTruthy()
+  })
+
+  it('shows the message received after saving a meeting', async () => {
+    fetchMeetings.mockResolvedValue([])
+    renderPage([{ pathname: '/management/meetings', state: { successMessage: 'Los cambios de la junta se han guardado' } }])
+
+    expect(await screen.findByText('Los cambios de la junta se han guardado')).toBeTruthy()
   })
 })

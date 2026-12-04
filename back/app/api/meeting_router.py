@@ -13,6 +13,7 @@ from app.schemas.meeting_schema import (
     MeetingRead,
     MeetingStatusUpdate,
     MeetingSummaryRead,
+    MeetingUpdate,
 )
 from app.services import meeting_service
 
@@ -62,6 +63,28 @@ def read_meeting(
     current_user: AppUser = Depends(get_current_user),
 ) -> MeetingDetailRead:
     return meeting_service.get_meeting(db, current_user, meeting_id)
+
+
+@router.patch(
+    "/{meeting_id}",
+    response_model=MeetingRead,
+    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
+)
+def update_meeting(
+    meeting_id: int,
+    meeting_data: MeetingUpdate,
+    db: Session = Depends(get_db),
+) -> Meeting:
+    return meeting_service.update_meeting(db, meeting_id, meeting_data)
+
+
+@router.delete(
+    "/{meeting_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
+)
+def delete_meeting(meeting_id: int, db: Session = Depends(get_db)) -> None:
+    meeting_service.delete_meeting(db, meeting_id)
 
 
 @router.patch(

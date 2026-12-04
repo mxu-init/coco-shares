@@ -74,4 +74,22 @@ describe('MeetingStatusActions', () => {
     expect(await screen.findByText(ANOTHER_CURRENT_MEETING_MESSAGE)).toBeTruthy()
     expect(onMeetingChange).not.toHaveBeenCalled()
   })
+
+  it('uses the phase of the meeting when it has no status', () => {
+    renderActions({ id: 4, title: 'Junta General Ordinaria 2027', phase: 'current' })
+
+    expect(screen.getByRole('button', { name: 'Despublicar' })).toBeTruthy()
+  })
+
+  it('shows an icon button and reports the error when it is compact', async () => {
+    updateMeetingStatus.mockRejectedValue(new Error(ANOTHER_CURRENT_MEETING_MESSAGE))
+    const onError = vi.fn()
+    render(<MeetingStatusActions meeting={buildMeeting()} onMeetingChange={vi.fn()} onError={onError} isCompact />)
+
+    const dialog = openDialog('Publicar Junta General Ordinaria 2027')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publicar' }))
+
+    await vi.waitFor(() => expect(onError).toHaveBeenCalledWith(ANOTHER_CURRENT_MEETING_MESSAGE))
+    expect(screen.queryByText(ANOTHER_CURRENT_MEETING_MESSAGE)).toBeNull()
+  })
 })
