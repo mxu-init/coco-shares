@@ -8,7 +8,7 @@ from pytest_bdd import given, parsers, scenarios, then, when
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
-from app.core.enums import MeetingType, RepresentationFormStatus, UserRole
+from app.core.enums import MeetingType, PersonType, RepresentationFormStatus, UserRole
 from app.core.exceptions import ConflictError
 from app.core.security import create_access_token, hash_password
 from app.models import AppUser, Meeting, RepresentationForm, Shareholder
@@ -79,6 +79,14 @@ def make_user_shareholder(db_session: Session, user: AppUser) -> None:
     db_session.commit()
 
 
+@given("the user has a shareholder record without representative")
+def add_shareholder_without_representative(db_session: Session, user: AppUser) -> None:
+    user.phone = SHAREHOLDER_PHONE
+    user.address = SHAREHOLDER_ADDRESS
+    user.shareholder = Shareholder(shares_count=100, shares_percentage=Decimal("1.5"), share_capital=Decimal("100"))
+    db_session.commit()
+
+
 @given("the user created a meeting", target_fixture="meeting")
 def save_meeting_created_by_user(db_session: Session, user: AppUser) -> Meeting:
     meeting = Meeting(
@@ -110,6 +118,12 @@ def change_tax_id(client: TestClient, admin: AppUser, user: AppUser, tax_id: str
 @when(parsers.parse('the admin changes the user email to "{email}"'), target_fixture="response")
 def change_email(client: TestClient, admin: AppUser, user: AppUser, email: str) -> Response:
     return client.patch(f"{USERS_PATH}/{user.id}", json={"email": email}, headers=bearer_headers(admin))
+
+
+@when(parsers.parse('the admin turns the user into a company with tax id "{tax_id}"'), target_fixture="response")
+def change_to_company(client: TestClient, admin: AppUser, user: AppUser, tax_id: str) -> Response:
+    changes = {"person_type": PersonType.LEGAL_ENTITY, "tax_id": tax_id}
+    return client.patch(f"{USERS_PATH}/{user.id}", json=changes, headers=bearer_headers(admin))
 
 
 @when("the admin saves the user with its current email", target_fixture="response")

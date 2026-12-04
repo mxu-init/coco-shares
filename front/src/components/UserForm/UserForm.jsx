@@ -6,6 +6,7 @@ import {
   Checkbox,
   FormControl,
   FormControlLabel,
+  FormHelperText,
   FormLabel,
   Grid,
   MenuItem,
@@ -14,13 +15,16 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { INDIVIDUAL, LEGAL_ENTITY, buildPersonalData, buildUserData } from './userFormData'
+import { INDIVIDUAL, LEGAL_ENTITY, applyPersonTypeRules, buildPersonalData, buildUserData } from './userFormData'
 
 const ROLE_OPTIONS = [
   { value: 'user', label: 'Accionista' },
   { value: 'manager', label: 'Manager' },
   { value: 'admin', label: 'Administrador' },
 ]
+
+const LEGAL_ENTITY_ROLE_HELPER = 'Una persona jurídica siempre es accionista'
+const LEGAL_ENTITY_SHAREHOLDER_HELPER = 'Obligatoria para una persona jurídica'
 
 const FULL_WIDTH = 12
 const PERSON_TYPE_ALIGNMENT_SX = { display: 'flex', justifyContent: { xs: 'flex-start', md: 'flex-end' } }
@@ -50,7 +54,7 @@ function FormField({ size, ...textFieldProps }) {
   )
 }
 
-function ShareholderFields({ form, onChange }) {
+function ShareholderFields({ form, onChange, isLegalEntity }) {
   return (
     <Box component="fieldset" sx={{ border: 0, p: 0, m: 0 }}>
       <Typography component="legend" variant="h3" sx={{ mb: 2 }}>
@@ -60,7 +64,7 @@ function ShareholderFields({ form, onChange }) {
         <FormField size={FIELD_SIZES.sharesCount} label="Nº de acciones" name="shares_count" type="number" required value={form.shares_count} onChange={onChange} slotProps={{ htmlInput: { min: 0, step: 1 } }} />
         <FormField size={FIELD_SIZES.sharesPercentage} label="% de acciones" name="shares_percentage" type="number" required value={form.shares_percentage} onChange={onChange} slotProps={{ htmlInput: { min: 0, max: 100, step: 0.0001 } }} />
         <FormField size={FIELD_SIZES.shareCapital} label="Capital social (€)" name="share_capital" type="number" required value={form.share_capital} onChange={onChange} slotProps={{ htmlInput: { min: 0, step: 0.01 } }} />
-        <FormField size={FIELD_SIZES.representativeName} label="Representante (opcional)" name="representative_name" value={form.representative_name} onChange={onChange} />
+        <FormField size={FIELD_SIZES.representativeName} label={isLegalEntity ? 'Representante' : 'Representante (opcional)'} name="representative_name" required={isLegalEntity} value={form.representative_name} onChange={onChange} />
         <FormField size={FIELD_SIZES.representativeTaxId} label="NIF del representante (opcional)" name="representative_tax_id" value={form.representative_tax_id} onChange={onChange} />
       </Grid>
     </Box>
@@ -73,10 +77,11 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const isIndividual = form.person_type === INDIVIDUAL
+  const isLegalEntity = form.person_type === LEGAL_ENTITY
 
   const updateField = (event) => {
     const { name, value, type, checked } = event.target
-    setForm((currentForm) => ({ ...currentForm, [name]: type === 'checkbox' ? checked : value }))
+    setForm((currentForm) => applyPersonTypeRules({ ...currentForm, [name]: type === 'checkbox' ? checked : value }))
   }
 
   const submitForm = async (event) => {
@@ -95,7 +100,7 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
   return (
     <Box component="form" onSubmit={submitForm} sx={{ display: 'grid', gap: 3 }}>
       <Grid container spacing={2}>
-        <FormField size={FIELD_SIZES.role} select label="Rol" name="role" required value={form.role} onChange={updateField}>
+        <FormField size={FIELD_SIZES.role} select label="Rol" name="role" required disabled={isLegalEntity} helperText={isLegalEntity && LEGAL_ENTITY_ROLE_HELPER} value={form.role} onChange={updateField}>
           {ROLE_OPTIONS.map((option) => (
             <MenuItem key={option.value} value={option.value}>
               {option.label}
@@ -122,13 +127,14 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
         {includesShareholder && (
           <Grid size={FULL_WIDTH}>
             <FormControlLabel
-              control={<Checkbox name="has_shareholder" checked={form.has_shareholder} onChange={updateField} />}
+              control={<Checkbox name="has_shareholder" checked={form.has_shareholder} disabled={isLegalEntity} onChange={updateField} />}
               label="Tiene ficha de accionista"
             />
+            {isLegalEntity && <FormHelperText>{LEGAL_ENTITY_SHAREHOLDER_HELPER}</FormHelperText>}
           </Grid>
         )}
       </Grid>
-      {includesShareholder && form.has_shareholder && <ShareholderFields form={form} onChange={updateField} />}
+      {includesShareholder && form.has_shareholder && <ShareholderFields form={form} onChange={updateField} isLegalEntity={isLegalEntity} />}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
       <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ justifySelf: { xs: 'stretch', md: 'end' } }}>
         {submitLabel}

@@ -50,6 +50,7 @@ const getRequiredFields = (form, hasShareholder) => [
   'tax_id',
   ...(form.person_type === INDIVIDUAL ? ['last_name'] : []),
   ...(hasShareholder ? ['phone', 'address'] : []),
+  ...(hasShareholder && form.person_type === LEGAL_ENTITY ? ['representative_name'] : []),
 ]
 
 export const validateProfileForm = (form, hasShareholder) =>

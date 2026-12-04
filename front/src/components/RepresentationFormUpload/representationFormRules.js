@@ -1,6 +1,4 @@
-import { MANAGEMENT_ROLES } from '../../userRoles'
-
-const SHAREHOLDER_ROLE = 'user'
+import { MANAGEMENT_ROLES, SHAREHOLDER_ROLE } from '../../userRoles'
 
 export const canSendRepresentationForm = (user) => user?.role === SHAREHOLDER_ROLE && Boolean(user?.shareholder)
 

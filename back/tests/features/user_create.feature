@@ -20,3 +20,23 @@ Feature: User creation
     When an admin creates a company with last name "López"
     Then the response status is 201
     And the created user has no last name
+
+  Scenario: A company needs a shareholder record
+    When an admin creates a company without shareholder record
+    Then the response status is 422
+    And the response detail is "Una persona jurídica debe tener ficha de accionista"
+
+  Scenario Outline: A company can only have the shareholder role
+    When an admin creates a company with the role "<role>"
+    Then the response status is 422
+    And the response detail is "Una persona jurídica solo puede tener el rol de accionista"
+
+    Examples:
+      | role    |
+      | manager |
+      | admin   |
+
+  Scenario: A company needs a representative
+    When an admin creates a company without representative
+    Then the response status is 422
+    And the response detail is "Una persona jurídica debe tener un representante"
