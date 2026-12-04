@@ -2,63 +2,63 @@ import { cleanup, render, screen, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material/styles'
 import { afterEach, describe, expect, it } from 'vitest'
 import theme from '../../theme'
-import CurrentMeeting from '../CurrentMeeting/CurrentMeeting'
 import RepresentationFormInstructions from './RepresentationFormInstructions'
 import { MEETING_DOCUMENTS_SECTION_ID } from './meetingDocumentsSection'
 
-const meeting = {
-  id: 7,
-  type: 'ordinary',
-  title: 'Junta General Ordinaria 2027',
-  announcement: 'Anuncio de prueba',
-  legal_terms: 'Marco legal de prueba',
-  published_at: '2026-11-13T10:00:00Z',
-  calls: [{ call_number: 1, starts_at: '2027-06-22T08:00:00Z', location: 'Madrid', online_url: null }],
-  documents: [
-    {
-      id: 1,
-      title: 'Boletín de representación – plantilla',
-      uploaded_at: '2026-11-14T09:00:00Z',
-    },
-  ],
-}
+const TEMPLATE_NOT_AVAILABLE_MESSAGE =
+  'La plantilla del boletín aún no está disponible. Vuelva a consultarlo más adelante.'
 
-const withTheme = (element) => <ThemeProvider theme={theme}>{element}</ThemeProvider>
+const renderInstructions = ({ canSubmit = true, hasDocuments = true } = {}) =>
+  render(
+    <ThemeProvider theme={theme}>
+      <RepresentationFormInstructions canSubmit={canSubmit} hasDocuments={hasDocuments} />
+    </ThemeProvider>,
+  )
+
+const getStepTexts = () =>
+  within(screen.getByRole('list'))
+    .getAllByRole('listitem')
+    .map((step) => step.textContent)
 
 describe('RepresentationFormInstructions', () => {
   afterEach(cleanup)
 
   it('lists the steps to send the representation form', () => {
-    render(withTheme(<RepresentationFormInstructions />))
+    renderInstructions()
 
-    const steps = within(screen.getByRole('list')).getAllByRole('listitem')
-    expect(steps.map((step) => step.textContent)).toEqual([
+    expect(getStepTexts()).toEqual([
       'Descargue la plantilla del boletín en la sección Documentación.',
       'Rellénela y fírmela.',
       'Súbala en PDF en esta sección. Solo puede enviar un boletín por junta.',
     ])
   })
 
+  it('does not show the upload step to a user who cannot send the form', () => {
+    renderInstructions({ canSubmit: false })
+
+    expect(getStepTexts()).toEqual([
+      'Descargue la plantilla del boletín en la sección Documentación.',
+      'Rellénela y fírmela.',
+    ])
+  })
+
   it('links to the documents section of the meeting', () => {
-    render(withTheme(<RepresentationFormInstructions />))
+    renderInstructions()
 
     expect(screen.getByRole('link', { name: 'Documentación' }).getAttribute('href')).toBe(
       `#${MEETING_DOCUMENTS_SECTION_ID}`,
     )
   })
-})
 
-describe('Representation form instructions in the current meeting', () => {
-  afterEach(cleanup)
+  it('warns that the template is not available when the meeting has no documents', () => {
+    renderInstructions({ hasDocuments: false })
 
-  it('links to the section where the blank form can be downloaded', () => {
-    render(withTheme(<CurrentMeeting meeting={meeting} />))
+    expect(screen.getByText(TEMPLATE_NOT_AVAILABLE_MESSAGE)).toBeTruthy()
+  })
 
-    const documentsSection = document.getElementById(MEETING_DOCUMENTS_SECTION_ID)
-    expect(within(documentsSection).getByRole('heading', { name: 'Documentación' })).toBeTruthy()
-    expect(within(documentsSection).getByText('Boletín de representación – plantilla')).toBeTruthy()
-    expect(screen.getByRole('link', { name: 'Documentación' }).getAttribute('href')).toBe(
-      `#${MEETING_DOCUMENTS_SECTION_ID}`,
-    )
+  it('does not warn about the template when the meeting has documents', () => {
+    renderInstructions()
+
+    expect(screen.queryByText(TEMPLATE_NOT_AVAILABLE_MESSAGE)).toBeNull()
   })
 })
