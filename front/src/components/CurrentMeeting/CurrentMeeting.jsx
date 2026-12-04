@@ -8,7 +8,12 @@ import { formatCallDateTime } from './meetingFormatters'
 
 function MeetingSection({ id, title, children }) {
   return (
-    <Paper id={id} component="section" variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 1.5 }}>
+    <Paper
+      id={id}
+      component="section"
+      variant="outlined"
+      sx={{ p: { xs: 2, md: 3 }, borderRadius: 1.5, scrollMarginTop: { xs: 72, md: 80 } }}
+    >
       <Typography variant="h3" component="h2" sx={{ mb: 2 }}>
         {title}
       </Typography>
@@ -45,6 +50,8 @@ function MeetingCallItem({ call }) {
 }
 
 function CurrentMeeting({ meeting, currentUser }) {
+  const canSubmit = canSendRepresentationForm(currentUser)
+
   return (
     <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
       <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
@@ -68,8 +75,8 @@ function CurrentMeeting({ meeting, currentUser }) {
           <DocumentList documents={meeting.documents} />
         </MeetingSection>
         <MeetingSection title="Boletín de representación">
-          <RepresentationFormInstructions />
-          {canSendRepresentationForm(currentUser) && <RepresentationFormSection meetingId={meeting.id} />}
+          <RepresentationFormInstructions canSubmit={canSubmit} hasDocuments={meeting.documents.length > 0} />
+          {canSubmit && <RepresentationFormSection meetingId={meeting.id} />}
         </MeetingSection>
       </Box>
     </Container>
