@@ -8,6 +8,10 @@ export const getMeetingPath = (meetingId) => `${MEETINGS_PATH}/${meetingId}`
 
 export const NEW_MEETING_PATH = `${MEETINGS_MANAGEMENT_PATH}/new`
 
+export const EDIT_MEETING_PATH = `${MEETINGS_MANAGEMENT_PATH}/:meetingId/edit`
+
+export const getEditMeetingPath = (meetingId) => `${MEETINGS_MANAGEMENT_PATH}/${meetingId}/edit`
+
 export const MEETING_PAGE_SX = { width: '100%', maxWidth: 'md' }
 
 export const MEETING_PHASES = {
@@ -22,3 +26,13 @@ export const MEETING_STATUS = {
   DRAFT: 'draft',
   PUBLISHED: 'published',
 }
+
+export const MEETING_SAVED_MESSAGE = 'Los cambios de la junta se han guardado'
+
+export const MEETING_STATUS_CHANGED_MESSAGES = {
+  [MEETING_STATUS.DRAFT]: 'La junta se ha despublicado',
+  [MEETING_STATUS.PUBLISHED]: 'La junta se ha publicado',
+}
+
+export const getMeetingStatus = (meeting) =>
+  meeting.status ?? (meeting.phase === MEETING_PHASES.DRAFT ? MEETING_STATUS.DRAFT : MEETING_STATUS.PUBLISHED)

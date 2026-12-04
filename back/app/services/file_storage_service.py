@@ -28,6 +28,12 @@ def delete_file(relative_path: str) -> None:
     resolve_upload_path(relative_path).unlink(missing_ok=True)
 
 
+def delete_folder_if_empty(relative_path: str) -> None:
+    folder = resolve_upload_path(relative_path)
+    if folder.is_dir() and not any(folder.iterdir()):
+        folder.rmdir()
+
+
 def resolve_upload_path(relative_path: str) -> Path:
     return Path(settings.UPLOAD_DIR) / relative_path
 

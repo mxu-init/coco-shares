@@ -1,4 +1,4 @@
-import { isCallEmpty, toMadridDateTime } from './meetingFormData'
+import { isCallEmpty, isSameCall, toMadridDateTime } from './meetingFormData'
 
 const TITLE_MAX_LENGTH = 255
 const LOCATION_MAX_LENGTH = 255
@@ -16,6 +16,8 @@ export const PAST_CALL_MESSAGE = 'La convocatoria debe ser posterior a la fecha 
 export const SECOND_CALL_BEFORE_FIRST_MESSAGE = 'La 2.ª convocatoria debe ser posterior a la 1.ª'
 export const REQUIRED_TITLE_MESSAGE = 'Introduzca el título de la junta'
 export const TITLE_TOO_LONG_MESSAGE = `El título no puede superar los ${TITLE_MAX_LENGTH} caracteres`
+export const REQUIRED_ANNOUNCEMENT_MESSAGE = 'Introduzca la información de la junta'
+export const REQUIRED_LEGAL_TERMS_MESSAGE = 'Introduzca el marco legal de la junta'
 
 const removeEmptyErrors = (errors) => Object.fromEntries(Object.entries(errors).filter(([, message]) => message))
 
@@ -49,18 +51,32 @@ const validateCallOrder = ({ first_call: firstCall, second_call: secondCall }) =
   return getStartTime(secondCall) > getStartTime(firstCall) ? '' : SECOND_CALL_BEFORE_FIRST_MESSAGE
 }
 
-const validateSecondCall = (form) => {
+const isUnchangedCall = (form, savedForm, callName) =>
+  Boolean(savedForm) && isSameCall(form[callName], savedForm[callName])
+
+const validateFirstCall = (form, savedForm) =>
+  isUnchangedCall(form, savedForm, FIRST_CALL) ? {} : validateCall(form.first_call, FIRST_CALL)
+
+const validateSecondCall = (form, savedForm) => {
   if (isCallEmpty(form.second_call)) return {}
-  const errors = validateCall(form.second_call, SECOND_CALL)
+  const errors = isUnchangedCall(form, savedForm, SECOND_CALL) ? {} : validateCall(form.second_call, SECOND_CALL)
   const dateField = `${SECOND_CALL}.date`
   return { ...errors, [dateField]: errors[dateField] || validateCallOrder(form) }
 }
 
-export const validateCallsStep = (form) =>
-  removeEmptyErrors({ ...validateCall(form.first_call, FIRST_CALL), ...validateSecondCall(form) })
+export const validateCallsStep = (form, savedForm = null) =>
+  removeEmptyErrors({ ...validateFirstCall(form, savedForm), ...validateSecondCall(form, savedForm) })
 
-export const validateDataStep = (form) => {
-  const title = form.title.trim()
-  if (!title) return { title: REQUIRED_TITLE_MESSAGE }
-  return title.length <= TITLE_MAX_LENGTH ? {} : { title: TITLE_TOO_LONG_MESSAGE }
+const validateTitle = (title) => {
+  if (!title) return REQUIRED_TITLE_MESSAGE
+  return title.length <= TITLE_MAX_LENGTH ? '' : TITLE_TOO_LONG_MESSAGE
 }
+
+const validateRequiredText = (text, isRequired, requiredMessage) => (isRequired && !text.trim() ? requiredMessage : '')
+
+export const validateDataStep = (form, isEditing = false) =>
+  removeEmptyErrors({
+    title: validateTitle(form.title.trim()),
+    announcement: validateRequiredText(form.announcement, isEditing, REQUIRED_ANNOUNCEMENT_MESSAGE),
+    legal_terms: validateRequiredText(form.legal_terms, isEditing, REQUIRED_LEGAL_TERMS_MESSAGE),
+  })

@@ -6,6 +6,12 @@ Feature: Meeting publication
     Then the response status is 200
     And the meeting is published with its publication date
 
+  Scenario: A draft meeting reloaded from the database can be published
+    Given a draft meeting with the first call in the future
+    And the meeting is reloaded from the database
+    When a "manager" changes the meeting status to "published"
+    Then the response status is 200
+
   Scenario: A meeting cannot be published while another one is current
     Given a current published meeting
     And a draft meeting with the first call in the future

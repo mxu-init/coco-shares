@@ -6,6 +6,8 @@ import {
   INVALID_ONLINE_URL_MESSAGE,
   PAST_CALL_MESSAGE,
   REQUIRED_DATE_MESSAGE,
+  REQUIRED_ANNOUNCEMENT_MESSAGE,
+  REQUIRED_LEGAL_TERMS_MESSAGE,
   REQUIRED_PLACE_MESSAGE,
   REQUIRED_TIME_MESSAGE,
   REQUIRED_TITLE_MESSAGE,
@@ -27,6 +29,21 @@ const VALID_FIRST_CALL = { Fecha: FUTURE_DATE, Hora: FIRST_CALL_TIME, Lugar: LOC
 const renderForm = () => {
   const onSubmit = vi.fn().mockResolvedValue()
   render(<MeetingForm initialForm={EMPTY_MEETING_FORM} announcementTemplate={ANNOUNCEMENT_TEMPLATE} onSubmit={onSubmit} />)
+  return onSubmit
+}
+
+const SAVED_FORM = {
+  first_call: { date: PAST_DATE, time: FIRST_CALL_TIME, location: LOCATION, online_url: '' },
+  second_call: { date: FUTURE_DATE, time: FIRST_CALL_TIME, location: LOCATION, online_url: '' },
+  type: 'ordinary',
+  title: 'Junta guardada',
+  announcement: 'Anuncio guardado',
+  legal_terms: 'Marco legal guardado',
+}
+
+const renderEditForm = (props = {}) => {
+  const onSubmit = vi.fn().mockResolvedValue()
+  render(<MeetingForm initialForm={SAVED_FORM} isEditing onSubmit={onSubmit} {...props} />)
   return onSubmit
 }
 
@@ -125,6 +142,78 @@ describe('MeetingForm', () => {
         first_call: { starts_at: `${FUTURE_DATE}T${FIRST_CALL_TIME}:00+02:00`, location: LOCATION, online_url: null },
         second_call: null,
       })
+    })
+  })
+
+  describe('edit mode', () => {
+    it('keeps the saved texts and does not validate the calls that have not changed', () => {
+      renderEditForm()
+      clickButton('Siguiente')
+
+      expect(screen.getByLabelText('Título de la junta').value).toBe('Junta guardada')
+      expect(screen.getByLabelText('Información de la junta').value).toBe('Anuncio guardado')
+    })
+
+    it('validates a call that has changed', () => {
+      renderEditForm()
+      fillCall(SECOND_CALL_LEGEND, { Fecha: PAST_DATE, Hora: SECOND_CALL_TIME })
+      clickButton('Siguiente')
+
+      expect(screen.getByText(PAST_CALL_MESSAGE)).toBeTruthy()
+    })
+
+    it('requires the announcement', () => {
+      const onSubmit = renderEditForm()
+      clickButton('Siguiente')
+      fireEvent.change(screen.getByLabelText('Información de la junta'), { target: { value: ' ' } })
+      clickButton('Guardar cambios')
+
+      expect(screen.getByText(REQUIRED_ANNOUNCEMENT_MESSAGE)).toBeTruthy()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('requires the legal terms', () => {
+      const onSubmit = renderEditForm()
+      clickButton('Siguiente')
+      fireEvent.change(screen.getByLabelText('Marco legal'), { target: { value: ' ' } })
+      clickButton('Guardar cambios')
+
+      expect(screen.getByText(REQUIRED_LEGAL_TERMS_MESSAGE)).toBeTruthy()
+      expect(onSubmit).not.toHaveBeenCalled()
+    })
+
+    it('sends the edited legal terms', async () => {
+      const onSubmit = renderEditForm()
+      clickButton('Siguiente')
+      fireEvent.change(screen.getByLabelText('Marco legal'), { target: { value: 'Marco legal corregido' } })
+      clickButton('Guardar cambios')
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+      expect(onSubmit.mock.calls[0][0].legal_terms).toBe('Marco legal corregido')
+    })
+
+    it('sends only the calls that have changed', async () => {
+      const onSubmit = renderEditForm()
+      fillCall(SECOND_CALL_LEGEND, { Fecha: '', Hora: '', Lugar: '' })
+      clickButton('Siguiente')
+      fireEvent.change(screen.getByLabelText('Título de la junta'), { target: { value: 'Junta corregida' } })
+      clickButton('Guardar cambios')
+
+      await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
+      expect(onSubmit.mock.calls[0][0]).toEqual({
+        type: 'ordinary',
+        title: 'Junta corregida',
+        announcement: 'Anuncio guardado',
+        legal_terms: 'Marco legal guardado',
+        second_call: null,
+      })
+    })
+
+    it('locks the type when requested', () => {
+      renderEditForm({ isTypeLocked: true })
+      clickButton('Siguiente')
+
+      expect(screen.getByRole('combobox', { name: 'Tipo de junta' }).getAttribute('aria-disabled')).toBe('true')
     })
   })
 })

@@ -78,3 +78,8 @@ def save(db: Session, meeting: Meeting) -> Meeting:
 def has_representation_forms(db: Session, meeting_id: int) -> bool:
     stmt = select(RepresentationForm.id).where(RepresentationForm.meeting_id == meeting_id).limit(1)
     return db.scalar(stmt) is not None
+
+
+def delete(db: Session, meeting: Meeting) -> None:
+    db.delete(meeting)
+    db.commit()
