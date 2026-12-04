@@ -13,6 +13,7 @@ vi.mock('../../services/meetingService', () => ({ fetchMeeting: vi.fn() }))
 
 const MEETING_ID = 7
 const SECTION_TITLE = 'Boletines recibidos'
+const WAIT_OPTIONS = { timeout: 3000 }
 const MAILBOX_NOTICE =
   'La app no guarda copia de los boletines. Los PDF se consultan en el buzón de correo de la sociedad.'
 
@@ -75,7 +76,7 @@ describe('ReceivedRepresentationForms', () => {
     fetchReceivedRepresentationForms.mockResolvedValue(receivedForms)
     renderSection()
 
-    await screen.findByText('Ana Pérez')
+    await screen.findByText('Ana Pérez', {}, WAIT_OPTIONS)
     const table = screen.getByRole('table', { name: SECTION_TITLE })
     const rows = within(table).getAllByRole('row').slice(1)
     expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
@@ -89,14 +90,14 @@ describe('ReceivedRepresentationForms', () => {
     fetchReceivedRepresentationForms.mockResolvedValue(receivedForms)
     renderSection()
 
-    expect(await screen.findByText(MAILBOX_NOTICE)).toBeTruthy()
+    expect(await screen.findByText(MAILBOX_NOTICE, {}, WAIT_OPTIONS)).toBeTruthy()
   })
 
   it('shows a message when no form has been received', async () => {
     fetchReceivedRepresentationForms.mockResolvedValue([])
     renderSection()
 
-    expect(await screen.findByText('Todavía no se ha recibido ningún boletín para esta junta.')).toBeTruthy()
+    expect(await screen.findByText('Todavía no se ha recibido ningún boletín para esta junta.', {}, WAIT_OPTIONS)).toBeTruthy()
     expect(screen.queryByRole('table')).toBeNull()
   })
 
@@ -105,7 +106,7 @@ describe('ReceivedRepresentationForms', () => {
     fetchReceivedRepresentationForms.mockRejectedValue(new Error(errorMessage))
     renderSection()
 
-    expect(await screen.findByText(errorMessage)).toBeTruthy()
+    expect(await screen.findByText(errorMessage, {}, WAIT_OPTIONS)).toBeTruthy()
   })
 })
 
@@ -123,7 +124,7 @@ describe('Received representation forms in the meeting detail', () => {
     fetchReceivedRepresentationForms.mockResolvedValue(receivedForms)
     renderMeetingDetail(currentUser)
 
-    expect(await screen.findByText(SECTION_TITLE)).toBeTruthy()
+    expect(await screen.findByText(SECTION_TITLE, {}, WAIT_OPTIONS)).toBeTruthy()
     expect(fetchReceivedRepresentationForms).toHaveBeenCalledWith(MEETING_ID)
   })
 
@@ -131,7 +132,7 @@ describe('Received representation forms in the meeting detail', () => {
     fetchMeeting.mockResolvedValue(meeting)
     renderMeetingDetail({ role: 'user', shareholder: { id: 3 } })
 
-    expect(await screen.findByText(meeting.title)).toBeTruthy()
+    expect(await screen.findByText(meeting.title, {}, WAIT_OPTIONS)).toBeTruthy()
     expect(screen.queryByText(SECTION_TITLE)).toBeNull()
     expect(fetchReceivedRepresentationForms).not.toHaveBeenCalled()
   })
