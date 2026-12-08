@@ -4,8 +4,7 @@ from sqlalchemy.orm import Session
 from app.core.dependencies import get_db, require_roles
 from app.core.enums import UserRole
 from app.models.shareholder_model import Shareholder
-from app.schemas.app_user_schema import ShareholderCreate, ShareholderRead
-from app.schemas.shareholder_schema import ShareholderUpdate
+from app.schemas.shareholder_schema import ShareholderCreate, ShareholderRead, ShareholderUpdate
 from app.services import shareholder_service
 
 router = APIRouter(
