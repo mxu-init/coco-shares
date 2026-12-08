@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import MeetingDetail from './MeetingDetail'
@@ -12,23 +12,37 @@ vi.mock('../../components/EmptyState/EmptyState', () => ({
   default: ({ title }) => <div>{title}</div>,
 }))
 vi.mock('../../components/MeetingDetails/MeetingDetails', () => ({
-  default: ({ meeting }) => (
+  default: ({ meeting, onDocumentDeleted }) => (
     <div>
       <h2>{meeting.title}</h2>
       <ul>
         {meeting.documents.map((document) => (
-          <li key={document.id}>{document.name}</li>
+          <li key={document.id}>
+            {document.name}
+            {onDocumentDeleted && (
+              <button onClick={() => onDocumentDeleted(document.id)}>{`Borrar ${document.name}`}</button>
+            )}
+          </li>
         ))}
       </ul>
     </div>
   ),
 }))
 
-const renderPage = () =>
+const MEETING_WITH_DOCUMENTS = {
+  id: 7,
+  title: 'Junta ordinaria 2025',
+  documents: [
+    { id: 1, name: 'Acta.pdf' },
+    { id: 2, name: 'Anexo añadido después.pdf' },
+  ],
+}
+
+const renderPage = (role = 'user') =>
   render(
     <MemoryRouter initialEntries={['/meetings/7']}>
       <Routes>
-        <Route path="/meetings/:meetingId" element={<MeetingDetail />} />
+        <Route path="/meetings/:meetingId" element={<MeetingDetail currentUser={{ id: 1, role }} />} />
       </Routes>
     </MemoryRouter>,
   )
@@ -44,14 +58,7 @@ describe('MeetingDetail', () => {
   })
 
   it('shows the meeting and all its documents, including later additions', async () => {
-    fetchMeeting.mockResolvedValue({
-      id: 7,
-      title: 'Junta ordinaria 2025',
-      documents: [
-        { id: 1, name: 'Acta.pdf' },
-        { id: 2, name: 'Anexo añadido después.pdf' },
-      ],
-    })
+    fetchMeeting.mockResolvedValue(MEETING_WITH_DOCUMENTS)
     renderPage()
     expect(await screen.findByText('Junta ordinaria 2025')).toBeTruthy()
     expect(screen.getByText('Acta.pdf')).toBeTruthy()
@@ -69,5 +76,23 @@ describe('MeetingDetail', () => {
     fetchMeeting.mockRejectedValue(new Error('No se pudo cargar la junta'))
     renderPage()
     expect(await screen.findByText('No se pudo cargar la junta')).toBeTruthy()
+  })
+
+  it.each(['manager', 'admin'])('lets a %s delete documents and removes them from the list', async (role) => {
+    fetchMeeting.mockResolvedValue(MEETING_WITH_DOCUMENTS)
+    renderPage(role)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar Acta.pdf' }))
+
+    expect(screen.queryByText('Acta.pdf')).toBeNull()
+    expect(screen.getByText('Anexo añadido después.pdf')).toBeTruthy()
+  })
+
+  it('does not let a user delete documents', async () => {
+    fetchMeeting.mockResolvedValue(MEETING_WITH_DOCUMENTS)
+    renderPage('user')
+
+    expect(await screen.findByText('Acta.pdf')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Borrar/ })).toBeNull()
   })
 })
