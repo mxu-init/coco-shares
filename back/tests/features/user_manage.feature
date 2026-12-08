@@ -25,6 +25,17 @@ Feature: User management
     Then the response status is 422
     And the response detail is "Una persona jurídica debe tener un representante"
 
+  Scenario Outline: A company cannot get a management role
+    Given the user is a company with a shareholder record and a representative
+    When the admin changes the user role to "<role>"
+    Then the response status is 422
+    And the response detail is "Una persona jurídica solo puede tener el rol de accionista"
+
+    Examples:
+      | role    |
+      | manager |
+      | admin   |
+
   Scenario: An edition with the email of another user is rejected
     Given another user with email "marta.ruiz@correo.es" exists
     When the admin changes the user email to "marta.ruiz@correo.es"
