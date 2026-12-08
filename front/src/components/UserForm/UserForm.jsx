@@ -76,12 +76,13 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
   const [errorMessage, setErrorMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
 
+  const effectiveForm = applyPersonTypeRules(form)
   const isIndividual = form.person_type === INDIVIDUAL
   const isLegalEntity = form.person_type === LEGAL_ENTITY
 
   const updateField = (event) => {
     const { name, value, type, checked } = event.target
-    setForm((currentForm) => applyPersonTypeRules({ ...currentForm, [name]: type === 'checkbox' ? checked : value }))
+    setForm((currentForm) => ({ ...currentForm, [name]: type === 'checkbox' ? checked : value }))
   }
 
   const submitForm = async (event) => {
@@ -89,7 +90,7 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
     setErrorMessage(null)
     setIsSubmitting(true)
     try {
-      await onSubmit(includesShareholder ? buildUserData(form) : buildPersonalData(form))
+      await onSubmit(includesShareholder ? buildUserData(effectiveForm) : buildPersonalData(effectiveForm))
     } catch (error) {
       setErrorMessage(error.message)
     } finally {
@@ -100,7 +101,7 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
   return (
     <Box component="form" onSubmit={submitForm} sx={{ display: 'grid', gap: 3 }}>
       <Grid container spacing={2}>
-        <FormField size={FIELD_SIZES.role} select label="Rol" name="role" required disabled={isLegalEntity} helperText={isLegalEntity && LEGAL_ENTITY_ROLE_HELPER} value={form.role} onChange={updateField}>
+        <FormField size={FIELD_SIZES.role} select label="Rol" name="role" required disabled={isLegalEntity} helperText={isLegalEntity && LEGAL_ENTITY_ROLE_HELPER} value={effectiveForm.role} onChange={updateField}>
           {ROLE_OPTIONS.map((option) => (
             <MenuItem key={option.value} value={option.value}>
               {option.label}
@@ -121,20 +122,20 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
         <FormField size={isIndividual ? FIELD_SIZES.firstName : FULL_WIDTH} label={isIndividual ? 'Nombre' : 'Razón social'} name="first_name" required value={form.first_name} onChange={updateField} />
         {isIndividual && <FormField size={FIELD_SIZES.lastName} label="Apellidos" name="last_name" required value={form.last_name} onChange={updateField} />}
         <FormField size={FIELD_SIZES.taxId} label="NIF" name="tax_id" required value={form.tax_id} onChange={updateField} />
-        <FormField size={FIELD_SIZES.phone} label="Teléfono" name="phone" type="tel" required={form.has_shareholder} value={form.phone} onChange={updateField} />
+        <FormField size={FIELD_SIZES.phone} label="Teléfono" name="phone" type="tel" required={effectiveForm.has_shareholder} value={form.phone} onChange={updateField} />
         <FormField size={FIELD_SIZES.email} label="Correo electrónico" name="email" type="email" required value={form.email} onChange={updateField} />
-        <FormField size={FIELD_SIZES.address} label="Dirección" name="address" required={form.has_shareholder} value={form.address} onChange={updateField} />
+        <FormField size={FIELD_SIZES.address} label="Dirección" name="address" required={effectiveForm.has_shareholder} value={form.address} onChange={updateField} />
         {includesShareholder && (
           <Grid size={FULL_WIDTH}>
             <FormControlLabel
-              control={<Checkbox name="has_shareholder" checked={form.has_shareholder} disabled={isLegalEntity} onChange={updateField} />}
+              control={<Checkbox name="has_shareholder" checked={effectiveForm.has_shareholder} disabled={isLegalEntity} onChange={updateField} />}
               label="Tiene ficha de accionista"
             />
             {isLegalEntity && <FormHelperText>{LEGAL_ENTITY_SHAREHOLDER_HELPER}</FormHelperText>}
           </Grid>
         )}
       </Grid>
-      {includesShareholder && form.has_shareholder && <ShareholderFields form={form} onChange={updateField} isLegalEntity={isLegalEntity} />}
+      {includesShareholder && effectiveForm.has_shareholder && <ShareholderFields form={form} onChange={updateField} isLegalEntity={isLegalEntity} />}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
       <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ justifySelf: { xs: 'stretch', md: 'end' } }}>
         {submitLabel}

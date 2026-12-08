@@ -5,6 +5,14 @@ import { EMPTY_USER_FORM } from './userFormData'
 
 const MANAGER_FORM = { ...EMPTY_USER_FORM, role: 'manager' }
 
+const SAVED_MANAGER_FORM = {
+  ...MANAGER_FORM,
+  first_name: 'Lucía',
+  last_name: 'Gómez Pérez',
+  tax_id: '12345678Z',
+  email: 'lucia.gomez@correo.es',
+}
+
 const COMPANY_VALUES = {
   first_name: 'Inversiones Levante S.L.',
   tax_id: 'B12345674',
@@ -23,10 +31,26 @@ const renderForm = () => {
   return { container, onSubmit }
 }
 
+const renderEditForm = (props = {}) => {
+  const onSubmit = vi.fn().mockResolvedValue()
+  render(
+    <UserForm
+      initialForm={SAVED_MANAGER_FORM}
+      submitLabel="Guardar cambios"
+      onSubmit={onSubmit}
+      includesShareholder={false}
+      {...props}
+    />,
+  )
+  return onSubmit
+}
+
 const fillField = (container, name, value) =>
   fireEvent.change(container.querySelector(`input[name="${name}"]`), { target: { value } })
 
 const chooseLegalEntity = () => fireEvent.click(screen.getByLabelText('Persona jurídica'))
+
+const chooseIndividual = () => fireEvent.click(screen.getByLabelText('Persona física'))
 
 describe('UserForm', () => {
   afterEach(cleanup)
@@ -56,5 +80,25 @@ describe('UserForm', () => {
       person_type: 'legal_entity',
       shareholder: { shares_count: 5000, representative_name: 'Carmen Ortiz Ruiz' },
     })
+  })
+
+  it('restores the shareholder record choice when switching back to an individual', () => {
+    renderForm()
+    chooseLegalEntity()
+    chooseIndividual()
+
+    const shareholderCheckbox = screen.getByLabelText('Tiene ficha de accionista')
+    expect(shareholderCheckbox.checked).toBe(false)
+    expect(shareholderCheckbox.disabled).toBe(false)
+  })
+
+  it('keeps the original role when an edited user switches back to an individual', async () => {
+    const onSubmit = renderEditForm()
+    chooseLegalEntity()
+    chooseIndividual()
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalled())
+    expect(onSubmit.mock.calls[0][0]).toMatchObject({ role: 'manager', person_type: 'individual' })
   })
 })
