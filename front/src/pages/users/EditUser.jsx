@@ -35,6 +35,7 @@ function EditUser() {
         submitLabel="Guardar cambios"
         onSubmit={saveUser}
         includesShareholder={false}
+        canBeLegalEntity={Boolean(user.shareholder?.representative_name)}
       />
     </Box>
   )

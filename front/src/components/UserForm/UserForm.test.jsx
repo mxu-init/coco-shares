@@ -101,4 +101,11 @@ describe('UserForm', () => {
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
     expect(onSubmit.mock.calls[0][0]).toMatchObject({ role: 'manager', person_type: 'individual' })
   })
+
+  it('does not let an edited user become a legal entity without a shareholder record with representative', () => {
+    renderEditForm({ canBeLegalEntity: false })
+
+    expect(screen.getByLabelText('Persona jurídica').disabled).toBe(true)
+    expect(screen.getByText(/añade antes su ficha de accionista con representante/)).toBeTruthy()
+  })
 })

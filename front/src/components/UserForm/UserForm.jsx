@@ -25,6 +25,8 @@ const ROLE_OPTIONS = [
 
 const LEGAL_ENTITY_ROLE_HELPER = 'Una persona jurídica siempre es accionista'
 const LEGAL_ENTITY_SHAREHOLDER_HELPER = 'Obligatoria para una persona jurídica'
+const LEGAL_ENTITY_UNAVAILABLE_HELPER =
+  'Para que sea persona jurídica, añade antes su ficha de accionista con representante desde el detalle del usuario'
 
 const FULL_WIDTH = 12
 const PERSON_TYPE_ALIGNMENT_SX = { display: 'flex', justifyContent: { xs: 'flex-start', md: 'flex-end' } }
@@ -71,7 +73,7 @@ function ShareholderFields({ form, onChange, isLegalEntity }) {
   )
 }
 
-function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = true }) {
+function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = true, canBeLegalEntity = true }) {
   const [form, setForm] = useState(initialForm)
   const [errorMessage, setErrorMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -115,8 +117,9 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
             </FormLabel>
             <RadioGroup row aria-labelledby="person-type-label" name="person_type" value={form.person_type} onChange={updateField}>
               <FormControlLabel value={INDIVIDUAL} control={<Radio />} label="Persona física" />
-              <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" sx={{ mr: 0 }} />
+              <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" disabled={!canBeLegalEntity} sx={{ mr: 0 }} />
             </RadioGroup>
+            {!canBeLegalEntity && <FormHelperText sx={PERSON_TYPE_LABEL_SX}>{LEGAL_ENTITY_UNAVAILABLE_HELPER}</FormHelperText>}
           </FormControl>
         </Grid>
         <FormField size={isIndividual ? FIELD_SIZES.firstName : FULL_WIDTH} label={isIndividual ? 'Nombre' : 'Razón social'} name="first_name" required value={form.first_name} onChange={updateField} />
