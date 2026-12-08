@@ -125,6 +125,24 @@ class MeetingRead(MeetingBaseRead):
     updated_at: datetime
 
 
+class PublicMeetingCallRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    call_number: int
+    starts_at: datetime
+    location: str | None
+
+
+class PublicMeetingRead(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    type: MeetingType
+    title: str
+    published_at: datetime | None
+    announcement: str
+    calls: list[PublicMeetingCallRead]
+
+
 class MeetingDefaultTextsRead(BaseModel):
     announcement: str
     legal_terms: str
