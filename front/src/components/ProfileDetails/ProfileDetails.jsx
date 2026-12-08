@@ -1,14 +1,13 @@
 import { Box, Typography } from '@mui/material'
-import { getFullName, getRoleLabel } from '../Header/userDetails'
 import ProfileCard from '../ProfileCard/ProfileCard'
 import { FULL_ROW_SX, PROFILE_COLUMNS_SX, PROFILE_FIELDS_SX } from '../ProfileCard/profileLayout'
-import { LEGAL_ENTITY } from '../ProfileForm/profileFormData'
 import {
   formatShareCapital,
   formatSharesCount,
   formatSharesPercentage,
 } from '../ShareholderList/shareholderFormatters'
-import { PERSON_TYPE_LABELS } from '../../pages/users/userConfig'
+import { LEGAL_ENTITY, PERSON_TYPE_LABELS } from '../../personTypes'
+import { getFullName, getRoleLabel } from '../../userDetails'
 
 const EMPTY_VALUE = '—'
 const NO_REPRESENTATIVE = 'Sin representante'

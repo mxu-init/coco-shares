@@ -11,8 +11,8 @@ import {
   formatShareCapital,
   formatSharesCount,
   formatSharesPercentage,
-  getShareholderName,
 } from '../ShareholderList/shareholderFormatters'
+import { getFullName } from '../../userDetails'
 
 const headCellSx = {
   color: 'text.secondary',
@@ -46,7 +46,7 @@ function ShareholderTable({ shareholders }) {
               key={shareholder.id}
               sx={{ '&:nth-of-type(even)': { bgcolor: 'background.default' } }}
             >
-              <TableCell>{getShareholderName(shareholder)}</TableCell>
+              <TableCell>{getFullName(shareholder)}</TableCell>
               <TableCell>{shareholder.representative_name ?? '—'}</TableCell>
               <TableCell sx={numericCellSx}>{formatSharesCount(shareholder.shares_count)}</TableCell>
               <TableCell sx={numericCellSx}>

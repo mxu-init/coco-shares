@@ -24,7 +24,8 @@ import {
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined'
 import { getUsers } from '../../services/userService'
-import { NEW_USER_PATH, ROLE_LABELS, getFullName, getUserPath } from './userConfig'
+import { getFullName } from '../../userDetails'
+import { NEW_USER_PATH, ROLE_LABELS, getUserPath } from './userConfig'
 
 const SEARCH_DELAY_MS = 400
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50]

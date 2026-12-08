@@ -1,7 +1,5 @@
+import { INDIVIDUAL, LEGAL_ENTITY } from '../../personTypes'
 import { SHAREHOLDER_ROLE } from '../../userRoles'
-
-export const INDIVIDUAL = 'individual'
-export const LEGAL_ENTITY = 'legal_entity'
 
 export const EMPTY_USER_FORM = {
   role: 'user',

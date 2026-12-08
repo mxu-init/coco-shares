@@ -3,8 +3,8 @@ import {
   formatShareCapital,
   formatSharesCount,
   formatSharesPercentage,
-  getShareholderName,
 } from '../ShareholderList/shareholderFormatters'
+import { getFullName } from '../../userDetails'
 
 function ShareholderStat({ label, value }) {
   return (
@@ -30,7 +30,7 @@ function ShareholderCard({ shareholder }) {
     <Card component="article" variant="outlined" sx={{ display: 'grid', gap: 1.5, p: 2 }}>
       <Box>
         <Typography variant="subtitle1" component="h2">
-          {getShareholderName(shareholder)}
+          {getFullName(shareholder)}
         </Typography>
         <Typography variant="body2" color="text.secondary">
           {shareholder.representative_name

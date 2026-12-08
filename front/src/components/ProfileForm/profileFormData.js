@@ -1,5 +1,5 @@
-export const INDIVIDUAL = 'individual'
-export const LEGAL_ENTITY = 'legal_entity'
+import { INDIVIDUAL, LEGAL_ENTITY } from '../../personTypes'
+
 export const REQUIRED_FIELD_MESSAGE = 'Este campo es obligatorio'
 
 export const FIELD_MAX_LENGTHS = {
