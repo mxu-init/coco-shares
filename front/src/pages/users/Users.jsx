@@ -21,8 +21,8 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import EditOutlined from '@mui/icons-material/EditOutlined'
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined'
+import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import { getUsers } from '../../services/userService'
 import { getFullName } from '../../userDetails'
 import { NEW_USER_PATH, ROLE_LABELS, getUserPath } from './userConfig'
@@ -194,9 +194,9 @@ function Users() {
                     <IconButton
                       component={RouterLink}
                       to={getUserPath(user.id)}
-                      aria-label={`Gestionar a ${getFullName(user)}`}
+                      aria-label={`Ver el detalle de ${getFullName(user)}`}
                     >
-                      <EditOutlined />
+                      <VisibilityOutlined />
                     </IconButton>
                   </TableCell>
                 </TableRow>
