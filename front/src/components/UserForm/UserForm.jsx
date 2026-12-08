@@ -16,6 +16,7 @@ import {
   Typography,
 } from '@mui/material'
 import { INDIVIDUAL, LEGAL_ENTITY, PERSON_TYPE_LABELS } from '../../personTypes'
+import { USER_FIELD_MAX_LENGTHS } from '../../userFieldLimits'
 import { applyPersonTypeRules, buildPersonalData, buildUserData } from './userFormData'
 
 const ROLE_OPTIONS = [
@@ -49,10 +50,11 @@ const FIELD_SIZES = {
   representativeTaxId: { xs: FULL_WIDTH, sm: 6, md: 4 },
 }
 
-function FormField({ size, ...textFieldProps }) {
+function FormField({ size, slotProps, ...textFieldProps }) {
+  const htmlInput = { maxLength: USER_FIELD_MAX_LENGTHS[textFieldProps.name], ...slotProps?.htmlInput }
   return (
     <Grid size={size}>
-      <TextField fullWidth {...textFieldProps} />
+      <TextField fullWidth {...textFieldProps} slotProps={{ ...slotProps, htmlInput }} />
     </Grid>
   )
 }

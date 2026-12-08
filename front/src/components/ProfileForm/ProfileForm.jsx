@@ -14,6 +14,7 @@ import {
 import { updateProfile } from '../../services/authService'
 import { INDIVIDUAL, LEGAL_ENTITY, PERSON_TYPE_LABELS } from '../../personTypes'
 import { getRoleLabel } from '../../userDetails'
+import { USER_FIELD_MAX_LENGTHS } from '../../userFieldLimits'
 import { SHAREHOLDER_ROLE } from '../../userRoles'
 import ProfileCard from '../ProfileCard/ProfileCard'
 import { FULL_ROW_SX, PROFILE_COLUMNS_SX, PROFILE_FIELDS_SX } from '../ProfileCard/profileLayout'
@@ -23,7 +24,6 @@ import {
   formatSharesPercentage,
 } from '../ShareholderList/shareholderFormatters'
 import {
-  FIELD_MAX_LENGTHS,
   buildProfileData,
   buildProfileForm,
   validateProfileForm,
@@ -94,7 +94,7 @@ function ProfileForm({ user, onSaved, onCancel }) {
     error: Boolean(fieldErrors[name]),
     helperText: fieldErrors[name],
     fullWidth: true,
-    slotProps: { htmlInput: { maxLength: FIELD_MAX_LENGTHS[name] } },
+    slotProps: { htmlInput: { maxLength: USER_FIELD_MAX_LENGTHS[name] } },
   })
 
   const submitForm = async (event) => {

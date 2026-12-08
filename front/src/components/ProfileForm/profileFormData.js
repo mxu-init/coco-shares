@@ -2,16 +2,6 @@ import { INDIVIDUAL, LEGAL_ENTITY } from '../../personTypes'
 
 export const REQUIRED_FIELD_MESSAGE = 'Este campo es obligatorio'
 
-export const FIELD_MAX_LENGTHS = {
-  first_name: 100,
-  last_name: 150,
-  tax_id: 20,
-  phone: 20,
-  address: 255,
-  representative_name: 200,
-  representative_tax_id: 20,
-}
-
 const valueOrEmpty = (value) => value ?? ''
 
 const valueOrNull = (value) => value.trim() || null
