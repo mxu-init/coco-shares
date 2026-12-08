@@ -28,6 +28,12 @@ EMAIL_PATTERN = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
 NON_NULLABLE_PROFILE_FIELDS = ("person_type", "first_name", "tax_id", "shareholder")
 
 
+def normalize_optional_tax_id(tax_id: str | None) -> str | None:
+    if tax_id is None:
+        return None
+    return normalize_tax_id(tax_id) or None
+
+
 class ShareholderCreate(BaseModel):
     representative_name: str | None = Field(None, max_length=REPRESENTATIVE_NAME_MAX_LENGTH)
     representative_tax_id: str | None = Field(None, max_length=REPRESENTATIVE_TAX_ID_MAX_LENGTH)
@@ -39,6 +45,11 @@ class ShareholderCreate(BaseModel):
         decimal_places=SHARES_PERCENTAGE_SCALE,
     )
     share_capital: Decimal = Field(ge=0, max_digits=SHARE_CAPITAL_PRECISION, decimal_places=SHARE_CAPITAL_SCALE)
+
+    @field_validator("representative_tax_id")
+    @classmethod
+    def normalize_representative_tax_id(cls, tax_id: str | None) -> str | None:
+        return normalize_optional_tax_id(tax_id)
 
 
 class UserPersonalData(BaseModel):
@@ -73,6 +84,11 @@ class RepresentativeUpdate(BaseModel):
 
     representative_name: str | None = Field(None, max_length=REPRESENTATIVE_NAME_MAX_LENGTH)
     representative_tax_id: str | None = Field(None, max_length=REPRESENTATIVE_TAX_ID_MAX_LENGTH)
+
+    @field_validator("representative_tax_id")
+    @classmethod
+    def normalize_representative_tax_id(cls, tax_id: str | None) -> str | None:
+        return normalize_optional_tax_id(tax_id)
 
 
 class ProfileUpdate(BaseModel):

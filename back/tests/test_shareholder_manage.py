@@ -115,6 +115,11 @@ def change_shares_and_representative(client, headers, user: AppUser, shares: int
     return client.patch(shareholder_path(user.id), json=body, headers=headers)
 
 
+@when(parsers.parse('the admin changes the representative tax id to "{tax_id}"'), target_fixture="response")
+def change_representative_tax_id(client, headers, user: AppUser, tax_id: str):
+    return client.patch(shareholder_path(user.id), json={"representative_tax_id": tax_id}, headers=headers)
+
+
 @when(parsers.parse("the admin changes the percentage to {percentage}"), target_fixture="response")
 def change_percentage(client, headers, user: AppUser, percentage: str):
     return client.patch(shareholder_path(user.id), json={"shares_percentage": percentage}, headers=headers)
@@ -147,6 +152,12 @@ def check_shareholder(db_session: Session, user: AppUser, shares: int, percentag
 def check_representative_name(db_session: Session, user: AppUser, name: str) -> None:
     db_session.expire_all()
     assert db_session.get(AppUser, user.id).shareholder.representative_name == name
+
+
+@then(parsers.parse('the representative tax id is "{tax_id}"'))
+def check_representative_tax_id(db_session: Session, user: AppUser, tax_id: str) -> None:
+    db_session.expire_all()
+    assert db_session.get(AppUser, user.id).shareholder.representative_tax_id == tax_id
 
 
 @then(parsers.parse('the invalid field is "{field}"'))

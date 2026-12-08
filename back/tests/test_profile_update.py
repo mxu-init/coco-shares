@@ -74,6 +74,16 @@ def remove_representative(client, headers: dict[str, str]):
     return client.patch(CURRENT_USER_PATH, json={"shareholder": {"representative_name": ""}}, headers=headers)
 
 
+@when(parsers.parse('the user changes their representative tax id to "{tax_id}"'), target_fixture="response")
+def change_representative_tax_id(client, headers: dict[str, str], tax_id: str):
+    return client.patch(CURRENT_USER_PATH, json={"shareholder": {"representative_tax_id": tax_id}}, headers=headers)
+
+
+@then(parsers.parse('the profile representative tax id is "{tax_id}"'))
+def check_profile_representative_tax_id(response, tax_id: str) -> None:
+    assert response.json()["shareholder"]["representative_tax_id"] == tax_id
+
+
 @then(parsers.parse('the profile "{field}" is "{value}"'))
 def check_profile_field(response, field: str, value: str) -> None:
     assert response.json()[field] == value
