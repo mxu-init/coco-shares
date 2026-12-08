@@ -24,7 +24,8 @@ import Users from './pages/users/Users'
 import UserDetail from './pages/users/UserDetail'
 import NewUser from './pages/users/NewUser'
 import EditUser from './pages/users/EditUser'
-import { MANAGEMENT_ROUTE, NEW_USER_PATH, USERS_ROUTE } from './pages/users/userConfig'
+import { NEW_USER_PATH, USERS_ROUTE } from './pages/users/userConfig'
+import { MANAGEMENT_ROUTE } from './appRoutes'
 import { ADMIN_ROLES, ALL_ROLES, MANAGEMENT_ROLES } from './userRoles'
 
 function App() {

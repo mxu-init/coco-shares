@@ -1,4 +1,4 @@
-export const MANAGEMENT_ROUTE = '/management'
+import { MANAGEMENT_ROUTE } from '../../appRoutes'
 
 export const USERS_ROUTE = `${MANAGEMENT_ROUTE}/users`
 
