@@ -1,21 +1,15 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, CircularProgress } from '@mui/material'
+import { Alert, Box, CircularProgress, Typography } from '@mui/material'
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
-import CurrentMeeting from '../../components/CurrentMeeting/CurrentMeeting'
 import EmptyState from '../../components/EmptyState/EmptyState'
+import MeetingOverview from '../../components/MeetingOverview/MeetingOverview'
+import { withDocument, withoutDocument } from '../../components/MeetingOverview/meetingDocuments'
 import { fetchCurrentMeeting } from '../../services/meetingService'
-import { MEETING_HISTORY_PATH } from './meetingConfig'
+import { MEETING_HISTORY_PATH, MEETING_PHASES } from './meetingConfig'
 
 const NO_MEETING_TITLE = 'No hay ninguna junta convocada'
 const NO_MEETING_DESCRIPTION =
   'Puede consultar las juntas anteriores y su documentación en el histórico.'
-
-const withDocument = (meeting, document) => ({ ...meeting, documents: [...meeting.documents, document] })
-
-const withoutDocument = (meeting, documentId) => ({
-  ...meeting,
-  documents: meeting.documents.filter((document) => document.id !== documentId),
-})
 
 function MeetingsContent({ result, currentUser, onDocumentUploaded, onDocumentDeleted }) {
   if (result === null) {
@@ -42,12 +36,18 @@ function MeetingsContent({ result, currentUser, onDocumentUploaded, onDocumentDe
   }
 
   return (
-    <CurrentMeeting
-      meeting={result.meeting}
-      currentUser={currentUser}
-      onDocumentUploaded={onDocumentUploaded}
-      onDocumentDeleted={onDocumentDeleted}
-    />
+    <Box sx={{ display: 'grid', gap: { xs: 3, md: 4 } }}>
+      <Typography variant="h3" component="h2">
+        {result.meeting.title}
+      </Typography>
+      <MeetingOverview
+        meeting={result.meeting}
+        phase={MEETING_PHASES.CURRENT}
+        currentUser={currentUser}
+        onDocumentUploaded={onDocumentUploaded}
+        onDocumentDeleted={onDocumentDeleted}
+      />
+    </Box>
   )
 }
 

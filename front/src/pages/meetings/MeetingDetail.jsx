@@ -1,20 +1,33 @@
 import { useEffect, useState } from 'react'
-import { useParams } from 'react-router-dom'
-import { Alert, Box, CircularProgress, Container } from '@mui/material'
+import { useLocation, useParams } from 'react-router-dom'
+import { Alert, Box, Chip, CircularProgress, Container, Typography } from '@mui/material'
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import BackButton from '../../components/BackButton/BackButton'
 import EmptyState from '../../components/EmptyState/EmptyState'
-import MeetingDetails from '../../components/MeetingDetails/MeetingDetails'
-import MeetingSection from '../../components/MeetingSection/MeetingSection'
-import ReceivedRepresentationForms, {
-  RECEIVED_FORMS_TITLE,
-} from '../../components/ReceivedRepresentationForms/ReceivedRepresentationForms'
-import { canViewReceivedRepresentationForms } from '../../components/RepresentationFormUpload/representationFormRules'
+import MeetingOverview from '../../components/MeetingOverview/MeetingOverview'
+import { withDocument, withoutDocument } from '../../components/MeetingOverview/meetingDocuments'
+import { MEETING_TYPE_LABELS, PHASE_LABELS } from '../../components/MeetingSummaryCard/meetingSummaryLabels'
+import PageHeader from '../../components/PageHeader/PageHeader'
 import { fetchMeeting } from '../../services/meetingService'
-import { MANAGEMENT_ROLES } from '../../userRoles'
-import { MEETING_HISTORY_PATH } from './meetingConfig'
+import { MEETING_BACK_LINKS, getMeetingBackLink } from './meetingConfig'
 
-function MeetingDetailContent({ result, isLoading, onDocumentDeleted }) {
+const PAGE_GAP = { xs: 3, md: 4 }
+
+function MeetingHeader({ meeting }) {
+  return (
+    <Box sx={{ display: 'grid', gap: 1.5 }}>
+      <PageHeader overline="Juntas" title={meeting.title} />
+      <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5 }}>
+        <Chip label={PHASE_LABELS[meeting.phase]} size="small" color="primary" variant="outlined" />
+        <Typography variant="body2" color="text.secondary">
+          {MEETING_TYPE_LABELS[meeting.type]}
+        </Typography>
+      </Box>
+    </Box>
+  )
+}
+
+function MeetingDetailContent({ result, isLoading, currentUser, onDocumentUploaded, onDocumentDeleted }) {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
@@ -25,18 +38,25 @@ function MeetingDetailContent({ result, isLoading, onDocumentDeleted }) {
 
   if (result.errorMessage) return <Alert severity="error">{result.errorMessage}</Alert>
 
-  return <MeetingDetails meeting={result.meeting} onDocumentDeleted={onDocumentDeleted} />
+  return (
+    <>
+      <MeetingHeader meeting={result.meeting} />
+      <MeetingOverview
+        meeting={result.meeting}
+        phase={result.meeting.phase}
+        currentUser={currentUser}
+        onDocumentUploaded={onDocumentUploaded}
+        onDocumentDeleted={onDocumentDeleted}
+      />
+    </>
+  )
 }
-
-const withoutDocument = (meeting, documentId) => ({
-  ...meeting,
-  documents: meeting.documents.filter((document) => document.id !== documentId),
-})
 
 function MeetingDetail({ currentUser }) {
   const { meetingId } = useParams()
+  const location = useLocation()
   const [result, setResult] = useState(null)
-  const canManageDocuments = MANAGEMENT_ROLES.includes(currentUser.role)
+  const backLink = getMeetingBackLink(location.state)
 
   useEffect(() => {
     let isCurrentRequest = true
@@ -56,8 +76,8 @@ function MeetingDetail({ currentUser }) {
 
   const isLoading = result?.meetingId !== meetingId
 
-  const removeDocument = (documentId) =>
-    setResult((currentResult) => ({ ...currentResult, meeting: withoutDocument(currentResult.meeting, documentId) }))
+  const updateMeeting = (changeMeeting) =>
+    setResult((currentResult) => ({ ...currentResult, meeting: changeMeeting(currentResult.meeting) }))
 
   if (!isLoading && result.meeting === null && result.errorMessage === null) {
     return (
@@ -66,26 +86,26 @@ function MeetingDetail({ currentUser }) {
         title="Junta no encontrada"
         description="La junta que busca no existe o ya no está disponible."
         actionLabel="Ver histórico de juntas"
-        actionPath={MEETING_HISTORY_PATH}
+        actionPath={MEETING_BACK_LINKS.HISTORY.path}
       />
     )
   }
 
   return (
-    <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-      <BackButton to={MEETING_HISTORY_PATH} label="Volver al histórico" />
+    <Container
+      maxWidth="lg"
+      sx={{ py: { xs: 4, md: 6 }, display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: PAGE_GAP }}
+    >
+      <Box>
+        <BackButton to={backLink.path} label={backLink.label} />
+      </Box>
       <MeetingDetailContent
         result={result}
         isLoading={isLoading}
-        onDocumentDeleted={canManageDocuments ? removeDocument : undefined}
+        currentUser={currentUser}
+        onDocumentUploaded={(document) => updateMeeting((meeting) => withDocument(meeting, document))}
+        onDocumentDeleted={(documentId) => updateMeeting((meeting) => withoutDocument(meeting, documentId))}
       />
-      {!isLoading && result.meeting && canViewReceivedRepresentationForms(currentUser) && (
-        <Box sx={{ mt: 3 }}>
-          <MeetingSection title={RECEIVED_FORMS_TITLE}>
-            <ReceivedRepresentationForms meetingId={result.meeting.id} />
-          </MeetingSection>
-        </Box>
-      )}
     </Container>
   )
 }

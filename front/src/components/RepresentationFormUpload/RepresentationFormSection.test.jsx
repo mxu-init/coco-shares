@@ -3,7 +3,7 @@ import { ThemeProvider } from '@mui/material/styles'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import theme from '../../theme'
 import { fetchMyRepresentationForm, sendRepresentationForm } from '../../services/representationFormService'
-import CurrentMeeting from '../CurrentMeeting/CurrentMeeting'
+import MeetingOverview from '../MeetingOverview/MeetingOverview'
 import RepresentationFormSection from './RepresentationFormSection'
 
 vi.mock('../../services/representationFormService', () => ({
@@ -146,7 +146,7 @@ describe('Representation form section of the current meeting', () => {
 
   it('is shown to a shareholder', async () => {
     fetchMyRepresentationForm.mockResolvedValue(buildRepresentationForm())
-    render(withTheme(<CurrentMeeting meeting={meeting} currentUser={{ role: 'user', shareholder: { id: 3 } }} />))
+    render(withTheme(<MeetingOverview meeting={meeting} phase="current" currentUser={{ role: 'user', shareholder: { id: 3 } }} />))
 
     expect(await screen.findByText('Pendiente de enviar')).toBeTruthy()
   })
@@ -156,7 +156,7 @@ describe('Representation form section of the current meeting', () => {
     ['an admin', { role: 'admin', shareholder: null }],
     ['a user without shareholder record', { role: 'user', shareholder: null }],
   ])('is not shown to %s', (_, currentUser) => {
-    render(withTheme(<CurrentMeeting meeting={meeting} currentUser={currentUser} />))
+    render(withTheme(<MeetingOverview meeting={meeting} phase="current" currentUser={currentUser} />))
 
     expect(screen.queryByLabelText(SELECT_FILE_LABEL)).toBeNull()
     expect(fetchMyRepresentationForm).not.toHaveBeenCalled()

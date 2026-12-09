@@ -8,7 +8,10 @@ import { fetchMeeting } from '../../services/meetingService'
 import { fetchReceivedRepresentationForms } from '../../services/representationFormService'
 import ReceivedRepresentationForms from './ReceivedRepresentationForms'
 
-vi.mock('../../services/representationFormService', () => ({ fetchReceivedRepresentationForms: vi.fn() }))
+vi.mock('../../services/representationFormService', () => ({
+  fetchMyRepresentationForm: vi.fn(() => new Promise(() => {})),
+  fetchReceivedRepresentationForms: vi.fn(),
+}))
 vi.mock('../../services/meetingService', () => ({ fetchMeeting: vi.fn() }))
 
 const MEETING_ID = 7
