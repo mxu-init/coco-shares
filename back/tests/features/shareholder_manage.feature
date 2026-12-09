@@ -44,6 +44,12 @@ Feature: Shareholder record management
     And the user has a shareholder record with 2000 shares, 10.0000 percent and 1000.00 of capital
     And the representative name is "Lucía Gómez"
 
+  Scenario: An admin edits the representative tax id and it is normalized
+    Given the user already has a shareholder record
+    When the admin changes the representative tax id to " 11111111-h "
+    Then the response status is 200
+    And the representative tax id is "11111111H"
+
   Scenario: Values out of range are rejected on edition
     Given the user already has a shareholder record
     When the admin changes the percentage to 101

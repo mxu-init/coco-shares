@@ -15,7 +15,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
-import { INDIVIDUAL, LEGAL_ENTITY, applyPersonTypeRules, buildPersonalData, buildUserData } from './userFormData'
+import { INDIVIDUAL, LEGAL_ENTITY, PERSON_TYPE_LABELS } from '../../personTypes'
+import { USER_FIELD_MAX_LENGTHS } from '../../userFieldLimits'
+import { applyPersonTypeRules, buildPersonalData, buildUserData } from './userFormData'
 
 const ROLE_OPTIONS = [
   { value: 'user', label: 'Accionista' },
@@ -48,10 +50,11 @@ const FIELD_SIZES = {
   representativeTaxId: { xs: FULL_WIDTH, sm: 6, md: 4 },
 }
 
-function FormField({ size, ...textFieldProps }) {
+function FormField({ size, slotProps, ...textFieldProps }) {
+  const htmlInput = { maxLength: USER_FIELD_MAX_LENGTHS[textFieldProps.name], ...slotProps?.htmlInput }
   return (
     <Grid size={size}>
-      <TextField fullWidth {...textFieldProps} />
+      <TextField fullWidth {...textFieldProps} slotProps={{ ...slotProps, htmlInput }} />
     </Grid>
   )
 }
@@ -116,8 +119,8 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
               Tipo de persona
             </FormLabel>
             <RadioGroup row aria-labelledby="person-type-label" name="person_type" value={form.person_type} onChange={updateField}>
-              <FormControlLabel value={INDIVIDUAL} control={<Radio />} label="Persona física" />
-              <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" disabled={!canBeLegalEntity} sx={{ mr: 0 }} />
+              <FormControlLabel value={INDIVIDUAL} control={<Radio />} label={PERSON_TYPE_LABELS[INDIVIDUAL]} />
+              <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label={PERSON_TYPE_LABELS[LEGAL_ENTITY]} disabled={!canBeLegalEntity} sx={{ mr: 0 }} />
             </RadioGroup>
             {!canBeLegalEntity && <FormHelperText sx={PERSON_TYPE_LABEL_SX}>{LEGAL_ENTITY_UNAVAILABLE_HELPER}</FormHelperText>}
           </FormControl>

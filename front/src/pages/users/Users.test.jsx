@@ -69,7 +69,7 @@ describe('Users', () => {
 
       const link = await screen.findByRole('link', { name: 'Nombre1 Apellido1' })
       expect(link.getAttribute('href')).toBe('/management/users/1')
-      expect(screen.getByRole('link', { name: 'Gestionar a Nombre1 Apellido1' }).getAttribute('href')).toBe(
+      expect(screen.getByRole('link', { name: 'Ver el detalle de Nombre1 Apellido1' }).getAttribute('href')).toBe(
         '/management/users/1',
       )
     })

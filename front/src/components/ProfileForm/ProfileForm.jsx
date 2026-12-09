@@ -12,8 +12,10 @@ import {
   Typography,
 } from '@mui/material'
 import { updateProfile } from '../../services/authService'
+import { INDIVIDUAL, LEGAL_ENTITY, PERSON_TYPE_LABELS } from '../../personTypes'
+import { getRoleLabel } from '../../userDetails'
+import { USER_FIELD_MAX_LENGTHS } from '../../userFieldLimits'
 import { SHAREHOLDER_ROLE } from '../../userRoles'
-import { getRoleLabel } from '../Header/userDetails'
 import ProfileCard from '../ProfileCard/ProfileCard'
 import { FULL_ROW_SX, PROFILE_COLUMNS_SX, PROFILE_FIELDS_SX } from '../ProfileCard/profileLayout'
 import {
@@ -22,9 +24,6 @@ import {
   formatSharesPercentage,
 } from '../ShareholderList/shareholderFormatters'
 import {
-  FIELD_MAX_LENGTHS,
-  INDIVIDUAL,
-  LEGAL_ENTITY,
   buildProfileData,
   buildProfileForm,
   validateProfileForm,
@@ -95,7 +94,7 @@ function ProfileForm({ user, onSaved, onCancel }) {
     error: Boolean(fieldErrors[name]),
     helperText: fieldErrors[name],
     fullWidth: true,
-    slotProps: { htmlInput: { maxLength: FIELD_MAX_LENGTHS[name] } },
+    slotProps: { htmlInput: { maxLength: USER_FIELD_MAX_LENGTHS[name] } },
   })
 
   const submitForm = async (event) => {
@@ -129,8 +128,8 @@ function ProfileForm({ user, onSaved, onCancel }) {
                 value={form.person_type}
                 onChange={updateField}
               >
-                <FormControlLabel value={INDIVIDUAL} control={<Radio />} label="Persona física" />
-                <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" disabled={!canBeLegalEntity} />
+                <FormControlLabel value={INDIVIDUAL} control={<Radio />} label={PERSON_TYPE_LABELS[INDIVIDUAL]} />
+                <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label={PERSON_TYPE_LABELS[LEGAL_ENTITY]} disabled={!canBeLegalEntity} />
               </RadioGroup>
             </FormControl>
             <TextField

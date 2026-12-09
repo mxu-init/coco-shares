@@ -55,6 +55,13 @@ const chooseIndividual = () => fireEvent.click(screen.getByLabelText('Persona fÃ
 describe('UserForm', () => {
   afterEach(cleanup)
 
+  it('limits the text fields to the API maximum lengths', () => {
+    const { container } = renderForm()
+    Object.entries({ first_name: 100, tax_id: 20, email: 255, address: 255 }).forEach(([name, maxLength]) => {
+      expect(container.querySelector(`input[name="${name}"]`).getAttribute('maxlength')).toBe(String(maxLength))
+    })
+  })
+
   it('requires a shareholder record for a legal entity', () => {
     renderForm()
     chooseLegalEntity()

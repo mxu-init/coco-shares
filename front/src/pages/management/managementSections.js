@@ -2,7 +2,8 @@ import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined'
 import EventOutlined from '@mui/icons-material/EventOutlined'
 import GroupOutlined from '@mui/icons-material/GroupOutlined'
 import { ADMIN_ROLES, MANAGEMENT_ROLES } from '../../userRoles'
-import { MANAGEMENT_ROUTE, USERS_ROUTE } from '../users/userConfig'
+import { MANAGEMENT_ROUTE } from '../../appRoutes'
+import { USERS_ROUTE } from '../users/userConfig'
 
 export const MEETINGS_MANAGEMENT_PATH = `${MANAGEMENT_ROUTE}/meetings`
 export const TEXTS_MANAGEMENT_PATH = `${MANAGEMENT_ROUTE}/texts`

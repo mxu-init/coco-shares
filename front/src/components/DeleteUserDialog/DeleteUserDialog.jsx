@@ -7,7 +7,7 @@ import {
   DialogContentText,
   DialogTitle,
 } from '@mui/material'
-import { getFullName } from '../../pages/users/userConfig'
+import { getFullName } from '../../userDetails'
 
 function DeleteUserDialog({ user, onCancel, onDeactivate, onDelete }) {
   return (

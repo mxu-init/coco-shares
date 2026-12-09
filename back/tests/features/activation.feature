@@ -8,6 +8,10 @@ Feature: Account activation
     Then the response status is 204
     And the user can log in with "ana.lopez@correo.es" and "Segura#2026ok"
 
+  Scenario: A password with the minimum length is accepted
+    When the user activates the account with the password "Clave#26"
+    Then the response status is 204
+
   Scenario: An activation link only works once
     Given the user has activated the account with the password "Segura#2026ok"
     When the user activates the account with the password "Otra#Clave2026"

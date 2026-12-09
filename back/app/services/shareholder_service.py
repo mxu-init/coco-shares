@@ -8,8 +8,7 @@ from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError
 from app.models.app_user_model import AppUser
 from app.models.shareholder_model import Shareholder
 from app.repositories import shareholder_repository
-from app.schemas.app_user_schema import ShareholderCreate
-from app.schemas.shareholder_schema import ShareholderPublicPageRead, ShareholderUpdate
+from app.schemas.shareholder_schema import ShareholderCreate, ShareholderPublicPageRead, ShareholderUpdate
 from app.services import app_user_service
 
 SHAREHOLDER_ALREADY_EXISTS_MESSAGE = "El usuario ya tiene una ficha de accionista"

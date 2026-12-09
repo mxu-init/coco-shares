@@ -12,8 +12,10 @@ vi.mock('./services/authService', () => ({ fetchCurrentUser: vi.fn(), login: vi.
 vi.mock('./services/shareholderService', () => ({ fetchShareholders: vi.fn() }))
 
 const SHAREHOLDERS_PATH = '/shareholders'
+const USERS_MANAGEMENT_PATH = '/management/users'
 const EMPTY_SHAREHOLDERS_PAGE = { items: [], total: 0, page: 1, size: 20 }
 const CURRENT_USER = { id: 1, first_name: 'Luis', last_name: 'Martín López', role: 'user' }
+const MANAGER_USER = { id: 2, first_name: 'Marta', last_name: 'Ruiz Sanz', role: 'manager' }
 
 const renderApp = (path) =>
   render(
@@ -48,5 +50,15 @@ describe('App', () => {
 
     expect(await screen.findByRole('heading', { name: 'Composición del accionariado' })).toBeTruthy()
     expect(screen.getByText('Luis Martín López')).toBeTruthy()
+  })
+
+  it('sends a manager who opens the users management to the access denied page', async () => {
+    saveToken('abc123')
+    fetchCurrentUser.mockResolvedValue(MANAGER_USER)
+
+    renderApp(USERS_MANAGEMENT_PATH)
+
+    expect(await screen.findByRole('heading', { name: 'Acceso denegado' })).toBeTruthy()
+    expect(screen.queryByRole('heading', { name: 'Usuarios' })).toBeNull()
   })
 })

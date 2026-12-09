@@ -1,5 +1,5 @@
 import { Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle } from '@mui/material'
-import { getFullName } from '../../pages/users/userConfig'
+import { getFullName } from '../../userDetails'
 
 function ResetPasswordDialog({ user, onCancel, onConfirm }) {
   return (

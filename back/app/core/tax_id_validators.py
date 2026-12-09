@@ -15,6 +15,12 @@ def normalize_tax_id(tax_id: str) -> str:
     return re.sub(r"[\s-]", "", tax_id).upper()
 
 
+def normalize_optional_tax_id(tax_id: str | None) -> str | None:
+    if tax_id is None:
+        return None
+    return normalize_tax_id(tax_id) or None
+
+
 def dni_control_letter(number: str) -> str:
     return DNI_CONTROL_LETTERS[int(number) % len(DNI_CONTROL_LETTERS)]
 

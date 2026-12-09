@@ -12,7 +12,7 @@ from app.core.enums import UserRole
 
 password_hasher = PasswordHash.recommended()
 
-PASSWORD_MIN_LENGTH = 12
+PASSWORD_MIN_LENGTH = 8
 PASSWORD_MAX_LENGTH = 128
 PASSWORD_SPECIAL_CHARACTERS = "!@#$%&*?-_+="
 PASSWORD_CHARACTER_GROUPS = (

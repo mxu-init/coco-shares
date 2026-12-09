@@ -1,7 +1,7 @@
 import { useLocation } from 'react-router-dom'
 import DesktopHeader from '../DesktopHeader/DesktopHeader'
 import MobileHeader from '../MobileHeader/MobileHeader'
-import { getFullName, getInitials, getRoleLabel } from './userDetails'
+import { getFullName, getInitials, getRoleLabel } from '../../userDetails'
 
 const VISITOR_TITLE = 'Portal del accionista'
 const LOGIN_PATH = '/login'

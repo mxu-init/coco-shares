@@ -45,6 +45,13 @@ Feature: Profile update
     Then the response status is 422
     And the response detail is "Una persona jurídica debe tener ficha de accionista"
 
+  Scenario: A shareholder updates the representative tax id and it is normalized
+    Given a logged in user
+    And the user has a shareholder record
+    When the user changes their representative tax id to "11111111-h"
+    Then the response status is 200
+    And the profile representative tax id is "11111111H"
+
   Scenario: A company cannot remove its representative
     Given a logged in user
     And the user has a shareholder record

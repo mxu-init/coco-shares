@@ -6,20 +6,15 @@ import BackButton from '../../components/BackButton/BackButton'
 import ShareholderForm from '../../components/ShareholderForm/ShareholderForm'
 import UserActions from '../../components/UserActions/UserActions'
 import UserLoadFeedback from '../../components/UserLoadFeedback/UserLoadFeedback'
-import { LEGAL_ENTITY } from '../../components/UserForm/userFormData'
-import { useUser } from '../../hooks/useUser'
 import {
-  PERSON_TYPE_LABELS,
-  ROLE_LABELS,
-  USERS_ROUTE,
-  USER_PAGE_SX,
-  formatCurrency,
-  formatDate,
-  formatNumber,
-  formatPercentage,
-  getEditUserPath,
-  getFullName,
-} from './userConfig'
+  formatExactSharesPercentage,
+  formatShareCapital,
+  formatSharesCount,
+} from '../../components/ShareholderList/shareholderFormatters'
+import { useUser } from '../../hooks/useUser'
+import { LEGAL_ENTITY, PERSON_TYPE_LABELS } from '../../personTypes'
+import { getFullName } from '../../userDetails'
+import { ROLE_LABELS, USERS_ROUTE, USER_PAGE_SX, formatDate, getEditUserPath } from './userConfig'
 
 const FIELDS_GRID_SX = {
   display: 'grid',
@@ -125,12 +120,12 @@ function UserDetail() {
               </Stack>
               {shareholder ? (
                 <Box sx={FIELDS_GRID_SX}>
-                  <Field label="Acciones" value={formatNumber(shareholder.shares_count)} />
+                  <Field label="Acciones" value={formatSharesCount(shareholder.shares_count)} />
                   <Field
                     label="Porcentaje de capital"
-                    value={formatPercentage(shareholder.shares_percentage)}
+                    value={formatExactSharesPercentage(shareholder.shares_percentage)}
                   />
-                  <Field label="Capital social" value={formatCurrency(shareholder.share_capital)} />
+                  <Field label="Capital social" value={formatShareCapital(shareholder.share_capital)} />
                   <Field label="Representante" value={shareholder.representative_name} />
                   <Field label="NIF del representante" value={shareholder.representative_tax_id} />
                 </Box>
