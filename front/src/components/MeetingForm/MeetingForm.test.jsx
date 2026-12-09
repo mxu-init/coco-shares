@@ -124,7 +124,7 @@ describe('MeetingForm', () => {
       const onSubmit = renderForm()
       goToDataStep()
       fireEvent.change(screen.getByLabelText('Título de la junta'), { target: { value: ' ' } })
-      clickButton('Guardar borrador')
+      clickButton('Guardar borrador y continuar')
 
       expect(screen.getByText(REQUIRED_TITLE_MESSAGE)).toBeTruthy()
       expect(onSubmit).not.toHaveBeenCalled()
@@ -133,7 +133,7 @@ describe('MeetingForm', () => {
     it('sends the first call with the Madrid offset and no second call when it is empty', async () => {
       const onSubmit = renderForm()
       goToDataStep()
-      clickButton('Guardar borrador')
+      clickButton('Guardar borrador y continuar')
 
       await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
       expect(onSubmit.mock.calls[0][0]).toMatchObject({

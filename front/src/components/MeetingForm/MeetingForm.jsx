@@ -1,12 +1,13 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Grid, MenuItem, Step, StepLabel, Stepper, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Grid, MenuItem, TextField, Typography } from '@mui/material'
+import MeetingStepper from '../MeetingStepper/MeetingStepper'
+import { MEETING_FORM_STEPS } from '../MeetingStepper/meetingSteps'
 import { buildMeetingTitle, fillAnnouncement } from './meetingAnnouncement'
 import { EXTRAORDINARY, ORDINARY, buildMeetingData, buildMeetingUpdateData } from './meetingFormData'
 import { validateCallsStep, validateDataStep } from './meetingFormValidation'
 
 const CALLS_STEP = 0
 const DATA_STEP = 1
-const STEP_LABELS = ['Convocatorias', 'Datos de la junta']
 const FULL_WIDTH = 12
 const HALF_WIDTH = { xs: FULL_WIDTH, md: 6 }
 const ANNOUNCEMENT_MIN_ROWS = 12
@@ -18,7 +19,7 @@ const TYPE_OPTIONS = [
   { value: ORDINARY, label: 'Ordinaria' },
   { value: EXTRAORDINARY, label: 'Extraordinaria' },
 ]
-const SAVE_DRAFT_LABEL = 'Guardar borrador'
+const SAVE_DRAFT_LABEL = 'Guardar borrador y continuar'
 const SAVE_CHANGES_LABEL = 'Guardar cambios'
 const NEW_ANNOUNCEMENT_HELP = 'Se mostrará en el apartado «Anuncio de convocatoria». Si lo deja vacío, se usará el texto predeterminado.'
 const EDIT_ANNOUNCEMENT_HELP = 'Se mostrará en el apartado «Anuncio de convocatoria».'
@@ -64,7 +65,15 @@ function CallFields({ callName, legend, call, errors, onChange }) {
   )
 }
 
-function MeetingForm({ initialForm, announcementTemplate = '', isEditing = false, isTypeLocked = false, onSubmit, onFormChange }) {
+function MeetingForm({
+  initialForm,
+  announcementTemplate = '',
+  isEditing = false,
+  isTypeLocked = false,
+  steps = MEETING_FORM_STEPS,
+  onSubmit,
+  onFormChange,
+}) {
   const [form, setForm] = useState(initialForm)
   const [activeStep, setActiveStep] = useState(CALLS_STEP)
   const [fieldErrors, setFieldErrors] = useState({})
@@ -140,13 +149,7 @@ function MeetingForm({ initialForm, announcementTemplate = '', isEditing = false
 
   return (
     <Box component="form" noValidate onSubmit={submitForm} sx={{ display: 'grid', gap: 3 }}>
-      <Stepper activeStep={activeStep}>
-        {STEP_LABELS.map((label) => (
-          <Step key={label}>
-            <StepLabel>{label}</StepLabel>
-          </Step>
-        ))}
-      </Stepper>
+      <MeetingStepper activeStep={activeStep} steps={steps} />
       {activeStep === CALLS_STEP ? (
         <Grid container spacing={3}>
           {CALL_GROUPS.map(({ name, legend }) => (
