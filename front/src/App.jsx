@@ -34,7 +34,7 @@ function App() {
   return (
     <Routes>
       <Route element={<Layout user={currentUser} />}>
-        <Route path="/" element={<Home />} />
+        <Route path="/" element={<Home currentUser={currentUser} isLoadingUser={isLoadingUser} />} />
         <Route path="/login" element={<Login />} />
         <Route path="/activate" element={<Activate />} />
         <Route path="/access-denied" element={<AccessDenied />} />
