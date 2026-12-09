@@ -47,6 +47,8 @@ export const findNextCall = (calls, now = new Date()) =>
 
 export const formatCallDay = (isoDate) => capitalize(dayFormat.format(new Date(isoDate)))
 
+export const formatToday = () => formatCallDay(new Date())
+
 export const formatCallTime = (isoDate) => `${timeFormat.format(new Date(isoDate))} h`
 
 export const formatLongDate = (isoDate) => longDateFormat.format(new Date(isoDate))

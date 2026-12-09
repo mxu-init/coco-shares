@@ -1,4 +1,5 @@
-import { Box, CircularProgress, Container, Typography } from '@mui/material'
+import { Box, CircularProgress } from '@mui/material'
+import PrivateHome from './PrivateHome'
 import PublicHome from './PublicHome'
 
 function Home({ currentUser, isLoadingUser }) {
@@ -11,12 +12,7 @@ function Home({ currentUser, isLoadingUser }) {
   }
 
   if (!currentUser) return <PublicHome />
-
-  return (
-    <Container maxWidth="lg" sx={{ py: 6 }}>
-      <Typography variant="h1">Inicio</Typography>
-    </Container>
-  )
+  return <PrivateHome currentUser={currentUser} />
 }
 
 export default Home
