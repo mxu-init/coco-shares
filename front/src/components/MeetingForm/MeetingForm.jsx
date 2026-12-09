@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import { Alert, Box, Button, Grid, MenuItem, TextField, Typography } from '@mui/material'
 import MeetingStepper from '../MeetingStepper/MeetingStepper'
-import { MEETING_FORM_STEPS } from '../MeetingStepper/meetingSteps'
+import { CALLS_STEP, DATA_STEP, MEETING_FORM_STEPS } from '../MeetingStepper/meetingSteps'
 import { buildMeetingTitle, fillAnnouncement } from './meetingAnnouncement'
 import { EXTRAORDINARY, ORDINARY, buildMeetingData, buildMeetingUpdateData } from './meetingFormData'
 import { validateCallsStep, validateDataStep } from './meetingFormValidation'
 
-const CALLS_STEP = 0
-const DATA_STEP = 1
 const FULL_WIDTH = 12
 const HALF_WIDTH = { xs: FULL_WIDTH, md: 6 }
 const ANNOUNCEMENT_MIN_ROWS = 12
@@ -71,11 +69,13 @@ function MeetingForm({
   isEditing = false,
   isTypeLocked = false,
   steps = MEETING_FORM_STEPS,
+  initialStep = CALLS_STEP,
+  submitLabel,
   onSubmit,
   onFormChange,
 }) {
   const [form, setForm] = useState(initialForm)
-  const [activeStep, setActiveStep] = useState(CALLS_STEP)
+  const [activeStep, setActiveStep] = useState(initialStep)
   const [fieldErrors, setFieldErrors] = useState({})
   const [errorMessage, setErrorMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -91,7 +91,7 @@ function MeetingForm({
   }
 
   const savedForm = isEditing ? initialForm : null
-  const submitLabel = isEditing ? SAVE_CHANGES_LABEL : SAVE_DRAFT_LABEL
+  const dataStepSubmitLabel = submitLabel ?? (isEditing ? SAVE_CHANGES_LABEL : SAVE_DRAFT_LABEL)
   const announcementHelp = isEditing ? EDIT_ANNOUNCEMENT_HELP : NEW_ANNOUNCEMENT_HELP
 
   const fillGeneratedTexts = (currentForm) => {
@@ -188,7 +188,7 @@ function MeetingForm({
           </Button>
         )}
         <Button type="submit" variant="contained" disabled={isSubmitting}>
-          {activeStep === CALLS_STEP ? 'Siguiente' : submitLabel}
+          {activeStep === CALLS_STEP ? 'Siguiente' : dataStepSubmitLabel}
         </Button>
       </Box>
     </Box>
