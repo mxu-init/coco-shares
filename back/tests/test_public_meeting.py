@@ -9,11 +9,13 @@ from app.models import Document, Meeting, MeetingCall, PageContent
 scenarios("public_meeting.feature")
 
 PUBLIC_MEETING_PATH = "/api/v1/public/meeting"
+NO_ACTIVE_MEETING_TEXT_PATH = "/api/v1/public/no-active-meeting"
 MEETING_TITLE = "Junta General Ordinaria"
 ANNOUNCEMENT = "Anuncio de prueba"
 LOCATION = "Madrid"
 ONLINE_URL = "https://meet.example.com"
-NO_ACTIVE_MEETING_TITLE = "No hay ninguna junta convocada"
+NO_ACTIVE_MEETING_TITLE = "Sin juntas convocadas"
+DEFAULT_NO_ACTIVE_MEETING_TITLE = "No hay ninguna junta convocada"
 NO_ACTIVE_MEETING_BODY = "A la fecha de hoy no hay ninguna junta convocada"
 PUBLIC_MEETING_FIELDS = {"type", "title", "published_at", "announcement", "calls"}
 PUBLIC_CALL_FIELDS = {"call_number", "starts_at", "location"}
@@ -66,6 +68,11 @@ def request_public_meeting(client):
     return client.get(PUBLIC_MEETING_PATH)
 
 
+@when("the informative text is requested", target_fixture="response")
+def request_no_active_meeting_text(client):
+    return client.get(NO_ACTIVE_MEETING_TEXT_PATH)
+
+
 @then("the response includes the announcement with its calls")
 def check_announcement(response) -> None:
     body = response.json()
@@ -83,3 +90,13 @@ def check_private_data_hidden(response) -> None:
     assert set(body) == PUBLIC_MEETING_FIELDS
     assert all(set(call) == PUBLIC_CALL_FIELDS for call in body["calls"])
     assert ONLINE_URL not in response.text
+
+
+@then("the response includes the title and the body of the informative text")
+def check_informative_text(response) -> None:
+    assert response.json() == {"title": NO_ACTIVE_MEETING_TITLE, "body": NO_ACTIVE_MEETING_BODY}
+
+
+@then("the response includes the default title without body")
+def check_default_informative_text(response) -> None:
+    assert response.json() == {"title": DEFAULT_NO_ACTIVE_MEETING_TITLE, "body": ""}

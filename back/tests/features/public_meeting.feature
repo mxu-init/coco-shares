@@ -32,3 +32,14 @@ Feature: Public meeting announcement
     When the public meeting is requested
     Then the response status is 404
     And the response detail is "No hay ninguna junta convocada"
+
+  Scenario: The informative text for when there is no meeting is public
+    Given the informative text for when there is no meeting
+    When the informative text is requested
+    Then the response status is 200
+    And the response includes the title and the body of the informative text
+
+  Scenario: Without informative text the default title is returned
+    When the informative text is requested
+    Then the response status is 200
+    And the response includes the default title without body
