@@ -155,6 +155,7 @@ class MeetingSummaryRead(BaseModel):
     phase: MeetingPhase
     published_at: datetime | None
     last_call_at: datetime | None
+    documents: list[DocumentRead]
 
 
 class MeetingDetailRead(MeetingBaseRead):

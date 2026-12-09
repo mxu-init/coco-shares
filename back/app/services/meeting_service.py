@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.core.enums import MeetingPhase, MeetingStatus, PageKey, UserRole
 from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError
 from app.models.app_user_model import AppUser
+from app.models.document_model import Document
 from app.models.meeting_call_model import FIRST_CALL_NUMBER, SECOND_CALL_NUMBER, MeetingCall
 from app.models.meeting_model import Meeting
 from app.models.page_content_model import PageContent
@@ -292,7 +293,12 @@ def build_meeting_summary(meeting: Meeting, now: datetime) -> MeetingSummaryRead
         phase=get_meeting_phase(meeting, now),
         published_at=meeting.published_at,
         last_call_at=get_last_call_at(meeting),
+        documents=sort_by_upload(meeting.documents),
     )
+
+
+def sort_by_upload(documents: list[Document]) -> list[Document]:
+    return sorted(documents, key=lambda document: (document.uploaded_at, document.id))
 
 
 def get_meeting(db: Session, current_user: AppUser, meeting_id: int) -> MeetingDetailRead:
@@ -311,7 +317,7 @@ def get_meeting(db: Session, current_user: AppUser, meeting_id: int) -> MeetingD
             "announcement": meeting.announcement,
             "legal_terms": meeting.legal_terms,
             "calls": meeting.calls,
-            "documents": sorted(meeting.documents, key=lambda document: (document.uploaded_at, document.id)),
+            "documents": sort_by_upload(meeting.documents),
         },
         from_attributes=True,
     )

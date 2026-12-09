@@ -31,6 +31,13 @@ Feature: Meeting history and phases
     Then the response status is 200
     And the meeting titles are "Junta 10 days ago, Junta 20 days ago, Junta 30 days ago"
 
+  Scenario: The meetings list includes the documents of each meeting in upload order
+    Given a published meeting whose calls have already passed
+    And a document added after the meeting
+    When a "user" requests the meetings in phase "historic"
+    Then the response status is 200
+    And the listed meeting shows its documents in upload order
+
   Scenario: The meetings can be filtered by phase
     Given a published meeting whose calls have already passed
     And a published meeting whose calls are still to come
