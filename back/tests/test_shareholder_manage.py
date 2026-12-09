@@ -60,6 +60,14 @@ def remove_phone(db_session: Session, user: AppUser) -> None:
     db_session.commit()
 
 
+@given("the user is a company")
+def make_user_company(db_session: Session, user: AppUser) -> None:
+    user.person_type = PersonType.LEGAL_ENTITY
+    user.last_name = None
+    user.tax_id = "B12345674"
+    db_session.commit()
+
+
 @given("the user already has a shareholder record")
 def add_shareholder(db_session: Session, user: AppUser) -> None:
     user.shareholder = Shareholder(**EXISTING_SHAREHOLDER)
@@ -110,6 +118,11 @@ def change_shares_and_representative(client, headers, user: AppUser, shares: int
 @when(parsers.parse("the admin changes the percentage to {percentage}"), target_fixture="response")
 def change_percentage(client, headers, user: AppUser, percentage: str):
     return client.patch(shareholder_path(user.id), json={"shares_percentage": percentage}, headers=headers)
+
+
+@when("the admin removes the representative name", target_fixture="response")
+def remove_representative_name(client, headers, user: AppUser):
+    return client.patch(shareholder_path(user.id), json={"representative_name": None}, headers=headers)
 
 
 @when("the admin deletes the shareholder record", target_fixture="response")

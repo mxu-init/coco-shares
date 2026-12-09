@@ -69,6 +69,22 @@ describe('EditUser', () => {
     expect(screen.getByLabelText(/^Dirección/).required).toBe(true)
   })
 
+  it('only offers legal entity to a shareholder with a representative', async () => {
+    renderEditUser()
+
+    expect((await screen.findByLabelText('Persona jurídica')).disabled).toBe(true)
+  })
+
+  it('offers legal entity once the shareholder record has a representative', async () => {
+    getUserById.mockResolvedValue({
+      ...USER,
+      shareholder: { ...USER.shareholder, representative_name: 'Carmen Ortiz Ruiz' },
+    })
+    renderEditUser()
+
+    expect((await screen.findByLabelText('Persona jurídica')).disabled).toBe(false)
+  })
+
   it('saves the changes and goes back to the user detail', async () => {
     updateUser.mockResolvedValue(USER)
     renderEditUser()

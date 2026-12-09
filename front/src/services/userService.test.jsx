@@ -6,6 +6,7 @@ const { deleteMock, getMock, patchMock } = vi.hoisted(() => ({ deleteMock: vi.fn
 vi.mock('./api', () => ({ default: { delete: deleteMock, get: getMock, patch: patchMock } }))
 
 const LAST_ADMIN_MESSAGE = 'Debe quedar al menos un administrador activo'
+const LEGAL_ENTITY_SHAREHOLDER_MESSAGE = 'Una persona jurídica debe tener ficha de accionista'
 
 const buildHttpError = (status, detail) => ({ response: { status, data: { detail } } })
 
@@ -57,8 +58,14 @@ describe('userService', () => {
     await expect(deleteUser(3)).rejects.toThrow(LAST_ADMIN_MESSAGE)
   })
 
-  it('shows a generic message for invalid data', async () => {
-    patchMock.mockRejectedValue(buildHttpError(422, 'Field required'))
+  it('shows the message of the server when the data breaks a rule', async () => {
+    patchMock.mockRejectedValue(buildHttpError(422, LEGAL_ENTITY_SHAREHOLDER_MESSAGE))
+
+    await expect(updateUser(3, {})).rejects.toThrow(LEGAL_ENTITY_SHAREHOLDER_MESSAGE)
+  })
+
+  it('shows a generic message for invalid data without a readable detail', async () => {
+    patchMock.mockRejectedValue(buildHttpError(422, [{ loc: ['body', 'email'], msg: 'Field required' }]))
 
     await expect(updateUser(3, {})).rejects.toThrow('Los datos enviados no son válidos')
   })

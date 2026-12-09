@@ -13,10 +13,12 @@ const UPDATE_STATUS_ERROR = 'No se ha podido cambiar el estado del usuario. Int�
 const RESET_PASSWORD_ERROR = 'No se ha podido restablecer la contraseña. Inténtelo de nuevo más tarde.'
 const DELETE_USER_ERROR = 'No se ha podido borrar el usuario. Inténtelo de nuevo más tarde.'
 
+const getInvalidDataMessage = (detail) => (typeof detail === 'string' ? detail : INVALID_DATA_ERROR)
+
 const getErrorMessage = (error, fallbackMessage) => {
   const status = error.response?.status
   if (status === CONFLICT) return error.response.data.detail
-  if (status === UNPROCESSABLE_CONTENT) return INVALID_DATA_ERROR
+  if (status === UNPROCESSABLE_CONTENT) return getInvalidDataMessage(error.response.data?.detail)
   return fallbackMessage
 }
 

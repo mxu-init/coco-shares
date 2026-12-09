@@ -14,6 +14,28 @@ Feature: User management
     Then the response status is 422
     And the response detail is "Los datos enviados no son válidos"
 
+  Scenario: A user without shareholder record cannot become a company
+    When the admin turns the user into a company with tax id "B12345674"
+    Then the response status is 422
+    And the response detail is "Una persona jurídica debe tener ficha de accionista"
+
+  Scenario: A shareholder without representative cannot become a company
+    Given the user has a shareholder record without representative
+    When the admin turns the user into a company with tax id "B12345674"
+    Then the response status is 422
+    And the response detail is "Una persona jurídica debe tener un representante"
+
+  Scenario Outline: A company cannot get a management role
+    Given the user is a company with a shareholder record and a representative
+    When the admin changes the user role to "<role>"
+    Then the response status is 422
+    And the response detail is "Una persona jurídica solo puede tener el rol de accionista"
+
+    Examples:
+      | role    |
+      | manager |
+      | admin   |
+
   Scenario: An edition with the email of another user is rejected
     Given another user with email "marta.ruiz@correo.es" exists
     When the admin changes the user email to "marta.ruiz@correo.es"

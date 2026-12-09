@@ -28,7 +28,7 @@ const SHAREHOLDER_FIELDS = [
   { name: 'shares_count', label: 'Nº de acciones', inputMode: 'numeric' },
   { name: 'shares_percentage', label: '% de acciones', inputMode: 'decimal' },
   { name: 'share_capital', label: 'Capital social (€)', inputMode: 'decimal' },
-  { name: 'representative_name', label: 'Representante (opcional)' },
+  { name: 'representative_name', label: 'Representante (opcional)', requiredLabel: 'Representante' },
   { name: 'representative_tax_id', label: 'NIF del representante (opcional)' },
 ]
 
@@ -66,7 +66,15 @@ function DeleteShareholderDialog({ isOpen, isDeleting, onCancel, onConfirm }) {
   )
 }
 
-function ShareholderForm({ userId, shareholder, onShareholderChange, showForm = false, onCancel }) {
+function ShareholderForm({
+  userId,
+  shareholder,
+  onShareholderChange,
+  showForm = false,
+  onCancel,
+  canDelete = true,
+  requiresRepresentative = false,
+}) {
   const [isFormOpen, setIsFormOpen] = useState(showForm || Boolean(shareholder))
   const [formValues, setFormValues] = useState(shareholder ? toFormValues(shareholder) : EMPTY_FORM)
   const [fieldErrors, setFieldErrors] = useState({})
@@ -87,7 +95,7 @@ function ShareholderForm({ userId, shareholder, onShareholderChange, showForm = 
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const validationErrors = validateShareholderForm(formValues)
+    const validationErrors = validateShareholderForm(formValues, requiresRepresentative)
     setFieldErrors(validationErrors)
     setSubmitError('')
     if (Object.keys(validationErrors).length > 0) return
@@ -146,12 +154,13 @@ function ShareholderForm({ userId, shareholder, onShareholderChange, showForm = 
       {isFormOpen && (
         <Box component="form" noValidate onSubmit={handleSubmit}>
           <Stack spacing={2.5}>
-            {SHAREHOLDER_FIELDS.map(({ name, label, inputMode }) => (
+            {SHAREHOLDER_FIELDS.map(({ name, label, requiredLabel, inputMode }) => (
               <TextField
                 key={name}
                 id={`shareholder-${name}`}
                 name={name}
-                label={label}
+                label={requiresRepresentative && requiredLabel ? requiredLabel : label}
+                required={requiresRepresentative && Boolean(requiredLabel)}
                 value={formValues[name]}
                 onChange={handleChange}
                 error={Boolean(fieldErrors[name])}
@@ -164,7 +173,7 @@ function ShareholderForm({ userId, shareholder, onShareholderChange, showForm = 
               <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ minHeight: 48 }}>
                 {shareholder ? 'Guardar cambios' : 'Crear ficha'}
               </Button>
-              {shareholder && (
+              {shareholder && canDelete && (
                 <Button
                   color="error"
                   variant="outlined"

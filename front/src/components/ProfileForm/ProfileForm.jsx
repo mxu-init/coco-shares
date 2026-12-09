@@ -12,6 +12,7 @@ import {
   Typography,
 } from '@mui/material'
 import { updateProfile } from '../../services/authService'
+import { SHAREHOLDER_ROLE } from '../../userRoles'
 import { getRoleLabel } from '../Header/userDetails'
 import ProfileCard from '../ProfileCard/ProfileCard'
 import { FULL_ROW_SX, PROFILE_COLUMNS_SX, PROFILE_FIELDS_SX } from '../ProfileCard/profileLayout'
@@ -45,7 +46,7 @@ function ReadOnlyField({ label, value, helperText, isFullRow = false }) {
   )
 }
 
-function ShareholderFields({ shareholder, buildFieldProps }) {
+function ShareholderFields({ shareholder, buildFieldProps, isLegalEntity }) {
   if (!shareholder) {
     return (
       <Typography variant="body2" color="text.secondary">
@@ -62,7 +63,11 @@ function ShareholderFields({ shareholder, buildFieldProps }) {
       <ReadOnlyField label="Nº de acciones" value={formatSharesCount(shareholder.shares_count)} />
       <ReadOnlyField label="% de acciones" value={formatSharesPercentage(shareholder.shares_percentage)} />
       <ReadOnlyField label="Capital social" value={formatShareCapital(shareholder.share_capital)} />
-      <TextField label="Representante (opcional)" {...buildFieldProps('representative_name')} />
+      <TextField
+        label={isLegalEntity ? 'Representante' : 'Representante (opcional)'}
+        required={isLegalEntity}
+        {...buildFieldProps('representative_name')}
+      />
       <TextField label="NIF del representante (opcional)" {...buildFieldProps('representative_tax_id')} />
     </Box>
   )
@@ -70,6 +75,7 @@ function ShareholderFields({ shareholder, buildFieldProps }) {
 
 function ProfileForm({ user, onSaved, onCancel }) {
   const hasShareholder = Boolean(user.shareholder)
+  const canBeLegalEntity = hasShareholder && user.role === SHAREHOLDER_ROLE
   const [form, setForm] = useState(() => buildProfileForm(user))
   const [fieldErrors, setFieldErrors] = useState({})
   const [errorMessage, setErrorMessage] = useState(null)
@@ -124,7 +130,7 @@ function ProfileForm({ user, onSaved, onCancel }) {
                 onChange={updateField}
               >
                 <FormControlLabel value={INDIVIDUAL} control={<Radio />} label="Persona física" />
-                <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" />
+                <FormControlLabel value={LEGAL_ENTITY} control={<Radio />} label="Persona jurídica" disabled={!canBeLegalEntity} />
               </RadioGroup>
             </FormControl>
             <TextField
@@ -141,7 +147,11 @@ function ProfileForm({ user, onSaved, onCancel }) {
           </Box>
         </ProfileCard>
         <ProfileCard title="Ficha de accionista">
-          <ShareholderFields shareholder={user.shareholder} buildFieldProps={buildFieldProps} />
+          <ShareholderFields
+            shareholder={user.shareholder}
+            buildFieldProps={buildFieldProps}
+            isLegalEntity={!isIndividual}
+          />
         </ProfileCard>
       </Box>
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}

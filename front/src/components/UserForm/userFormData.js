@@ -1,3 +1,5 @@
+import { SHAREHOLDER_ROLE } from '../../userRoles'
+
 export const INDIVIDUAL = 'individual'
 export const LEGAL_ENTITY = 'legal_entity'
 
@@ -17,6 +19,9 @@ export const EMPTY_USER_FORM = {
   representative_name: '',
   representative_tax_id: '',
 }
+
+export const applyPersonTypeRules = (form) =>
+  form.person_type === LEGAL_ENTITY ? { ...form, role: SHAREHOLDER_ROLE, has_shareholder: true } : form
 
 const valueOrNull = (value) => value.trim() || null
 
