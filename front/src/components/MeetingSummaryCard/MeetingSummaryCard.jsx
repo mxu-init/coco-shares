@@ -1,6 +1,6 @@
 import { Box, Link, Paper, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
-import { getMeetingPath } from '../../pages/meetings/meetingConfig'
+import { MEETING_BACK_LINKS, buildMeetingLinkState, getMeetingPath } from '../../pages/meetings/meetingConfig'
 import { MEETING_TYPE_LABELS, formatLastCallDate } from './meetingSummaryLabels'
 
 function MeetingSummaryCard({ meeting }) {
@@ -19,7 +19,13 @@ function MeetingSummaryCard({ meeting }) {
     >
       <Box sx={{ display: 'grid', gap: 0.5 }}>
         <Typography variant="h3" component="h2">
-          <Link component={RouterLink} to={getMeetingPath(meeting.id)} color="inherit" underline="hover">
+          <Link
+            component={RouterLink}
+            to={getMeetingPath(meeting.id)}
+            state={buildMeetingLinkState(MEETING_BACK_LINKS.HISTORY)}
+            color="inherit"
+            underline="hover"
+          >
             {meeting.title}
           </Link>
         </Typography>
