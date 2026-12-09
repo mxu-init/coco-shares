@@ -1,10 +1,41 @@
 import { useState } from 'react'
-import { Alert, Button } from '@mui/material'
+import { Alert, Button, IconButton } from '@mui/material'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import DeleteDocumentDialog from '../DeleteDocumentDialog/DeleteDocumentDialog'
 import { deleteDocument } from '../../services/documentService'
 
-function DeleteDocumentAction({ document, onDeleted }) {
+const COMPACT_ACTION_SIZE = 48
+
+function DeleteButton({ label, isCompact, isDisabled, onClick }) {
+  if (isCompact) {
+    return (
+      <IconButton
+        color="error"
+        aria-label={label}
+        disabled={isDisabled}
+        onClick={onClick}
+        sx={{ width: COMPACT_ACTION_SIZE, height: COMPACT_ACTION_SIZE }}
+      >
+        <DeleteOutlined />
+      </IconButton>
+    )
+  }
+
+  return (
+    <Button
+      variant="outlined"
+      color="error"
+      startIcon={<DeleteOutlined />}
+      disabled={isDisabled}
+      aria-label={label}
+      onClick={onClick}
+    >
+      Borrar
+    </Button>
+  )
+}
+
+function DeleteDocumentAction({ document, onDeleted, isCompact = false }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isDeleting, setIsDeleting] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
@@ -24,16 +55,12 @@ function DeleteDocumentAction({ document, onDeleted }) {
 
   return (
     <>
-      <Button
-        variant="outlined"
-        color="error"
-        startIcon={<DeleteOutlined />}
-        disabled={isDeleting}
-        aria-label={`Borrar «${document.title}»`}
+      <DeleteButton
+        label={`Borrar «${document.title}»`}
+        isCompact={isCompact}
+        isDisabled={isDeleting}
         onClick={() => setIsDialogOpen(true)}
-      >
-        Borrar
-      </Button>
+      />
       {errorMessage && (
         <Alert severity="error" sx={{ flexBasis: '100%' }}>
           {errorMessage}

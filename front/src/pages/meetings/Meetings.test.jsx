@@ -85,7 +85,7 @@ describe('Meetings', () => {
     renderMeetings()
 
     expect(await screen.findByText('Orden del día')).toBeTruthy()
-    expect(screen.getByText('Subido el 13/11/2026')).toBeTruthy()
+    expect(screen.getByText('PDF · subido el 13/11/2026')).toBeTruthy()
   })
 
   it('shows an informative message and a link to the history when there is no current meeting', async () => {

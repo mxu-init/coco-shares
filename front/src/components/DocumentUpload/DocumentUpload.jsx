@@ -5,7 +5,6 @@ import {
   Alert,
   Box,
   Button,
-  Card,
   IconButton,
   LinearProgress,
   Stack,
@@ -169,49 +168,43 @@ function DocumentUpload({ meetingId, onDocumentUploaded }) {
   }
 
   return (
-    <Card component="section" variant="outlined" sx={{ p: 3 }} aria-labelledby="document-upload-title">
-      <Typography id="document-upload-title" variant="h3" sx={{ mb: 2 }}>
-        Subir documento
-      </Typography>
+    <Box component="form" noValidate onSubmit={handleSubmit}>
+      <Stack spacing={2.5}>
+        {successMessage && <Alert severity="success">{successMessage}</Alert>}
+        {uploadError && <Alert severity="error">{uploadError}</Alert>}
+        {fileError && <Alert severity="error">{fileError}</Alert>}
 
-      <Box component="form" noValidate onSubmit={handleSubmit}>
-        <Stack spacing={2.5}>
-          {successMessage && <Alert severity="success">{successMessage}</Alert>}
-          {uploadError && <Alert severity="error">{uploadError}</Alert>}
-          {fileError && <Alert severity="error">{fileError}</Alert>}
+        <TextField
+          id="document-title"
+          label="Título del documento"
+          value={title}
+          onChange={handleTitleChange}
+          error={Boolean(titleError)}
+          helperText={titleError}
+          disabled={isUploading}
+          fullWidth
+        />
 
-          <TextField
-            id="document-title"
-            label="Título del documento"
-            value={title}
-            onChange={handleTitleChange}
-            error={Boolean(titleError)}
-            helperText={titleError}
-            disabled={isUploading}
-            fullWidth
-          />
+        {file ? (
+          <SelectedFile file={file} isDisabled={isUploading} onRemove={() => setFile(null)} />
+        ) : (
+          <FileDropZone isDisabled={isUploading} onFileSelected={handleFileSelected} />
+        )}
 
-          {file ? (
-            <SelectedFile file={file} isDisabled={isUploading} onRemove={() => setFile(null)} />
-          ) : (
-            <FileDropZone isDisabled={isUploading} onFileSelected={handleFileSelected} />
-          )}
+        {isUploading && <UploadProgress percentage={uploadPercentage} />}
 
-          {isUploading && <UploadProgress percentage={uploadPercentage} />}
-
-          <Button
-            type="submit"
-            variant="contained"
-            color="secondary"
-            disabled={isUploading}
-            fullWidth
-            sx={{ minHeight: 48 }}
-          >
-            {isUploading ? 'Subiendo…' : 'Subir documento'}
-          </Button>
-        </Stack>
-      </Box>
-    </Card>
+        <Button
+          type="submit"
+          variant="contained"
+          color="secondary"
+          disabled={isUploading}
+          fullWidth
+          sx={{ minHeight: 48 }}
+        >
+          {isUploading ? 'Subiendo…' : 'Subir documento'}
+        </Button>
+      </Stack>
+    </Box>
   )
 }
 
