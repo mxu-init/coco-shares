@@ -2,6 +2,8 @@ import api from './api'
 
 const MEETINGS_PATH = '/meetings'
 const CURRENT_MEETING_PATH = `${MEETINGS_PATH}/current`
+const PUBLIC_MEETING_PATH = '/public/meeting'
+const NO_ACTIVE_MEETING_TEXT_PATH = '/public/no-active-meeting'
 const DEFAULT_TEXTS_PATH = `${MEETINGS_PATH}/default-texts`
 const NOT_FOUND = 404
 const CONFLICT = 409
@@ -10,6 +12,7 @@ const UNPROCESSABLE_CONTENT = 422
 const INVALID_DATA_ERROR = 'Los datos enviados no son válidos'
 const CREATE_MEETING_ERROR = 'No se ha podido guardar la junta. Inténtelo de nuevo más tarde.'
 const FETCH_CURRENT_MEETING_ERROR = 'No se ha podido cargar la junta. Inténtelo de nuevo más tarde.'
+const FETCH_NO_ACTIVE_MEETING_TEXT_ERROR = 'No se ha podido cargar el anuncio. Inténtelo de nuevo más tarde.'
 const FETCH_MEETINGS_ERROR = 'No se ha podido cargar el listado de juntas. Inténtelo de nuevo más tarde.'
 const FETCH_MEETING_ERROR = 'No se ha podido cargar la junta. Inténtelo de nuevo más tarde.'
 const UPDATE_MEETING_STATUS_ERROR = 'No se ha podido cambiar el estado de la junta. Inténtelo de nuevo más tarde.'
@@ -26,15 +29,28 @@ const getErrorMessage = (error) =>
 const getServerMessage = (error, fallbackMessage) =>
   ERRORS_WITH_DETAIL.includes(error.response?.status) ? error.response.data?.detail ?? fallbackMessage : fallbackMessage
 
-export const fetchCurrentMeeting = async () => {
+const fetchAnnouncedMeeting = async (path) => {
   try {
-    const response = await api.get(CURRENT_MEETING_PATH)
+    const response = await api.get(path)
     return { meeting: response.data, noMeetingMessage: null }
   } catch (error) {
     if (error.response?.status === NOT_FOUND) {
       return { meeting: null, noMeetingMessage: error.response.data?.detail ?? null }
     }
     throw new Error(FETCH_CURRENT_MEETING_ERROR, { cause: error })
+  }
+}
+
+export const fetchCurrentMeeting = () => fetchAnnouncedMeeting(CURRENT_MEETING_PATH)
+
+export const fetchPublicMeeting = () => fetchAnnouncedMeeting(PUBLIC_MEETING_PATH)
+
+export const fetchNoActiveMeetingText = async () => {
+  try {
+    const response = await api.get(NO_ACTIVE_MEETING_TEXT_PATH)
+    return response.data
+  } catch (error) {
+    throw new Error(FETCH_NO_ACTIVE_MEETING_TEXT_ERROR, { cause: error })
   }
 }
 

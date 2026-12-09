@@ -1,7 +1,6 @@
 import { Box, Container, Typography } from '@mui/material'
 import { useTheme } from '@mui/material/styles'
-
-const COMPANY_LEGAL_NAME = 'Compañía Hispania de Tasaciones y Valoraciones, S.A.'
+import { COMPANY_LEGAL_NAME } from '../../company'
 
 const contactSections = [
   { title: 'Dirección', lines: ['Av. de Europa 34, Edif. B, Esc. izda., 3.º dcha.', '28023 Madrid · España'] },

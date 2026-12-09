@@ -8,6 +8,8 @@ from app.api import (
     document_router,
     health_router,
     meeting_router,
+    page_content_router,
+    public_meeting_router,
     representation_form_router,
     shareholder_router,
     user_shareholder_router,
@@ -22,6 +24,8 @@ api_router.include_router(activation_router.router)
 api_router.include_router(shareholder_router.router)
 api_router.include_router(user_shareholder_router.router)
 api_router.include_router(meeting_router.router)
+api_router.include_router(public_meeting_router.router)
+api_router.include_router(page_content_router.router)
 api_router.include_router(document_router.router)
 api_router.include_router(document_file_router.router)
 api_router.include_router(representation_form_router.router)

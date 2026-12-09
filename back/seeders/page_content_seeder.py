@@ -34,10 +34,16 @@ En el caso de que no pueda asistir a la Junta pero quiera estar representado, pu
 
 Le recordamos que, para que el Boletín de Representación tenga validez a los efectos de voto, deberá estar debidamente cumplimentado y firmado por usted y por la persona que le represente, y entregado al Secretario de la Junta antes del inicio de la misma."""
 
+SHAREHOLDER_INFO_TITLE = "Información para los accionistas"
+SHAREHOLDER_INFO_BODY = """Desde la publicación del anuncio de convocatoria, los accionistas pueden examinar en el domicilio social y obtener de forma inmediata y gratuita los documentos que se someterán a la aprobación de la Junta.
+
+Para cualquier consulta sobre la junta, puede contactar con la sociedad en el 91 307 00 35 o en info@cohispania.com."""
+
 INITIAL_PAGE_CONTENTS = {
     PageKey.DEFAULT_LEGAL_TERMS: (DEFAULT_LEGAL_TERMS_TITLE, DEFAULT_LEGAL_TERMS_BODY),
     PageKey.NO_ACTIVE_MEETING: (NO_ACTIVE_MEETING_TITLE, NO_ACTIVE_MEETING_BODY),
     PageKey.DEFAULT_ANNOUNCEMENT: (DEFAULT_ANNOUNCEMENT_TITLE, DEFAULT_ANNOUNCEMENT_BODY),
+    PageKey.SHAREHOLDER_INFO: (SHAREHOLDER_INFO_TITLE, SHAREHOLDER_INFO_BODY),
 }
 
 

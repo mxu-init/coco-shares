@@ -37,6 +37,7 @@ class PageKey(StrEnum):
     DEFAULT_LEGAL_TERMS = "default_legal_terms"
     NO_ACTIVE_MEETING = "no_active_meeting"
     DEFAULT_ANNOUNCEMENT = "default_announcement"
+    SHAREHOLDER_INFO = "shareholder_info"
 
 
 class HealthStatus(StrEnum):
