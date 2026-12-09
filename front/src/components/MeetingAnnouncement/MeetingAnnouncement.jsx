@@ -2,6 +2,7 @@ import { Box, Paper, Typography } from '@mui/material'
 import { COMPANY_LEGAL_NAME } from '../../company'
 import { findNextCall, formatLongDate } from '../CurrentMeeting/meetingFormatters'
 import { MEETING_TYPE_LABELS } from '../MeetingSummaryCard/meetingSummaryLabels'
+import HeroPanel from '../HeroPanel/HeroPanel'
 import MeetingCallCard from '../MeetingCallCard/MeetingCallCard'
 import NextMeetingCard from '../NextMeetingCard/NextMeetingCard'
 import PageHeader from '../PageHeader/PageHeader'
@@ -17,22 +18,7 @@ const buildMeetingSummary = (meeting) => {
 
 function MeetingHero({ meeting }) {
   return (
-    <Box
-      component="section"
-      aria-label="Junta convocada"
-      sx={{
-        bgcolor: 'primary.main',
-        color: 'primary.contrastText',
-        mx: { xs: -2, sm: 0 },
-        mt: { xs: -3, sm: 0 },
-        borderRadius: { xs: 0, sm: 2 },
-        p: { xs: 3, sm: 4, md: 5 },
-        display: 'grid',
-        gap: { xs: 2.5, md: 4 },
-        gridTemplateColumns: { md: 'minmax(0, 1.3fr) minmax(0, 1fr)' },
-        alignItems: 'center',
-      }}
-    >
+    <HeroPanel label="Junta convocada">
       <Box sx={{ display: 'grid', gap: 1 }}>
         <PageHeader overline="Anuncio de convocatoria" title={meeting.title} isInverse />
         <Typography variant="subtitle2" component="p">
@@ -42,8 +28,8 @@ function MeetingHero({ meeting }) {
           {`El Consejo de Administración de ${COMPANY_LEGAL_NAME} convoca a los señores accionistas a la junta, en el lugar y las fechas que se indican.`}
         </Typography>
       </Box>
-      <NextMeetingCard calls={meeting.calls} sx={{ bgcolor: 'primaryHover', borderRadius: 1.5 }} />
-    </Box>
+      <NextMeetingCard calls={meeting.calls} isNested />
+    </HeroPanel>
   )
 }
 

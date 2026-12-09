@@ -37,7 +37,7 @@ function Countdown({ days, callNumber }) {
   )
 }
 
-function NextMeetingCard({ calls, title, children, sx = [] }) {
+function NextMeetingCard({ calls, title, children, isNested = false }) {
   const nextCall = findNextCall(calls)
 
   return (
@@ -45,17 +45,14 @@ function NextMeetingCard({ calls, title, children, sx = [] }) {
       component="section"
       aria-label="Próxima junta"
       elevation={0}
-      sx={[
-        {
-          bgcolor: 'primary.main',
-          color: 'primary.contrastText',
-          borderRadius: 2,
-          p: { xs: 2.5, md: 4 },
-          display: 'grid',
-          gap: 2,
-        },
-        ...(Array.isArray(sx) ? sx : [sx]),
-      ]}
+      sx={{
+        bgcolor: isNested ? 'primaryHover' : 'primary.main',
+        color: 'primary.contrastText',
+        borderRadius: isNested ? 1.5 : 2,
+        p: { xs: 2.5, md: 4 },
+        display: 'grid',
+        gap: 2,
+      }}
     >
       <Typography variant="overline" component="p" sx={{ color: 'grey.100' }}>
         Próxima junta
