@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material/styles'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -128,7 +128,7 @@ describe('Received representation forms in the meeting detail', () => {
     renderMeetingDetail(currentUser)
 
     expect(await screen.findByText(SECTION_TITLE, {}, WAIT_OPTIONS)).toBeTruthy()
-    expect(fetchReceivedRepresentationForms).toHaveBeenCalledWith(MEETING_ID)
+    await waitFor(() => expect(fetchReceivedRepresentationForms).toHaveBeenCalledWith(MEETING_ID))
   })
 
   it('are not shown to a shareholder', async () => {
