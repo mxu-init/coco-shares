@@ -3,7 +3,7 @@ import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined'
 import { Alert, Box, CircularProgress, IconButton, Paper, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { downloadDocument } from '../../services/documentService'
-import { formatUploadDate } from '../CurrentMeeting/meetingFormatters'
+import { formatShortDate } from '../CurrentMeeting/meetingFormatters'
 import DeleteDocumentAction from '../DeleteDocumentAction/DeleteDocumentAction'
 
 const EMPTY_LIST_MESSAGE = 'Todavía no hay documentos.'
@@ -48,7 +48,7 @@ function DocumentItem({ document, isDownloading, onDownload, onDeleted }) {
           {document.title}
         </Typography>
         <Typography variant="caption" color="text.secondary">
-          {`PDF · subido el ${formatUploadDate(document.uploaded_at)}`}
+          {`PDF · subido el ${formatShortDate(document.uploaded_at)}`}
         </Typography>
       </Box>
       <IconButton
@@ -65,7 +65,17 @@ function DocumentItem({ document, isDownloading, onDownload, onDeleted }) {
   )
 }
 
-function DocumentList({ documents, onDocumentDeleted }) {
+function ListFrame({ isEmbedded, children }) {
+  if (isEmbedded) return <Box sx={{ borderTop: 1, borderColor: 'divider' }}>{children}</Box>
+
+  return (
+    <Paper variant="outlined" sx={{ borderRadius: 1.5, overflow: 'hidden' }}>
+      {children}
+    </Paper>
+  )
+}
+
+function DocumentList({ documents, onDocumentDeleted, isEmbedded = false }) {
   const [downloadingId, setDownloadingId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -83,16 +93,18 @@ function DocumentList({ documents, onDocumentDeleted }) {
 
   if (documents.length === 0) {
     return (
-      <Paper variant="outlined" sx={{ p: 2, borderRadius: 1.5 }}>
-        <Typography color="text.secondary">{EMPTY_LIST_MESSAGE}</Typography>
-      </Paper>
+      <ListFrame isEmbedded={isEmbedded}>
+        <Typography color="text.secondary" sx={{ p: 2 }}>
+          {EMPTY_LIST_MESSAGE}
+        </Typography>
+      </ListFrame>
     )
   }
 
   return (
     <Stack spacing={2}>
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
-      <Paper variant="outlined" sx={{ borderRadius: 1.5, overflow: 'hidden' }}>
+      <ListFrame isEmbedded={isEmbedded}>
         <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
           {documents.map((document) => (
             <DocumentItem
@@ -104,7 +116,7 @@ function DocumentList({ documents, onDocumentDeleted }) {
             />
           ))}
         </Box>
-      </Paper>
+      </ListFrame>
     </Stack>
   )
 }

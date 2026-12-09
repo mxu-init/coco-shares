@@ -7,6 +7,7 @@ const timeFormat = new Intl.DateTimeFormat(LOCALE, {
   minute: '2-digit',
   timeZone: MADRID_TIME_ZONE,
 })
+const yearFormat = new Intl.DateTimeFormat(LOCALE, { year: 'numeric', timeZone: MADRID_TIME_ZONE })
 const shortDateFormat = new Intl.DateTimeFormat(LOCALE, {
   day: '2-digit',
   month: '2-digit',
@@ -19,7 +20,9 @@ export const formatCallDateTime = (isoDate) => {
   return `${dayFormat.format(date)}, ${timeFormat.format(date)} h`
 }
 
-export const formatUploadDate = (isoDate) => shortDateFormat.format(new Date(isoDate))
+export const formatShortDate = (isoDate) => shortDateFormat.format(new Date(isoDate))
+
+export const getMadridYear = (isoDate) => yearFormat.format(new Date(isoDate))
 
 const MS_PER_DAY = 24 * 60 * 60 * 1000
 const DAY_KEY_LOCALE = 'en-CA'
