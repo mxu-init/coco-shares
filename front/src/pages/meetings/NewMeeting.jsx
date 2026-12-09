@@ -4,67 +4,68 @@ import { Alert, Box, Button, LinearProgress, Typography } from '@mui/material'
 import BackButton from '../../components/BackButton/BackButton'
 import MeetingDocumentsStep from '../../components/MeetingDocumentsStep/MeetingDocumentsStep'
 import MeetingForm from '../../components/MeetingForm/MeetingForm'
-import MeetingStatusActions from '../../components/MeetingStatusActions/MeetingStatusActions'
+import MeetingReviewStep from '../../components/MeetingReviewStep/MeetingReviewStep'
 import { DATA_STEP, MEETING_WIZARD_STEPS, SAVE_AND_CONTINUE_LABEL } from '../../components/MeetingStepper/meetingSteps'
 import { EMPTY_MEETING_FORM, buildMeetingForm } from '../../components/MeetingForm/meetingFormData'
 import { useMeetingDefaultTexts } from '../../hooks/useMeetingDefaultTexts'
 import { createMeeting, updateMeeting } from '../../services/meetingService'
 import { MEETINGS_MANAGEMENT_PATH } from '../management/managementSections'
-import { MEETING_PAGE_SX, MEETING_STATUS } from './meetingConfig'
+import { MEETING_PAGE_SX, MEETING_STATUS_CHANGED_MESSAGES } from './meetingConfig'
+import { WIZARD_STAGES } from './meetingWizardStages'
 
-const SAVED_MEETING_MESSAGES = {
-  draft: 'La junta se ha guardado como borrador',
-  published: 'La junta se ha publicado',
-}
+const DRAFT_SAVED_MESSAGE = 'La junta se ha guardado como borrador'
 const DEFAULT_TEXTS_ERROR = 'No se ha podido cargar el texto predeterminado. Puede escribir la información de la junta a mano.'
 
 function NewMeeting() {
   const [savedMeeting, setSavedMeeting] = useState(null)
   const [documents, setDocuments] = useState([])
-  const [isEditingData, setIsEditingData] = useState(false)
+  const [stage, setStage] = useState(WIZARD_STAGES.FORM)
   const { defaultTexts, isLoading, hasError } = useMeetingDefaultTexts()
   const navigate = useNavigate()
 
-  const createDraft = async (meetingData) => {
-    setSavedMeeting(await createMeeting(meetingData))
+  const saveData = async (meetingData) => {
+    setSavedMeeting(await (savedMeeting ? updateMeeting(savedMeeting.id, meetingData) : createMeeting(meetingData)))
+    setStage(WIZARD_STAGES.DOCUMENTS)
   }
 
-  const saveChanges = (meetingId) => async (meetingData) => {
-    setSavedMeeting(await updateMeeting(meetingId, meetingData))
-    setIsEditingData(false)
-  }
-
-  const finish = (meeting) =>
-    navigate(MEETINGS_MANAGEMENT_PATH, { state: { successMessage: SAVED_MEETING_MESSAGES[meeting.status] } })
+  const goToManagement = (successMessage) => navigate(MEETINGS_MANAGEMENT_PATH, { state: { successMessage } })
 
   const renderContent = () => {
-    if (savedMeeting && isEditingData) {
+    if (stage === WIZARD_STAGES.REVIEW) {
       return (
-        <MeetingForm
-          initialForm={buildMeetingForm(savedMeeting)}
-          isEditing
-          isTypeLocked={savedMeeting.status === MEETING_STATUS.PUBLISHED}
-          steps={MEETING_WIZARD_STEPS}
-          initialStep={DATA_STEP}
-          submitLabel={SAVE_AND_CONTINUE_LABEL}
-          onSubmit={saveChanges(savedMeeting.id)}
+        <MeetingReviewStep
+          meeting={{ ...savedMeeting, documents }}
+          onBack={() => setStage(WIZARD_STAGES.DOCUMENTS)}
+          onFinish={() => goToManagement(DRAFT_SAVED_MESSAGE)}
+          onPublished={(meeting) => goToManagement(MEETING_STATUS_CHANGED_MESSAGES[meeting.status])}
         />
       )
     }
-    if (savedMeeting) {
+    if (stage === WIZARD_STAGES.DOCUMENTS) {
       return (
         <MeetingDocumentsStep
           meetingId={savedMeeting.id}
           documents={documents}
-          notice={<Alert severity="success">{SAVED_MEETING_MESSAGES[savedMeeting.status]}</Alert>}
+          notice={<Alert severity="success">{DRAFT_SAVED_MESSAGE}</Alert>}
           onDocumentsChange={setDocuments}
-          onBack={() => setIsEditingData(true)}
+          onBack={() => setStage(WIZARD_STAGES.FORM)}
         >
-          <MeetingStatusActions meeting={savedMeeting} onMeetingChange={setSavedMeeting} />
-          <Button variant="outlined" onClick={() => finish(savedMeeting)}>
-            Finalizar
+          <Button variant="contained" onClick={() => setStage(WIZARD_STAGES.REVIEW)}>
+            Siguiente
           </Button>
         </MeetingDocumentsStep>
+      )
+    }
+    if (savedMeeting) {
+      return (
+        <MeetingForm
+          initialForm={buildMeetingForm(savedMeeting)}
+          isEditing
+          steps={MEETING_WIZARD_STEPS}
+          initialStep={DATA_STEP}
+          submitLabel={SAVE_AND_CONTINUE_LABEL}
+          onSubmit={saveData}
+        />
       )
     }
     if (isLoading) return <LinearProgress />
@@ -73,7 +74,7 @@ function NewMeeting() {
         initialForm={EMPTY_MEETING_FORM}
         announcementTemplate={defaultTexts.announcement}
         steps={MEETING_WIZARD_STEPS}
-        onSubmit={createDraft}
+        onSubmit={saveData}
       />
     )
   }

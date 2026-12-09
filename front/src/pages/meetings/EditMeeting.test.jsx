@@ -19,6 +19,16 @@ vi.mock('../../components/MeetingDocumentsStep/MeetingDocumentsStep', () => ({
     </section>
   ),
 }))
+vi.mock('../../components/MeetingReviewStep/MeetingReviewStep', () => ({
+  default: ({ meeting, onFinish, onPublished }) => (
+    <section>
+      <h3>Revisar y publicar</h3>
+      <p>{`Revisión con ${meeting.documents.length} documentos`}</p>
+      <button onClick={() => onFinish(meeting)}>Finalizar</button>
+      <button onClick={() => onPublished({ ...meeting, status: 'published' })}>Publicar junta</button>
+    </section>
+  ),
+}))
 vi.mock('../../components/BackButton/BackButton', () => ({
   default: ({ label }) => <button>{label}</button>,
 }))
@@ -95,15 +105,29 @@ describe('EditMeeting', () => {
     expect(screen.getByLabelText('Título de la junta').value).toBe('Junta General Ordinaria')
   })
 
-  it('goes back to the list when finishing', async () => {
+  const goToReview = async () => {
     fetchMeeting.mockResolvedValue(CURRENT_MEETING)
     updateMeeting.mockResolvedValue(CURRENT_MEETING)
     renderPage()
-
     fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
     fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }))
     await screen.findByText('Orden del día')
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+  }
+
+  it('reviews the meeting with its documents and goes back to the list with the saved message', async () => {
+    await goToReview()
+
+    expect(screen.getByText('Revisión con 1 documentos')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Finalizar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Gestión de juntas' })).toBeTruthy()
+  })
+
+  it('goes back to the list after publishing from the review step', async () => {
+    await goToReview()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar junta' }))
 
     expect(await screen.findByRole('heading', { name: 'Gestión de juntas' })).toBeTruthy()
   })

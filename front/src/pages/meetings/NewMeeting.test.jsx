@@ -2,12 +2,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import NewMeeting from './NewMeeting'
-import { createMeeting, updateMeeting, updateMeetingStatus } from '../../services/meetingService'
+import { createMeeting, updateMeeting } from '../../services/meetingService'
 
 vi.mock('../../services/meetingService', () => ({
   createMeeting: vi.fn(),
   updateMeeting: vi.fn(),
-  updateMeetingStatus: vi.fn(),
 }))
 vi.mock('../../hooks/useMeetingDefaultTexts', () => ({
   useMeetingDefaultTexts: () => ({ defaultTexts: { announcement: '' }, isLoading: false, hasError: false }),
@@ -36,6 +35,16 @@ vi.mock('../../components/MeetingDocumentsStep/MeetingDocumentsStep', () => ({
     </div>
   ),
 }))
+vi.mock('../../components/MeetingReviewStep/MeetingReviewStep', () => ({
+  default: ({ meeting, onBack, onFinish, onPublished }) => (
+    <div>
+      <p>{`Revisión de ${meeting.title} con ${meeting.documents.length} documentos`}</p>
+      <button onClick={onBack}>Volver a documentos</button>
+      <button onClick={() => onFinish(meeting)}>Guardar borrador</button>
+      <button onClick={() => onPublished({ ...meeting, status: 'published' })}>Publicar junta</button>
+    </div>
+  ),
+}))
 
 const DRAFT_MEETING = {
   id: 8,
@@ -49,7 +58,7 @@ const DRAFT_MEETING = {
 
 function ManagementPage() {
   const location = useLocation()
-  return <p>{location.state.successMessage}</p>
+  return <p>{`Gestión: ${location.state.successMessage}`}</p>
 }
 
 const renderPage = () =>
@@ -69,13 +78,19 @@ const saveDraft = async () => {
   await screen.findByText(/Documentos de la junta 8/)
 }
 
+const goToReview = async () => {
+  await saveDraft()
+  fireEvent.click(screen.getByRole('button', { name: 'Simular subida' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+}
+
 describe('NewMeeting', () => {
   beforeEach(() => vi.clearAllMocks())
   afterEach(cleanup)
 
-  it('shows the three steps of the wizard', () => {
+  it('shows the four steps of the wizard', () => {
     renderPage()
-    expect(screen.getByText('Pasos: Convocatorias, Datos de la junta, Documentos')).toBeTruthy()
+    expect(screen.getByText('Pasos: Convocatorias, Datos de la junta, Documentos, Revisar y publicar')).toBeTruthy()
   })
 
   it('saves the draft and moves to the documents step of the new meeting', async () => {
@@ -83,32 +98,9 @@ describe('NewMeeting', () => {
 
     expect(createMeeting).toHaveBeenCalledWith({ title: 'Junta nueva' })
     expect(screen.getByText('La junta se ha guardado como borrador')).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Publicar' })).toBeTruthy()
   })
 
-  it('goes back to the meetings list with the draft message when finishing', async () => {
-    await saveDraft()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Finalizar' }))
-
-    expect(screen.getByText('La junta se ha guardado como borrador')).toBeTruthy()
-    expect(screen.queryByText(/Documentos de la junta 8/)).toBeNull()
-  })
-
-  it('reports the publication when the meeting is published before finishing', async () => {
-    updateMeetingStatus.mockResolvedValue({ ...DRAFT_MEETING, status: 'published' })
-    await saveDraft()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Publicar' }))
-    fireEvent.click(screen.getAllByRole('button', { name: 'Publicar' }).at(-1))
-    await screen.findByText('La junta se ha publicado')
-    fireEvent.click(await screen.findByRole('button', { name: 'Finalizar' }))
-
-    expect(screen.getByText('La junta se ha publicado')).toBeTruthy()
-    expect(updateMeetingStatus).toHaveBeenCalledWith(8, 'published')
-  })
-
-  it('goes back to the saved data and returns to the documents step after saving the changes', async () => {
+  it('goes back to the saved data and updates the draft instead of creating another one', async () => {
     updateMeeting.mockResolvedValue({ ...DRAFT_MEETING, title: 'Junta corregida' })
     await saveDraft()
     fireEvent.click(screen.getByRole('button', { name: 'Simular subida' }))
@@ -121,5 +113,29 @@ describe('NewMeeting', () => {
     expect(await screen.findByText('Documentos de la junta 8: Orden del día')).toBeTruthy()
     expect(updateMeeting).toHaveBeenCalledWith(8, { title: 'Junta nueva' })
     expect(createMeeting).toHaveBeenCalledTimes(1)
+  })
+
+  it('reviews the saved meeting with its documents and can go back to them', async () => {
+    await goToReview()
+
+    expect(screen.getByText('Revisión de Junta nueva con 1 documentos')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a documentos' }))
+    expect(screen.getByText('Documentos de la junta 8: Orden del día')).toBeTruthy()
+  })
+
+  it('goes back to the meetings list with the draft message when keeping the draft', async () => {
+    await goToReview()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar borrador' }))
+
+    expect(screen.getByText('Gestión: La junta se ha guardado como borrador')).toBeTruthy()
+  })
+
+  it('goes back to the meetings list with the publication message after publishing', async () => {
+    await goToReview()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar junta' }))
+
+    expect(screen.getByText('Gestión: La junta se ha publicado')).toBeTruthy()
   })
 })
