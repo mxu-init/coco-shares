@@ -10,6 +10,7 @@ from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError
 from app.models.app_user_model import AppUser
 from app.models.meeting_call_model import FIRST_CALL_NUMBER, SECOND_CALL_NUMBER, MeetingCall
 from app.models.meeting_model import Meeting
+from app.models.page_content_model import PageContent
 from app.repositories import meeting_repository, page_content_repository
 from app.services import file_storage_service
 from app.schemas.meeting_schema import (
@@ -49,6 +50,11 @@ MEETING_NOT_DELETABLE_MESSAGE = "Solo se pueden borrar juntas en borrador"
 def get_page_text(db: Session, page_key: PageKey, fallback: str = EMPTY_TEXT) -> str:
     page_content = page_content_repository.find_by_page_key(db, page_key)
     return page_content.body if page_content else fallback
+
+
+def get_no_active_meeting_text(db: Session) -> PageContent:
+    page_content = page_content_repository.find_by_page_key(db, PageKey.NO_ACTIVE_MEETING)
+    return page_content or PageContent(title=NO_ACTIVE_MEETING_MESSAGE, body=EMPTY_TEXT)
 
 
 def get_current_meeting(db: Session) -> Meeting:
