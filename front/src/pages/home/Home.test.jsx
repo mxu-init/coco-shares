@@ -10,6 +10,7 @@ vi.mock('../../services/meetingService', () => ({
   fetchPublicMeeting: vi.fn(),
   fetchNoActiveMeetingText: vi.fn(),
 }))
+vi.mock('./PrivateHome', () => ({ default: () => <p>Inicio con sesión</p> }))
 
 const NOW = new Date('2026-11-20T10:00:00Z')
 const LOGIN_PATH = '/login'
@@ -62,9 +63,10 @@ describe('Home public view', () => {
     expect(fetchPublicMeeting).not.toHaveBeenCalled()
   })
 
-  it('does not load the public announcement for a logged in user', () => {
+  it('shows the logged in home instead of the public announcement for a logged in user', () => {
     renderHome({ currentUser: { id: 1, role: 'user' } })
 
+    expect(screen.getByText('Inicio con sesión')).toBeTruthy()
     expect(fetchPublicMeeting).not.toHaveBeenCalled()
   })
 
