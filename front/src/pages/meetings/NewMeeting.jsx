@@ -5,45 +5,18 @@ import BackButton from '../../components/BackButton/BackButton'
 import MeetingDocumentsStep from '../../components/MeetingDocumentsStep/MeetingDocumentsStep'
 import MeetingForm from '../../components/MeetingForm/MeetingForm'
 import MeetingStatusActions from '../../components/MeetingStatusActions/MeetingStatusActions'
-import MeetingStepper from '../../components/MeetingStepper/MeetingStepper'
-import { DATA_STEP, NEW_MEETING_STEPS } from '../../components/MeetingStepper/meetingSteps'
+import { DATA_STEP, MEETING_WIZARD_STEPS, SAVE_AND_CONTINUE_LABEL } from '../../components/MeetingStepper/meetingSteps'
 import { EMPTY_MEETING_FORM, buildMeetingForm } from '../../components/MeetingForm/meetingFormData'
 import { useMeetingDefaultTexts } from '../../hooks/useMeetingDefaultTexts'
 import { createMeeting, updateMeeting } from '../../services/meetingService'
 import { MEETINGS_MANAGEMENT_PATH } from '../management/managementSections'
 import { MEETING_PAGE_SX, MEETING_STATUS } from './meetingConfig'
 
-const DOCUMENTS_STEP = NEW_MEETING_STEPS.length - 1
 const SAVED_MEETING_MESSAGES = {
   draft: 'La junta se ha guardado como borrador',
   published: 'La junta se ha publicado',
 }
-const SAVE_AND_CONTINUE_LABEL = 'Guardar y continuar'
 const DEFAULT_TEXTS_ERROR = 'No se ha podido cargar el texto predeterminado. Puede escribir la información de la junta a mano.'
-
-function SavedMeetingStep({ meeting, documents, onDocumentsChange, onMeetingChange, onBack, onFinish }) {
-  return (
-    <Box sx={{ display: 'grid', gap: 3 }}>
-      <MeetingStepper activeStep={DOCUMENTS_STEP} steps={NEW_MEETING_STEPS} />
-      <Alert severity="success">{SAVED_MEETING_MESSAGES[meeting.status]}</Alert>
-      <MeetingDocumentsStep
-        meetingId={meeting.id}
-        documents={documents}
-        onDocumentUploaded={(document) => onDocumentsChange([...documents, document])}
-        onDocumentDeleted={(documentId) => onDocumentsChange(documents.filter((document) => document.id !== documentId))}
-      />
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
-        <Button variant="outlined" onClick={onBack}>
-          Anterior
-        </Button>
-        <MeetingStatusActions meeting={meeting} onMeetingChange={onMeetingChange} />
-        <Button variant="outlined" onClick={() => onFinish(meeting)}>
-          Finalizar
-        </Button>
-      </Box>
-    </Box>
-  )
-}
 
 function NewMeeting() {
   const [savedMeeting, setSavedMeeting] = useState(null)
@@ -71,7 +44,7 @@ function NewMeeting() {
           initialForm={buildMeetingForm(savedMeeting)}
           isEditing
           isTypeLocked={savedMeeting.status === MEETING_STATUS.PUBLISHED}
-          steps={NEW_MEETING_STEPS}
+          steps={MEETING_WIZARD_STEPS}
           initialStep={DATA_STEP}
           submitLabel={SAVE_AND_CONTINUE_LABEL}
           onSubmit={saveChanges(savedMeeting.id)}
@@ -80,14 +53,18 @@ function NewMeeting() {
     }
     if (savedMeeting) {
       return (
-        <SavedMeetingStep
-          meeting={savedMeeting}
+        <MeetingDocumentsStep
+          meetingId={savedMeeting.id}
           documents={documents}
+          notice={<Alert severity="success">{SAVED_MEETING_MESSAGES[savedMeeting.status]}</Alert>}
           onDocumentsChange={setDocuments}
-          onMeetingChange={setSavedMeeting}
           onBack={() => setIsEditingData(true)}
-          onFinish={finish}
-        />
+        >
+          <MeetingStatusActions meeting={savedMeeting} onMeetingChange={setSavedMeeting} />
+          <Button variant="outlined" onClick={() => finish(savedMeeting)}>
+            Finalizar
+          </Button>
+        </MeetingDocumentsStep>
       )
     }
     if (isLoading) return <LinearProgress />
@@ -95,7 +72,7 @@ function NewMeeting() {
       <MeetingForm
         initialForm={EMPTY_MEETING_FORM}
         announcementTemplate={defaultTexts.announcement}
-        steps={NEW_MEETING_STEPS}
+        steps={MEETING_WIZARD_STEPS}
         onSubmit={createDraft}
       />
     )

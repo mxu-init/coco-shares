@@ -26,10 +26,13 @@ vi.mock('../../components/MeetingForm/MeetingForm', () => ({
   ),
 }))
 vi.mock('../../components/MeetingDocumentsStep/MeetingDocumentsStep', () => ({
-  default: ({ meetingId, documents, onDocumentUploaded }) => (
+  default: ({ meetingId, documents, notice, onDocumentsChange, onBack, children }) => (
     <div>
+      {notice}
       <p>{`Documentos de la junta ${meetingId}: ${documents.map((document) => document.title).join(', ')}`}</p>
-      <button onClick={() => onDocumentUploaded({ id: 1, title: 'Orden del día' })}>Simular subida</button>
+      <button onClick={() => onDocumentsChange([...documents, { id: 1, title: 'Orden del día' }])}>Simular subida</button>
+      <button onClick={onBack}>Anterior</button>
+      {children}
     </div>
   ),
 }))

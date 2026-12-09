@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EditMeeting from './EditMeeting'
@@ -8,6 +8,16 @@ vi.mock('../../services/meetingService', () => ({
   fetchMeeting: vi.fn(),
   updateMeeting: vi.fn(),
   updateMeetingStatus: vi.fn(),
+}))
+vi.mock('../../components/MeetingDocumentsStep/MeetingDocumentsStep', () => ({
+  default: ({ documents, onBack, children }) => (
+    <section>
+      <h3>Documentos</h3>
+      <p>{documents.map((document) => document.title).join(', ')}</p>
+      <button onClick={onBack}>Anterior</button>
+      {children}
+    </section>
+  ),
 }))
 vi.mock('../../components/BackButton/BackButton', () => ({
   default: ({ label }) => <button>{label}</button>,
@@ -20,6 +30,7 @@ const CURRENT_MEETING = {
   announcement: 'Anuncio de la junta',
   legal_terms: 'Marco legal de la junta',
   phase: 'current',
+  documents: [{ id: 1, title: 'Orden del día', uploaded_at: '2026-12-01T10:00:00Z' }],
   calls: [
     { call_number: 1, starts_at: '2020-06-15T08:00:00Z', location: 'Madrid', online_url: null },
     { call_number: 2, starts_at: '2099-06-15T08:00:00Z', location: 'Madrid', online_url: null },
@@ -52,22 +63,49 @@ describe('EditMeeting', () => {
     expect(screen.getByLabelText('Marco legal').value).toBe('Marco legal de la junta')
   })
 
-  it('saves the changes of the current meeting even if its first call has passed and goes back to the list', async () => {
+  it('saves the changes of the current meeting even if its first call has passed and moves to its documents', async () => {
     fetchMeeting.mockResolvedValue(CURRENT_MEETING)
     updateMeeting.mockResolvedValue({ ...CURRENT_MEETING, title: 'Junta corregida' })
     renderPage()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
     fireEvent.change(screen.getByLabelText('Título de la junta'), { target: { value: 'Junta corregida' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }))
 
-    expect(await screen.findByRole('heading', { name: 'Gestión de juntas' })).toBeTruthy()
+    expect(await screen.findByText('Orden del día')).toBeTruthy()
     expect(updateMeeting).toHaveBeenCalledWith('7', {
       type: 'ordinary',
       title: 'Junta corregida',
       announcement: 'Anuncio de la junta',
       legal_terms: 'Marco legal de la junta',
     })
+    await waitFor(() => expect(fetchMeeting).toHaveBeenCalledTimes(2))
+  })
+
+  it('goes back from the documents step to the form', async () => {
+    fetchMeeting.mockResolvedValue(CURRENT_MEETING)
+    updateMeeting.mockResolvedValue(CURRENT_MEETING)
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }))
+    await screen.findByText('Orden del día')
+    fireEvent.click(screen.getByRole('button', { name: 'Anterior' }))
+
+    expect(screen.getByLabelText('Título de la junta').value).toBe('Junta General Ordinaria')
+  })
+
+  it('goes back to the list when finishing', async () => {
+    fetchMeeting.mockResolvedValue(CURRENT_MEETING)
+    updateMeeting.mockResolvedValue(CURRENT_MEETING)
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }))
+    await screen.findByText('Orden del día')
+    fireEvent.click(screen.getByRole('button', { name: 'Finalizar' }))
+
+    expect(await screen.findByRole('heading', { name: 'Gestión de juntas' })).toBeTruthy()
   })
 
   it('shows the error message when the changes cannot be saved', async () => {
@@ -76,7 +114,7 @@ describe('EditMeeting', () => {
     renderPage()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Siguiente' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }))
 
     expect(await screen.findByText('No se puede cambiar el tipo de una junta vigente')).toBeTruthy()
   })
