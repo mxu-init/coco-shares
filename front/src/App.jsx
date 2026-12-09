@@ -52,7 +52,7 @@ function App() {
         >
           <Route path={MEETINGS_PATH} element={<MeetingsLayout />}>
             <Route index element={<Meetings currentUser={currentUser} />} />
-            <Route path={MEETING_HISTORY_PATH} element={<MeetingsHistory />} />
+            <Route path={MEETING_HISTORY_PATH} element={<MeetingsHistory currentUser={currentUser} />} />
           </Route>
           <Route path={MEETING_DETAIL_PATH} element={<MeetingDetail currentUser={currentUser} />} />
           <Route path="/shareholders" element={<Shareholders />} />
