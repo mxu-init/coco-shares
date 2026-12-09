@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, CircularProgress, Container, Typography } from '@mui/material'
+import { Alert, Box, CircularProgress, Typography } from '@mui/material'
 import MeetingSummaryCard from '../../components/MeetingSummaryCard/MeetingSummaryCard'
 import { fetchMeetings } from '../../services/meetingService'
 import { HISTORIC_PHASE } from './meetingConfig'
-
 
 function MeetingHistoryContent({ result }) {
   if (result === null) {
@@ -52,14 +51,7 @@ function MeetingHistory() {
     }
   }, [])
 
-  return (
-    <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-      <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
-        Histórico de juntas
-      </Typography>
-      <MeetingHistoryContent result={result} />
-    </Container>
-  )
+  return <MeetingHistoryContent result={result} />
 }
 
 export default MeetingHistory

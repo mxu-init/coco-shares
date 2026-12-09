@@ -5,6 +5,7 @@ import Layout from './components/Layout/Layout'
 import MeetingDetail from './pages/meetings/MeetingDetail'
 import MeetingsHistory from './pages/meetings/MeetingsHistory'
 import Meetings from './pages/meetings/Meetings'
+import MeetingsLayout from './pages/meetings/MeetingsLayout'
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import { useCurrentUser } from './hooks/useCurrentUser'
 import Activate from './pages/activate/Activate'
@@ -15,7 +16,13 @@ import Management from './pages/management/Management'
 import ManagementMeetings from './pages/management/Meetings'
 import NewMeeting from './pages/meetings/NewMeeting'
 import EditMeeting from './pages/meetings/EditMeeting'
-import { EDIT_MEETING_PATH, NEW_MEETING_PATH } from './pages/meetings/meetingConfig'
+import {
+  EDIT_MEETING_PATH,
+  MEETINGS_PATH,
+  MEETING_DETAIL_PATH,
+  MEETING_HISTORY_PATH,
+  NEW_MEETING_PATH,
+} from './pages/meetings/meetingConfig'
 import { MEETINGS_MANAGEMENT_PATH, TEXTS_MANAGEMENT_PATH } from './pages/management/managementSections'
 import NotFound from './pages/notfound/NotFound'
 import Profile from './pages/profile/Profile'
@@ -43,9 +50,11 @@ function App() {
             <ProtectedRoute currentUser={currentUser} isLoadingUser={isLoadingUser} allowedRoles={ALL_ROLES} />
           }
         >
-          <Route path="/meetings" element={<Meetings currentUser={currentUser} />} />
-          <Route path="/meetings/history" element={<MeetingsHistory />} />
-          <Route path="/meetings/:meetingId" element={<MeetingDetail currentUser={currentUser} />} />
+          <Route path={MEETINGS_PATH} element={<MeetingsLayout />}>
+            <Route index element={<Meetings currentUser={currentUser} />} />
+            <Route path={MEETING_HISTORY_PATH} element={<MeetingsHistory />} />
+          </Route>
+          <Route path={MEETING_DETAIL_PATH} element={<MeetingDetail currentUser={currentUser} />} />
           <Route path="/shareholders" element={<Shareholders />} />
           <Route
             path="/profile"
