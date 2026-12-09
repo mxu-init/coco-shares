@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material/styles'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import theme from '../../theme'
@@ -8,6 +8,7 @@ import CurrentMeeting from './CurrentMeeting'
 
 vi.mock('../../services/representationFormService', () => ({
   fetchMyRepresentationForm: vi.fn(),
+  fetchReceivedRepresentationForms: vi.fn(() => new Promise(() => {})),
   sendRepresentationForm: vi.fn(),
 }))
 
@@ -35,7 +36,12 @@ const meeting = {
 const renderCurrentMeeting = (currentMeeting, currentUser) =>
   render(
     <ThemeProvider theme={theme}>
-      <CurrentMeeting meeting={currentMeeting} currentUser={currentUser} />
+      <CurrentMeeting
+        meeting={currentMeeting}
+        currentUser={currentUser}
+        onDocumentUploaded={vi.fn()}
+        onDocumentDeleted={vi.fn()}
+      />
     </ThemeProvider>,
   )
 
@@ -77,5 +83,42 @@ describe('Representation form instructions in the current meeting', () => {
     renderCurrentMeeting({ ...meeting, documents: [] }, { role: 'admin' })
 
     expect(screen.getByText(TEMPLATE_NOT_AVAILABLE_MESSAGE)).toBeTruthy()
+  })
+})
+
+describe('Meeting management in the current meeting', () => {
+  afterEach(() => {
+    cleanup()
+    vi.clearAllMocks()
+  })
+
+  it.each([
+    ['a manager', { role: 'manager' }],
+    ['an admin', { role: 'admin' }],
+  ])('lets %s upload and delete documents and see the received forms', (_, currentUser) => {
+    renderCurrentMeeting(meeting, currentUser)
+
+    expect(screen.getByRole('button', { name: 'Subir documento' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Borrar «Boletín de representación – plantilla»' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: 'Boletines recibidos' })).toBeTruthy()
+  })
+
+  it('does not let a shareholder upload or delete documents nor see the received forms', () => {
+    fetchMyRepresentationForm.mockReturnValue(new Promise(() => {}))
+    renderCurrentMeeting(meeting, { role: 'user', shareholder: { id: 3 } })
+
+    expect(screen.queryByRole('button', { name: 'Subir documento' })).toBeNull()
+    expect(screen.queryByRole('button', { name: /^Borrar/ })).toBeNull()
+    expect(screen.queryByRole('heading', { name: 'Boletines recibidos' })).toBeNull()
+  })
+
+  it('opens the upload dialog for the meeting', () => {
+    renderCurrentMeeting(meeting, { role: 'manager' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Subir documento' }))
+
+    const dialog = screen.getByRole('dialog', { name: 'Subir documento' })
+    expect(within(dialog).getByText(meeting.title)).toBeTruthy()
+    expect(within(dialog).getByLabelText('Título del documento')).toBeTruthy()
   })
 })

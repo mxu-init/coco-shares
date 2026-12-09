@@ -8,6 +8,7 @@ import RepresentationFormSection from './RepresentationFormSection'
 
 vi.mock('../../services/representationFormService', () => ({
   fetchMyRepresentationForm: vi.fn(),
+  fetchReceivedRepresentationForms: vi.fn(() => new Promise(() => {})),
   sendRepresentationForm: vi.fn(),
 }))
 

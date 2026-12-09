@@ -1,12 +1,25 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material/styles'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import theme from '../../theme'
+import { deleteDocument, uploadDocument } from '../../services/documentService'
 import { fetchCurrentMeeting } from '../../services/meetingService'
 import Meetings from './Meetings'
 
 vi.mock('../../services/meetingService', () => ({ fetchCurrentMeeting: vi.fn() }))
+vi.mock('../../services/documentService', () => ({
+  deleteDocument: vi.fn(),
+  downloadDocument: vi.fn(),
+  uploadDocument: vi.fn(),
+}))
+vi.mock('../../services/representationFormService', () => ({
+  fetchMyRepresentationForm: vi.fn(),
+  fetchReceivedRepresentationForms: vi.fn(() => new Promise(() => {})),
+}))
+
+const MANAGER = { role: 'manager' }
+const UPLOADED_DOCUMENT = { id: 2, meeting_id: 1, title: 'Propuesta de acuerdos', uploaded_at: '2026-11-20T10:00:00Z' }
 
 const SECTION_TITLES = [
   'Convocatorias',
@@ -35,11 +48,11 @@ const currentMeeting = {
   documents: [{ id: 1, title: 'Orden del día', uploaded_at: '2026-11-13T10:00:00Z' }],
 }
 
-const renderMeetings = () =>
+const renderMeetings = (currentUser) =>
   render(
     <ThemeProvider theme={theme}>
       <MemoryRouter>
-        <Meetings />
+        <Meetings currentUser={currentUser} />
       </MemoryRouter>
     </ThemeProvider>,
   )
@@ -73,7 +86,8 @@ describe('Meetings', () => {
   it('shows the calls in Madrid time with their place or online access', async () => {
     renderMeetings()
 
-    expect(await screen.findByText('martes, 15 de diciembre de 2026, 10:00 h')).toBeTruthy()
+    expect(await screen.findByText('Martes, 15 de diciembre de 2026')).toBeTruthy()
+    expect(screen.getAllByText(', 10:00 h', { exact: false })).toHaveLength(2)
     expect(screen.getByText('Madrid')).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Acceder online' }).getAttribute('href')).toBe(
       'https://meet.example.com',
@@ -107,5 +121,35 @@ describe('Meetings', () => {
     renderMeetings()
 
     expect((await screen.findByRole('alert')).textContent).toBe(errorMessage)
+  })
+
+  it('adds the uploaded document to the list', async () => {
+    uploadDocument.mockResolvedValue(UPLOADED_DOCUMENT)
+    renderMeetings(MANAGER)
+    fireEvent.click(await screen.findByRole('button', { name: 'Subir documento' }))
+    const dialog = screen.getByRole('dialog', { name: 'Subir documento' })
+
+    fireEvent.change(within(dialog).getByLabelText('Título del documento'), {
+      target: { value: UPLOADED_DOCUMENT.title },
+    })
+    fireEvent.change(within(dialog).getByLabelText('Archivo PDF'), {
+      target: { files: [new File(['%PDF-1.7'], 'propuesta.pdf', { type: 'application/pdf' })] },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Subir documento' }))
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Cerrar' }))
+
+    expect(await screen.findByRole('button', { name: `Descargar ${UPLOADED_DOCUMENT.title}` })).toBeTruthy()
+    expect(uploadDocument).toHaveBeenCalledWith(1, expect.objectContaining({ title: UPLOADED_DOCUMENT.title }), expect.any(Function))
+  })
+
+  it('removes the deleted document from the list', async () => {
+    deleteDocument.mockResolvedValue()
+    renderMeetings(MANAGER)
+    fireEvent.click(await screen.findByRole('button', { name: 'Borrar «Orden del día»' }))
+
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Borrar' }))
+
+    await waitFor(() => expect(screen.queryByText('Orden del día')).toBeNull())
+    expect(deleteDocument).toHaveBeenCalledWith(1)
   })
 })

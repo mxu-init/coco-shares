@@ -1,7 +1,7 @@
 import { Box, Button, Container, Paper, Typography } from '@mui/material'
 import { Link as RouterLink } from 'react-router-dom'
 
-function EmptyState({ icon: Icon, title, description, actionLabel, actionPath }) {
+function EmptyState({ icon: Icon, title, description, actionLabel, actionPath, titleComponent = 'h1' }) {
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 6, md: 8 } }}>
       <Paper
@@ -30,7 +30,7 @@ function EmptyState({ icon: Icon, title, description, actionLabel, actionPath })
         >
           <Icon sx={{ fontSize: 32 }} />
         </Box>
-        <Typography variant="h3" component="h1">
+        <Typography variant="h3" component={titleComponent}>
           {title}
         </Typography>
         <Typography variant="body1" color="text.secondary">

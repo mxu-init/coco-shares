@@ -1,85 +1,121 @@
-import { Box, Container, Link, Paper, Typography } from '@mui/material'
+import { useState } from 'react'
+import { Box, Button, Paper, Typography } from '@mui/material'
+import UploadFileOutlined from '@mui/icons-material/UploadFileOutlined'
 import DocumentList from '../DocumentList/DocumentList'
+import DocumentUploadDialog from '../DocumentUploadDialog/DocumentUploadDialog'
+import MeetingCallCard from '../MeetingCallCard/MeetingCallCard'
+import MeetingSection from '../MeetingSection/MeetingSection'
+import ReceivedRepresentationForms, {
+  RECEIVED_FORMS_TITLE,
+} from '../ReceivedRepresentationForms/ReceivedRepresentationForms'
 import RepresentationFormInstructions from '../RepresentationFormInstructions/RepresentationFormInstructions'
 import { MEETING_DOCUMENTS_SECTION_ID } from '../RepresentationFormInstructions/meetingDocumentsSection'
 import RepresentationFormSection from '../RepresentationFormUpload/RepresentationFormSection'
-import { canSendRepresentationForm } from '../RepresentationFormUpload/representationFormRules'
-import { formatCallDateTime } from './meetingFormatters'
+import {
+  canSendRepresentationForm,
+  canViewReceivedRepresentationForms,
+} from '../RepresentationFormUpload/representationFormRules'
+import { MANAGEMENT_ROLES } from '../../userRoles'
+import { findNextCall } from './meetingFormatters'
 
-function MeetingSection({ id, title, children }) {
+const READING_MAX_WIDTH = 720
+const COLUMN_GAP = { xs: 3, md: 4 }
+const CARD_SX = { p: { xs: 2, md: 3 }, borderRadius: 1.5 }
+
+function TextCard({ text, isMuted = false }) {
   return (
-    <Paper
-      id={id}
-      component="section"
-      variant="outlined"
-      sx={{ p: { xs: 2, md: 3 }, borderRadius: 1.5, scrollMarginTop: { xs: 72, md: 80 } }}
-    >
-      <Typography variant="h3" component="h2" sx={{ mb: 2 }}>
-        {title}
+    <Paper variant="outlined" sx={CARD_SX}>
+      <Typography
+        color={isMuted ? 'text.secondary' : 'text.primary'}
+        sx={{ whiteSpace: 'pre-line', maxWidth: READING_MAX_WIDTH }}
+      >
+        {text}
       </Typography>
-      {children}
     </Paper>
   )
 }
 
-function OnlineAccess({ onlineUrl }) {
-  if (!onlineUrl) {
-    return (
-      <Typography color="text.secondary">El enlace telemático se publicará próximamente</Typography>
-    )
-  }
-
+function UploadDocumentButton({ onClick }) {
   return (
-    <Link href={onlineUrl} target="_blank" rel="noopener noreferrer">
-      Acceder online
-    </Link>
+    <Button variant="outlined" size="small" startIcon={<UploadFileOutlined />} onClick={onClick}>
+      Subir documento
+    </Button>
   )
 }
 
-function MeetingCallItem({ call }) {
+function MeetingInformation({ meeting }) {
+  const nextCall = findNextCall(meeting.calls)
+
   return (
-    <Box>
-      <Typography variant="subtitle1" component="h3" sx={{ fontWeight: 600 }}>
-        {`${call.call_number}.ª convocatoria`}
-      </Typography>
-      <Typography>{formatCallDateTime(call.starts_at)}</Typography>
-      {call.location && <Typography>{call.location}</Typography>}
-      <OnlineAccess onlineUrl={call.online_url} />
+    <Box sx={{ display: 'grid', gap: COLUMN_GAP, alignContent: 'start' }}>
+      <MeetingSection title="Convocatorias">
+        <Box sx={{ display: 'grid', gap: 1.5 }}>
+          {meeting.calls.map((call) => (
+            <MeetingCallCard key={call.call_number} call={call} isNext={call === nextCall} showsOnlineAccess />
+          ))}
+        </Box>
+      </MeetingSection>
+      <MeetingSection title="Anuncio de convocatoria">
+        <TextCard text={meeting.announcement} />
+      </MeetingSection>
+      <MeetingSection title="Marco legal">
+        <TextCard text={meeting.legal_terms} isMuted />
+      </MeetingSection>
     </Box>
   )
 }
 
-function CurrentMeeting({ meeting, currentUser }) {
+function CurrentMeeting({ meeting, currentUser, onDocumentUploaded, onDocumentDeleted }) {
+  const [isUploadDialogOpen, setIsUploadDialogOpen] = useState(false)
   const canSubmit = canSendRepresentationForm(currentUser)
+  const canManageDocuments = MANAGEMENT_ROLES.includes(currentUser?.role)
 
   return (
-    <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-      <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
+    <Box sx={{ display: 'grid', gap: COLUMN_GAP }}>
+      <Typography variant="h3" component="h2">
         {meeting.title}
       </Typography>
-      <Box sx={{ display: 'grid', gap: 3 }}>
-        <MeetingSection title="Convocatorias">
-          <Box sx={{ display: 'grid', gap: 2 }}>
-            {meeting.calls.map((call) => (
-              <MeetingCallItem key={call.call_number} call={call} />
-            ))}
-          </Box>
-        </MeetingSection>
-        <MeetingSection title="Anuncio de convocatoria">
-          <Typography sx={{ whiteSpace: 'pre-line' }}>{meeting.announcement}</Typography>
-        </MeetingSection>
-        <MeetingSection title="Marco legal">
-          <Typography sx={{ whiteSpace: 'pre-line' }}>{meeting.legal_terms}</Typography>
-        </MeetingSection>
-        <MeetingSection id={MEETING_DOCUMENTS_SECTION_ID} title="Documentación">
-          <DocumentList documents={meeting.documents} />
-        </MeetingSection>
-        <MeetingSection title="Boletín de representación">
-          <RepresentationFormInstructions canSubmit={canSubmit} hasDocuments={meeting.documents.length > 0} />
-          {canSubmit && <RepresentationFormSection meetingId={meeting.id} />}
-        </MeetingSection>
+      <Box
+        sx={{
+          display: 'grid',
+          gap: COLUMN_GAP,
+          gridTemplateColumns: { md: 'minmax(0, 1.6fr) minmax(0, 1fr)' },
+          alignItems: 'start',
+        }}
+      >
+        <MeetingInformation meeting={meeting} />
+        <Box sx={{ display: 'grid', gap: COLUMN_GAP, alignContent: 'start' }}>
+          <MeetingSection
+            id={MEETING_DOCUMENTS_SECTION_ID}
+            title="Documentación"
+            action={canManageDocuments && <UploadDocumentButton onClick={() => setIsUploadDialogOpen(true)} />}
+          >
+            <DocumentList
+              documents={meeting.documents}
+              onDocumentDeleted={canManageDocuments ? onDocumentDeleted : undefined}
+            />
+          </MeetingSection>
+          <MeetingSection title="Boletín de representación">
+            <Paper variant="outlined" sx={CARD_SX}>
+              <RepresentationFormInstructions canSubmit={canSubmit} hasDocuments={meeting.documents.length > 0} />
+              {canSubmit && <RepresentationFormSection meetingId={meeting.id} />}
+            </Paper>
+          </MeetingSection>
+          {canViewReceivedRepresentationForms(currentUser) && (
+            <MeetingSection title={RECEIVED_FORMS_TITLE}>
+              <ReceivedRepresentationForms meetingId={meeting.id} />
+            </MeetingSection>
+          )}
+        </Box>
       </Box>
-    </Container>
+      {isUploadDialogOpen && (
+        <DocumentUploadDialog
+          meeting={meeting}
+          onDocumentUploaded={onDocumentUploaded}
+          onClose={() => setIsUploadDialogOpen(false)}
+        />
+      )}
+    </Box>
   )
 }
 

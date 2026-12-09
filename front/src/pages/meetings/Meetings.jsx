@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, CircularProgress, Container } from '@mui/material'
+import { Alert, Box, CircularProgress } from '@mui/material'
 import EventBusyOutlined from '@mui/icons-material/EventBusyOutlined'
 import CurrentMeeting from '../../components/CurrentMeeting/CurrentMeeting'
 import EmptyState from '../../components/EmptyState/EmptyState'
@@ -10,7 +10,14 @@ const NO_MEETING_TITLE = 'No hay ninguna junta convocada'
 const NO_MEETING_DESCRIPTION =
   'Puede consultar las juntas anteriores y su documentación en el histórico.'
 
-function MeetingsContent({ result, currentUser }) {
+const withDocument = (meeting, document) => ({ ...meeting, documents: [...meeting.documents, document] })
+
+const withoutDocument = (meeting, documentId) => ({
+  ...meeting,
+  documents: meeting.documents.filter((document) => document.id !== documentId),
+})
+
+function MeetingsContent({ result, currentUser, onDocumentUploaded, onDocumentDeleted }) {
   if (result === null) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
@@ -19,19 +26,14 @@ function MeetingsContent({ result, currentUser }) {
     )
   }
 
-  if (result.errorMessage) {
-    return (
-      <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-        <Alert severity="error">{result.errorMessage}</Alert>
-      </Container>
-    )
-  }
+  if (result.errorMessage) return <Alert severity="error">{result.errorMessage}</Alert>
 
   if (result.meeting === null) {
     return (
       <EmptyState
         icon={EventBusyOutlined}
         title={NO_MEETING_TITLE}
+        titleComponent="h2"
         description={result.noMeetingMessage ?? NO_MEETING_DESCRIPTION}
         actionLabel="Ver histórico de juntas"
         actionPath={MEETING_HISTORY_PATH}
@@ -39,7 +41,14 @@ function MeetingsContent({ result, currentUser }) {
     )
   }
 
-  return <CurrentMeeting meeting={result.meeting} currentUser={currentUser} />
+  return (
+    <CurrentMeeting
+      meeting={result.meeting}
+      currentUser={currentUser}
+      onDocumentUploaded={onDocumentUploaded}
+      onDocumentDeleted={onDocumentDeleted}
+    />
+  )
 }
 
 function Meetings({ currentUser }) {
@@ -61,7 +70,17 @@ function Meetings({ currentUser }) {
     }
   }, [])
 
-  return <MeetingsContent result={result} currentUser={currentUser} />
+  const updateMeeting = (changeMeeting) =>
+    setResult((currentResult) => ({ ...currentResult, meeting: changeMeeting(currentResult.meeting) }))
+
+  return (
+    <MeetingsContent
+      result={result}
+      currentUser={currentUser}
+      onDocumentUploaded={(document) => updateMeeting((meeting) => withDocument(meeting, document))}
+      onDocumentDeleted={(documentId) => updateMeeting((meeting) => withoutDocument(meeting, documentId))}
+    />
+  )
 }
 
 export default Meetings
