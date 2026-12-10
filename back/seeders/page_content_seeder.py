@@ -11,12 +11,10 @@ DEFAULT_LEGAL_TERMS_BODY = (
     "a su documentación y a las actas posteriores a su celebración."
 )
 
-NO_ACTIVE_MEETING_TITLE = "No hay ninguna junta convocada"
-NO_ACTIVE_MEETING_BODY = (
-    "A la fecha de hoy, el Consejo de Administración no ha convocado ninguna Junta General de Accionistas. "
-    "Antes de publicar cualquier junta en este portal, le enviaremos un correo electrónico o, en su defecto, "
-    "una comunicación escrita."
-)
+NO_ACTIVE_MEETING_TITLE = "Anuncio público sin junta convocada"
+NO_ACTIVE_MEETING_BODY = """Antes de publicar en este portal cualquier Junta General de Accionistas, le enviaremos un correo electrónico o, en su defecto, una comunicación escrita. Así se cumple el principio de publicidad abierta de la convocatoria.
+
+Cuando la convocatoria aparezca en esta página, podrá consultar toda su documentación desde la zona privada del accionista."""
 
 DEFAULT_ANNOUNCEMENT_TITLE = "Anuncio de convocatoria"
 DEFAULT_ANNOUNCEMENT_BODY = """Estimado socio:

@@ -6,7 +6,7 @@ from app.models import PageContent
 
 scenarios("shareholder_info.feature")
 
-SHAREHOLDER_INFO_PATH = "/api/v1/page-content/shareholder-info"
+SHAREHOLDER_INFO_PATH = "/api/v1/page-contents/shareholder-info"
 SHAREHOLDER_INFO_TITLE = "Información para los accionistas"
 SHAREHOLDER_INFO_BODY = "Puede contactar con la sociedad para cualquier consulta"
 
