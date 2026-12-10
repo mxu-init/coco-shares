@@ -40,7 +40,7 @@ function ReadOnlyField({ label, value, helperText, isFullRow = false }) {
       helperText={helperText}
       fullWidth
       sx={isFullRow ? FULL_ROW_SX : undefined}
-      slotProps={{ input: { readOnly: true } }}
+      disabled
     />
   )
 }

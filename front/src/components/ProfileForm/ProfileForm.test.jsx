@@ -59,10 +59,10 @@ describe('ProfileForm', () => {
   it('shows the email and the shareholding data as read only', () => {
     renderForm()
 
-    expect(screen.getByLabelText('Correo electrónico').readOnly).toBe(true)
-    expect(screen.getByLabelText('Nº de acciones').readOnly).toBe(true)
-    expect(screen.getByLabelText('% de acciones').readOnly).toBe(true)
-    expect(screen.getByLabelText('Capital social').readOnly).toBe(true)
+    expect(screen.getByLabelText('Correo electrónico').disabled).toBe(true)
+    expect(screen.getByLabelText('Nº de acciones').disabled).toBe(true)
+    expect(screen.getByLabelText('% de acciones').disabled).toBe(true)
+    expect(screen.getByLabelText('Capital social').disabled).toBe(true)
     expect(screen.getByLabelText('Representante (opcional)').readOnly).toBe(false)
   })
 
