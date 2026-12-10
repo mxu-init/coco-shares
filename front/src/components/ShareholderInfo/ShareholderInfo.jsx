@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Alert, Box, Paper, Typography } from '@mui/material'
 import { fetchShareholderInfo } from '../../services/pageContentService'
+import { PAGE_KEYS } from '../../pageKeys'
+import EditTextLink from '../EditTextLink/EditTextLink'
 
 const READING_MAX_WIDTH = 720
 
-function ShareholderInfo() {
+function ShareholderInfo({ canEditText = false }) {
   const [result, setResult] = useState(null)
 
   useEffect(() => {
@@ -30,9 +32,12 @@ function ShareholderInfo() {
 
   return (
     <Box component="section" sx={{ display: 'grid', gap: 2 }}>
-      <Typography variant="h3" component="h2">
-        {title}
-      </Typography>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+        <Typography variant="h3" component="h2">
+          {title}
+        </Typography>
+        {canEditText && <EditTextLink pageKey={PAGE_KEYS.SHAREHOLDER_INFO} textName={title} />}
+      </Box>
       <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 1.5 }}>
         <Typography sx={{ whiteSpace: 'pre-line', maxWidth: READING_MAX_WIDTH }}>{body}</Typography>
       </Paper>

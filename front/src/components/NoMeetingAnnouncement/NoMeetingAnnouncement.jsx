@@ -36,13 +36,11 @@ function NoMeetingAnnouncement({ text }) {
           <EventBusyOutlined aria-hidden="true" />
         </Box>
         <Typography variant="h4" component="h2">
-          {text.title}
+          No hay ninguna junta convocada
         </Typography>
-        {text.body && (
-          <Typography variant="body2" color="text.secondary" sx={{ maxWidth: EMPTY_TEXT_MAX_WIDTH }}>
-            {text.body}
-          </Typography>
-        )}
+        <Typography variant="body2" color="text.secondary" sx={{ maxWidth: EMPTY_TEXT_MAX_WIDTH }}>
+          A la fecha de hoy, el Consejo de Administración no ha convocado ninguna Junta General de Accionistas.
+        </Typography>
       </Paper>
       <Box
         sx={{
@@ -52,12 +50,11 @@ function NoMeetingAnnouncement({ text }) {
           alignItems: 'start',
         }}
       >
-        <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 1.5 }}>
-          <Typography>
-            Cuando la convocatoria aparezca en esta página, podrá consultar toda su documentación desde la zona
-            privada del accionista.
-          </Typography>
-        </Paper>
+        {text.body && (
+          <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 1.5 }}>
+            <Typography sx={{ whiteSpace: 'pre-line' }}>{text.body}</Typography>
+          </Paper>
+        )}
         <ShareholderAccessCard description="Consulte el histórico de juntas y el accionariado de la sociedad." />
       </Box>
     </>
