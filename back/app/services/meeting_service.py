@@ -48,7 +48,6 @@ EMPTY_LEGAL_TERMS_MESSAGE = "Los términos legales no pueden estar vacíos"
 FIRST_CALL_NOT_IN_FUTURE_MESSAGE = "La primera convocatoria debe tener una fecha futura"
 ANOTHER_CURRENT_MEETING_MESSAGE = "Ya hay otra junta vigente publicada"
 MEETING_NOT_CURRENT_MESSAGE = "Solo se puede despublicar la junta vigente"
-MEETING_HAS_REPRESENTATION_FORMS_MESSAGE = "No se puede despublicar una junta que ya ha recibido boletines"
 HISTORIC_MEETING_NOT_EDITABLE_MESSAGE = "No se puede editar una junta histórica"
 CURRENT_MEETING_TYPE_NOT_EDITABLE_MESSAGE = "No se puede cambiar el tipo de una junta vigente"
 MEETING_EDITABLE_FIELDS = frozenset({"type", "title", "announcement", "legal_terms"})
@@ -160,7 +159,6 @@ def publish_meeting(db: Session, meeting: Meeting, now: datetime) -> None:
 
 def unpublish_meeting(db: Session, meeting: Meeting, now: datetime) -> None:
     ensure_meeting_is_current(db, meeting, now)
-    ensure_meeting_has_no_representation_forms(db, meeting)
     meeting.status = MeetingStatus.DRAFT
     meeting.published_at = None
 
@@ -184,11 +182,6 @@ def ensure_meeting_is_current(db: Session, meeting: Meeting, now: datetime) -> N
     current_meeting = meeting_repository.find_current(db, start_of_madrid_day(now))
     if current_meeting is None or current_meeting.id != meeting.id:
         raise InvalidDataError(MEETING_NOT_CURRENT_MESSAGE)
-
-
-def ensure_meeting_has_no_representation_forms(db: Session, meeting: Meeting) -> None:
-    if meeting_repository.has_representation_forms(db, meeting.id):
-        raise ConflictError(MEETING_HAS_REPRESENTATION_FORMS_MESSAGE)
 
 
 def update_meeting(db: Session, meeting_id: int, meeting_data: MeetingUpdate) -> Meeting:

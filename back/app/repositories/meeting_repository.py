@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import Subquery, and_, func, or_, select
+from sqlalchemy import delete as delete_statement
 from sqlalchemy.orm import Session, selectinload
 
 from app.core.enums import MeetingPhase, MeetingStatus
@@ -75,11 +76,7 @@ def save(db: Session, meeting: Meeting) -> Meeting:
     return meeting
 
 
-def has_representation_forms(db: Session, meeting_id: int) -> bool:
-    stmt = select(RepresentationForm.id).where(RepresentationForm.meeting_id == meeting_id).limit(1)
-    return db.scalar(stmt) is not None
-
-
 def delete(db: Session, meeting: Meeting) -> None:
+    db.execute(delete_statement(RepresentationForm).where(RepresentationForm.meeting_id == meeting.id))
     db.delete(meeting)
     db.commit()

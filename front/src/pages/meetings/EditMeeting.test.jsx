@@ -4,6 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import EditMeeting from './EditMeeting'
 import { fetchMeeting, updateMeeting, updateMeetingStatus } from '../../services/meetingService'
 
+vi.mock('../../services/representationFormService', () => ({
+  fetchReceivedRepresentationForms: vi.fn().mockResolvedValue([]),
+}))
 vi.mock('../../services/meetingService', () => ({
   fetchMeeting: vi.fn(),
   updateMeeting: vi.fn(),

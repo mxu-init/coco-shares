@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import MeetingStatusActions from './MeetingStatusActions'
 import { fetchMeeting, fetchNoticeRecipientsCount, updateMeetingStatus } from '../../services/meetingService'
+import { fetchReceivedRepresentationForms } from '../../services/representationFormService'
 
+vi.mock('../../services/representationFormService', () => ({ fetchReceivedRepresentationForms: vi.fn() }))
 vi.mock('../../services/meetingService', () => ({
   updateMeetingStatus: vi.fn(),
   fetchMeeting: vi.fn(),
@@ -41,6 +43,7 @@ describe('MeetingStatusActions', () => {
     vi.clearAllMocks()
     fetchMeeting.mockResolvedValue({ ...buildMeeting(), announcement: ANNOUNCEMENT })
     fetchNoticeRecipientsCount.mockResolvedValue(3)
+    fetchReceivedRepresentationForms.mockResolvedValue([])
   })
 
   afterEach(cleanup)
@@ -124,6 +127,18 @@ describe('MeetingStatusActions', () => {
     fireEvent.click(within(dialog).getByRole('button', { name: 'Despublicar' }))
 
     await vi.waitFor(() => expect(updateMeetingStatus).toHaveBeenCalledWith(4, 'draft', null))
+  })
+
+  it('warns that the received representation forms are kept when unpublishing', async () => {
+    fetchReceivedRepresentationForms.mockResolvedValue([{ id: 1 }, { id: 2 }])
+    renderActions(buildMeeting({ status: 'published' }))
+
+    const dialog = openDialog('Despublicar')
+
+    expect(
+      await within(dialog).findByText('Esta junta ya tiene 2 boletines de representación recibidos. Se conservarán.'),
+    ).toBeTruthy()
+    expect(fetchReceivedRepresentationForms).toHaveBeenCalledWith(4)
   })
 
   it('shows the error message when the status cannot be changed', async () => {

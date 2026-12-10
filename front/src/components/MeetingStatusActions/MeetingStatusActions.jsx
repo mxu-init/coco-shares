@@ -16,6 +16,8 @@ import UnpublishedOutlined from '@mui/icons-material/UnpublishedOutlined'
 import { fetchMeeting, updateMeetingStatus } from '../../services/meetingService'
 import { MEETING_STATUS, getMeetingStatus } from '../../pages/meetings/meetingConfig'
 import MeetingNoticeEmailFields from '../MeetingNoticeEmail/MeetingNoticeEmailFields'
+import ReceivedFormsWarning from '../ReceivedFormsWarning/ReceivedFormsWarning'
+import { RECEIVED_FORMS_ACTIONS } from '../ReceivedFormsWarning/receivedFormsWarningTexts'
 import { buildDefaultNoticeEmail, buildNoticeData, isNoticeEmailComplete } from '../MeetingNoticeEmail/meetingNoticeEmail'
 
 const STATUS_ACTIONS = {
@@ -81,8 +83,8 @@ function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = f
     if (isPublishing) loadNoticeEmail()
   }
 
-  const renderNoticeEmail = () => {
-    if (!isPublishing) return null
+  const renderDialogDetails = () => {
+    if (!isPublishing) return <ReceivedFormsWarning meetingId={meeting.id} action={RECEIVED_FORMS_ACTIONS.UNPUBLISH} />
     if (!noticeEmail) return <LinearProgress aria-label="Cargando el correo de convocatoria" sx={{ mt: 2 }} />
     return (
       <Box sx={{ mt: 2 }}>
@@ -122,7 +124,7 @@ function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = f
         <DialogTitle id={titleId}>{action.title}</DialogTitle>
         <DialogContent>
           <DialogContentText id={descriptionId}>{action.description}</DialogContentText>
-          {renderNoticeEmail()}
+          {renderDialogDetails()}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setIsDialogOpen(false)}>Cancelar</Button>

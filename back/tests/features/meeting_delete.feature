@@ -8,6 +8,12 @@ Feature: Meeting deletion
     And the document file is removed from the upload folder
     And the empty folder of the meeting is removed
 
+  Scenario: A draft meeting is deleted with its representation forms
+    Given a draft meeting with a representation form
+    When a "manager" deletes the meeting
+    Then the response status is 204
+    And the meeting and its representation forms no longer exist
+
   Scenario: The meeting is deleted even if its document file cannot be removed
     Given a draft meeting with a document
     And the document file cannot be removed

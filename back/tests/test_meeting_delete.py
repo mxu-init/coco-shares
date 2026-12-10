@@ -1,4 +1,5 @@
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal
 from pathlib import Path
 
 import pytest
@@ -7,8 +8,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
-from app.core.enums import MeetingStatus, MeetingType, UserRole
-from app.models import Document, Meeting, MeetingCall
+from app.core.enums import MeetingStatus, MeetingType, RepresentationFormStatus, UserRole
+from app.models import Document, Meeting, MeetingCall, RepresentationForm, Shareholder
 from app.services import file_storage_service
 
 scenarios("meeting_delete.feature")
@@ -58,6 +59,23 @@ def draft_meeting_with_document(db_session: Session, upload_dir: Path) -> Meetin
     return meeting
 
 
+@given("a draft meeting with a representation form", target_fixture="meeting")
+def draft_meeting_with_form(db_session: Session, create_user) -> Meeting:
+    meeting = add_meeting(db_session, status=MeetingStatus.DRAFT, first_call_in_days=FUTURE_DAYS)
+    user = create_user(UserRole.USER)
+    user.shareholder = Shareholder(shares_count=100, shares_percentage=Decimal("1.5"), share_capital=Decimal("100"))
+    db_session.add(
+        RepresentationForm(
+            meeting=meeting,
+            shareholder=user.shareholder,
+            sent_to=user.email,
+            status=RepresentationFormStatus.SENT,
+        )
+    )
+    db_session.commit()
+    return meeting
+
+
 @given("the document file cannot be removed")
 def document_file_cannot_be_removed(monkeypatch: pytest.MonkeyPatch) -> None:
     def fail_to_delete(relative_path: str) -> None:
@@ -87,6 +105,13 @@ def check_meeting_deleted(db_session: Session, meeting: Meeting) -> None:
     assert db_session.get(Meeting, meeting.id) is None
     assert db_session.scalar(select(MeetingCall).where(MeetingCall.meeting_id == meeting.id)) is None
     assert db_session.scalar(select(Document).where(Document.meeting_id == meeting.id)) is None
+
+
+@then("the meeting and its representation forms no longer exist")
+def check_meeting_and_forms_deleted(db_session: Session, meeting: Meeting) -> None:
+    db_session.expire_all()
+    assert db_session.get(Meeting, meeting.id) is None
+    assert db_session.scalar(select(RepresentationForm).where(RepresentationForm.meeting_id == meeting.id)) is None
 
 
 @then("the document file is removed from the upload folder")

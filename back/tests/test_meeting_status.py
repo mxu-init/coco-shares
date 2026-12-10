@@ -2,6 +2,7 @@ from datetime import UTC, datetime, timedelta
 from decimal import Decimal
 
 from pytest_bdd import given, parsers, scenarios, then, when
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.core.enums import MeetingStatus, MeetingType, RepresentationFormStatus, UserRole
@@ -115,3 +116,9 @@ def check_draft(response) -> None:
     body = response.json()
     assert body["status"] == MeetingStatus.DRAFT
     assert body["published_at"] is None
+
+
+@then("the meeting keeps its representation form")
+def check_form_kept(db_session: Session, meeting: Meeting) -> None:
+    forms = db_session.scalars(select(RepresentationForm).where(RepresentationForm.meeting_id == meeting.id)).all()
+    assert len(forms) == 1
