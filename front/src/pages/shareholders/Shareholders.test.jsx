@@ -1,14 +1,13 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material/styles'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import theme from '../../theme'
-import { fetchShareholders } from '../../services/shareholderService'
+import { fetchAllShareholders } from '../../services/shareholderService'
 import Shareholders from './Shareholders'
 
-vi.mock('../../services/shareholderService', () => ({ fetchShareholders: vi.fn() }))
+vi.mock('../../services/shareholderService', () => ({ fetchAllShareholders: vi.fn() }))
 
 const TABLE_COLUMNS = ['Accionista', 'Representante', 'Nº de acciones', '% de acciones', 'Capital social']
-const PAGE_SIZE = 20
 
 const companyShareholder = {
   id: 1,
@@ -45,13 +44,6 @@ const PERSONAL_DATA = [companyShareholder, personShareholder].flatMap((sharehold
   shareholder.address,
 ])
 
-const buildShareholdersPage = ({ items = [companyShareholder, personShareholder], total = items.length, page = 1 } = {}) => ({
-  items,
-  total,
-  page,
-  size: PAGE_SIZE,
-})
-
 const setScreen = (isDesktop) =>
   vi.stubGlobal('matchMedia', (query) => ({
     matches: isDesktop,
@@ -75,7 +67,7 @@ const getRowTexts = (row) => within(row).getAllByRole('cell').map((cell) => cell
 
 describe('Shareholders', () => {
   beforeEach(() => {
-    fetchShareholders.mockResolvedValue(buildShareholdersPage())
+    fetchAllShareholders.mockResolvedValue([companyShareholder, personShareholder])
   })
 
   afterEach(() => {
@@ -85,7 +77,7 @@ describe('Shareholders', () => {
   })
 
   it('shows a loading indicator while the shareholders are being fetched', () => {
-    fetchShareholders.mockReturnValue(new Promise(() => {}))
+    fetchAllShareholders.mockReturnValue(new Promise(() => {}))
     setScreen(true)
     renderShareholders()
 
@@ -100,7 +92,7 @@ describe('Shareholders', () => {
     const columnNames = within(table)
       .getAllByRole('columnheader')
       .map((column) => column.textContent)
-    const [, companyRow, personRow] = within(table).getAllByRole('row')
+    const [, companyRow, personRow, totalRow] = within(table).getAllByRole('row')
 
     expect(columnNames).toEqual(TABLE_COLUMNS)
     expect(getRowTexts(companyRow)).toEqual([
@@ -111,19 +103,22 @@ describe('Shareholders', () => {
       '326.397,09 €',
     ])
     expect(getRowTexts(personRow)).toEqual(['Luis Pérez Martín', '—', '2.240', '1,72 %', '13.462,40 €'])
+    expect(getRowTexts(totalRow)).toEqual(['Total', '', '56.549', '43,50 %', '339.859,49 €'])
   })
 
-  it('shows one card per shareholder on mobile', async () => {
+  it('shows one card per shareholder and a total card on mobile', async () => {
     setScreen(false)
     renderShareholders()
 
     const cards = await screen.findAllByRole('article')
 
-    expect(cards).toHaveLength(2)
+    expect(cards).toHaveLength(3)
     expect(within(cards[0]).getByRole('heading', { name: 'Inversiones Levante S.L.' })).toBeTruthy()
     expect(within(cards[0]).getByText('Representante: María López García')).toBeTruthy()
     expect(within(cards[1]).getByText('Sin representante')).toBeTruthy()
     expect(within(cards[1]).getByText('1,72 %')).toBeTruthy()
+    expect(within(cards[2]).getByRole('heading', { name: 'Total' })).toBeTruthy()
+    expect(within(cards[2]).getByText('56.549')).toBeTruthy()
     expect(screen.queryByRole('table')).toBeNull()
   })
 
@@ -143,7 +138,7 @@ describe('Shareholders', () => {
   })
 
   it('shows a message when there are no shareholders', async () => {
-    fetchShareholders.mockResolvedValue(buildShareholdersPage({ items: [] }))
+    fetchAllShareholders.mockResolvedValue([])
     setScreen(true)
     renderShareholders()
 
@@ -153,32 +148,31 @@ describe('Shareholders', () => {
 
   it('shows the error message when the shareholders cannot be loaded', async () => {
     const errorMessage = 'No se ha podido cargar el listado de accionistas. Inténtelo de nuevo más tarde.'
-    fetchShareholders.mockRejectedValue(new Error(errorMessage))
+    fetchAllShareholders.mockRejectedValue(new Error(errorMessage))
     setScreen(true)
     renderShareholders()
 
     expect((await screen.findByRole('alert')).textContent).toBe(errorMessage)
   })
 
-  it('does not show the pagination when all shareholders fit on one page', async () => {
+  it('shows the summary of the share capital, shares, voting rights and shareholders', async () => {
     setScreen(true)
     renderShareholders()
 
     await screen.findByRole('table')
+    const summaryTexts = screen
+      .getAllByRole('definition')
+      .slice(0, 4)
+      .map((value) => value.textContent)
 
-    expect(screen.queryByRole('navigation')).toBeNull()
+    expect(summaryTexts).toEqual(['339.859,49 €', '56.549', '56.549', '2'])
   })
 
-  it('fetches the selected page when the user changes page', async () => {
-    fetchShareholders.mockResolvedValue(buildShareholdersPage({ total: 45 }))
+  it('shows the total of shares and voting rights of the company', async () => {
     setScreen(true)
     renderShareholders()
 
-    const pagination = await screen.findByRole('navigation')
-    fireEvent.click(within(pagination).getByRole('button', { name: 'Go to page 2' }))
-
-    await screen.findByRole('table')
-    expect(fetchShareholders).toHaveBeenNthCalledWith(1, 1)
-    expect(fetchShareholders).toHaveBeenLastCalledWith(2)
+    expect(await screen.findByRole('heading', { name: 'Total de participaciones y derechos de voto' })).toBeTruthy()
+    expect(screen.getByText('56.549 acciones')).toBeTruthy()
   })
 })
