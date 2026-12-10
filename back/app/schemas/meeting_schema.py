@@ -123,6 +123,7 @@ class MeetingRead(MeetingBaseRead):
     status: MeetingStatus
     created_at: datetime
     updated_at: datetime
+    documents: list[DocumentRead]
 
 
 class PublicMeetingCallRead(BaseModel):

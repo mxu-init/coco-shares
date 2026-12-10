@@ -28,6 +28,7 @@ class Settings(BaseSettings):
 
     UPLOAD_DIR: str = "uploads"
     MAX_FILE_SIZE_BYTES: int = 25 * BYTES_PER_MEGABYTE
+    REPRESENTATION_TEMPLATE_PATH: str = "app/assets/boletin_representacion.pdf"
 
     SMTP_HOST: str = ""
     SMTP_PORT: int = 587

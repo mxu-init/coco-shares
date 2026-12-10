@@ -1,18 +1,20 @@
 import logging
 from datetime import UTC, datetime, time
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.enums import MeetingPhase, MeetingStatus, PageKey, UserRole
-from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError
+from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError, PayloadTooLargeError
 from app.models.app_user_model import AppUser
 from app.models.document_model import Document
 from app.models.meeting_call_model import FIRST_CALL_NUMBER, SECOND_CALL_NUMBER, MeetingCall
 from app.models.meeting_model import Meeting
 from app.models.page_content_model import PageContent
-from app.repositories import meeting_repository, page_content_repository
+from app.repositories import document_repository, meeting_repository, page_content_repository
 from app.services import file_storage_service
 from app.schemas.meeting_schema import (
     SECOND_CALL_NOT_AFTER_FIRST_MESSAGE,
@@ -28,6 +30,7 @@ from app.schemas.meeting_schema import (
 logger = logging.getLogger(__name__)
 
 NO_ACTIVE_MEETING_MESSAGE = "No hay ninguna junta convocada"
+REPRESENTATION_TEMPLATE_TITLE = "Boletín de representación (en blanco)"
 MEETING_NOT_FOUND_MESSAGE = "Junta no encontrada"
 MADRID_TIME_ZONE = ZoneInfo("Europe/Madrid")
 DRAFT_VIEWER_ROLES = (UserRole.ADMIN, UserRole.MANAGER)
@@ -75,7 +78,35 @@ def create_meeting(db: Session, meeting_data: MeetingCreate, current_user: AppUs
         status=MeetingStatus.DRAFT,
         calls=build_calls(meeting_data),
     )
-    return meeting_repository.add(db, meeting)
+    meeting = meeting_repository.add(db, meeting)
+    add_representation_template(db, meeting, current_user)
+    return meeting
+
+
+def add_representation_template(db: Session, meeting: Meeting, uploader: AppUser) -> None:
+    template_path = Path(settings.REPRESENTATION_TEMPLATE_PATH)
+    if not template_path.is_file():
+        logger.warning("Representation template not found at %s", template_path)
+        return
+    try:
+        file_path = file_storage_service.copy_pdf(template_path, file_storage_service.build_meeting_folder(meeting.id))
+    except (OSError, InvalidDataError, PayloadTooLargeError):
+        logger.exception("Representation template could not be copied for meeting %s", meeting.id)
+        return
+    document = Document(
+        meeting_id=meeting.id,
+        uploaded_by=uploader.id,
+        title=REPRESENTATION_TEMPLATE_TITLE,
+        file_path=file_path,
+    )
+    try:
+        document_repository.add(db, document)
+    except SQLAlchemyError:
+        db.rollback()
+        file_storage_service.delete_file(file_path)
+        logger.exception("Representation template could not be saved for meeting %s", meeting.id)
+        return
+    db.refresh(meeting)
 
 
 def get_default_texts(db: Session) -> MeetingDefaultTextsRead:

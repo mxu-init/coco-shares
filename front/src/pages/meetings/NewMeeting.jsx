@@ -24,7 +24,9 @@ function NewMeeting() {
   const navigate = useNavigate()
 
   const saveData = async (meetingData) => {
-    setSavedMeeting(await (savedMeeting ? updateMeeting(savedMeeting.id, meetingData) : createMeeting(meetingData)))
+    const meeting = await (savedMeeting ? updateMeeting(savedMeeting.id, meetingData) : createMeeting(meetingData))
+    setSavedMeeting(meeting)
+    setDocuments(meeting.documents)
     setStage(WIZARD_STAGES.DOCUMENTS)
   }
 

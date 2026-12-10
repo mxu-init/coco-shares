@@ -29,7 +29,7 @@ vi.mock('../../components/MeetingDocumentsStep/MeetingDocumentsStep', () => ({
     <div>
       {notice}
       <p>{`Documentos de la junta ${meetingId}: ${documents.map((document) => document.title).join(', ')}`}</p>
-      <button onClick={() => onDocumentsChange([...documents, { id: 1, title: 'Orden del día' }])}>Simular subida</button>
+      <button onClick={() => onDocumentsChange([...documents, UPLOADED_DOCUMENT])}>Simular subida</button>
       <button onClick={onBack}>Anterior</button>
       {children}
     </div>
@@ -46,6 +46,9 @@ vi.mock('../../components/MeetingReviewStep/MeetingReviewStep', () => ({
   ),
 }))
 
+const TEMPLATE_DOCUMENT = { id: 5, title: 'Boletín de representación (en blanco)' }
+const UPLOADED_DOCUMENT = { id: 1, title: 'Orden del día' }
+
 const DRAFT_MEETING = {
   id: 8,
   type: 'ordinary',
@@ -54,6 +57,7 @@ const DRAFT_MEETING = {
   legal_terms: 'Marco legal',
   status: 'draft',
   calls: [{ call_number: 1, starts_at: '2027-06-22T08:00:00Z', location: 'Madrid', online_url: null }],
+  documents: [TEMPLATE_DOCUMENT],
 }
 
 function ManagementPage() {
@@ -98,10 +102,11 @@ describe('NewMeeting', () => {
 
     expect(createMeeting).toHaveBeenCalledWith({ title: 'Junta nueva' })
     expect(screen.getByText('La junta se ha guardado como borrador')).toBeTruthy()
+    expect(screen.getByText('Documentos de la junta 8: Boletín de representación (en blanco)')).toBeTruthy()
   })
 
   it('goes back to the saved data and updates the draft instead of creating another one', async () => {
-    updateMeeting.mockResolvedValue({ ...DRAFT_MEETING, title: 'Junta corregida' })
+    updateMeeting.mockResolvedValue({ ...DRAFT_MEETING, documents: [TEMPLATE_DOCUMENT, UPLOADED_DOCUMENT] })
     await saveDraft()
     fireEvent.click(screen.getByRole('button', { name: 'Simular subida' }))
 
@@ -110,7 +115,7 @@ describe('NewMeeting', () => {
     expect(screen.getByText('Título: Junta nueva')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }))
 
-    expect(await screen.findByText('Documentos de la junta 8: Orden del día')).toBeTruthy()
+    expect(await screen.findByText('Documentos de la junta 8: Boletín de representación (en blanco), Orden del día')).toBeTruthy()
     expect(updateMeeting).toHaveBeenCalledWith(8, { title: 'Junta nueva' })
     expect(createMeeting).toHaveBeenCalledTimes(1)
   })
@@ -118,9 +123,9 @@ describe('NewMeeting', () => {
   it('reviews the saved meeting with its documents and can go back to them', async () => {
     await goToReview()
 
-    expect(screen.getByText('Revisión de Junta nueva con 1 documentos')).toBeTruthy()
+    expect(screen.getByText('Revisión de Junta nueva con 2 documentos')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Volver a documentos' }))
-    expect(screen.getByText('Documentos de la junta 8: Orden del día')).toBeTruthy()
+    expect(screen.getByText('Documentos de la junta 8: Boletín de representación (en blanco), Orden del día')).toBeTruthy()
   })
 
   it('goes back to the meetings list with the draft message when keeping the draft', async () => {

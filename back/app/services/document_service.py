@@ -29,7 +29,7 @@ class DocumentFile:
 
 def upload_document(db: Session, meeting_id: int, title: str, file: BinaryIO, uploader: AppUser) -> Document:
     ensure_meeting_exists(db, meeting_id)
-    file_path = file_storage_service.save_pdf(file, build_meeting_folder(meeting_id))
+    file_path = file_storage_service.save_pdf(file, file_storage_service.build_meeting_folder(meeting_id))
     document = Document(
         meeting_id=meeting_id,
         uploaded_by=uploader.id,
@@ -60,10 +60,6 @@ def get_document(db: Session, document_id: int) -> Document:
 def ensure_meeting_exists(db: Session, meeting_id: int) -> None:
     if not meeting_repository.exists(db, meeting_id):
         raise NotFoundError(MEETING_NOT_FOUND_MESSAGE)
-
-
-def build_meeting_folder(meeting_id: int) -> str:
-    return f"meetings/{meeting_id}"
 
 
 def list_meeting_documents(db: Session, meeting_id: int, viewer: AppUser) -> list[Document]:
