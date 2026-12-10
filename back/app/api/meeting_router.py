@@ -11,9 +11,11 @@ from app.schemas.meeting_schema import (
     MeetingDefaultTextsRead,
     MeetingDetailRead,
     MeetingRead,
+    MeetingStatusRead,
     MeetingStatusUpdate,
     MeetingSummaryRead,
     MeetingUpdate,
+    NoticeRecipientsRead,
 )
 from app.services import meeting_service
 
@@ -27,6 +29,15 @@ router = APIRouter(
 @router.get("/current", response_model=CurrentMeetingRead)
 def read_current_meeting(db: Session = Depends(get_db)) -> Meeting:
     return meeting_service.get_current_meeting(db)
+
+
+@router.get(
+    "/notice-recipients",
+    response_model=NoticeRecipientsRead,
+    dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
+)
+def read_notice_recipients(db: Session = Depends(get_db)) -> NoticeRecipientsRead:
+    return meeting_service.count_notice_recipients(db)
 
 
 @router.post("", response_model=MeetingRead, status_code=status.HTTP_201_CREATED)
@@ -89,12 +100,12 @@ def delete_meeting(meeting_id: int, db: Session = Depends(get_db)) -> None:
 
 @router.patch(
     "/{meeting_id}/status",
-    response_model=MeetingRead,
+    response_model=MeetingStatusRead,
     dependencies=[Depends(require_roles(UserRole.ADMIN, UserRole.MANAGER))],
 )
 def change_meeting_status(
     meeting_id: int,
     status_data: MeetingStatusUpdate,
     db: Session = Depends(get_db),
-) -> Meeting:
+) -> MeetingStatusRead:
     return meeting_service.change_meeting_status(db, meeting_id, status_data)

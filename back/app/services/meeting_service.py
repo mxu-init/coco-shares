@@ -14,17 +14,21 @@ from app.models.document_model import Document
 from app.models.meeting_call_model import FIRST_CALL_NUMBER, SECOND_CALL_NUMBER, MeetingCall
 from app.models.meeting_model import Meeting
 from app.models.page_content_model import PageContent
-from app.repositories import document_repository, meeting_repository, page_content_repository
-from app.services import file_storage_service
+from app.repositories import app_user_repository, document_repository, meeting_repository, page_content_repository
+from app.services import email_service, file_storage_service
 from app.schemas.meeting_schema import (
     SECOND_CALL_NOT_AFTER_FIRST_MESSAGE,
     MeetingCallCreate,
     MeetingCreate,
     MeetingDefaultTextsRead,
     MeetingDetailRead,
+    MeetingNoticeCreate,
+    MeetingStatusRead,
     MeetingStatusUpdate,
     MeetingSummaryRead,
     MeetingUpdate,
+    NoticeDeliveryRead,
+    NoticeRecipientsRead,
 )
 
 logger = logging.getLogger(__name__)
@@ -123,7 +127,7 @@ def get_existing_meeting(db: Session, meeting_id: int) -> Meeting:
     return meeting
 
 
-def change_meeting_status(db: Session, meeting_id: int, status_data: MeetingStatusUpdate) -> Meeting:
+def change_meeting_status(db: Session, meeting_id: int, status_data: MeetingStatusUpdate) -> MeetingStatusRead:
     meeting = get_existing_meeting(db, meeting_id)
     if meeting.status == status_data.status:
         raise ConflictError(MEETING_ALREADY_IN_STATUS_MESSAGES[status_data.status])
@@ -132,7 +136,19 @@ def change_meeting_status(db: Session, meeting_id: int, status_data: MeetingStat
         publish_meeting(db, meeting, now)
     else:
         unpublish_meeting(db, meeting, now)
-    return meeting_repository.save(db, meeting)
+    meeting = meeting_repository.save(db, meeting)
+    notice_delivery = send_meeting_notice(db, status_data.notice) if status_data.notice else None
+    return MeetingStatusRead.model_validate(meeting).model_copy(update={"notice_delivery": notice_delivery})
+
+
+def send_meeting_notice(db: Session, notice: MeetingNoticeCreate) -> NoticeDeliveryRead:
+    recipients = app_user_repository.list_active_shareholder_emails(db)
+    failed_recipients = email_service.send_bulk_email(recipients, notice.subject, notice.body)
+    return NoticeDeliveryRead(recipient_count=len(recipients), failed_recipients=failed_recipients)
+
+
+def count_notice_recipients(db: Session) -> NoticeRecipientsRead:
+    return NoticeRecipientsRead(count=len(app_user_repository.list_active_shareholder_emails(db)))
 
 
 def publish_meeting(db: Session, meeting: Meeting, now: datetime) -> None:

@@ -35,6 +35,11 @@ def delete(session: Session, user: AppUser) -> None:
     session.commit()
 
 
+def list_active_shareholder_emails(session: Session) -> list[str]:
+    stmt = select(AppUser.email).join(AppUser.shareholder).where(AppUser.is_active.is_(True)).order_by(AppUser.id)
+    return list(session.scalars(stmt))
+
+
 def count_active_admins(session: Session) -> int:
     stmt = select(func.count()).select_from(AppUser).where(
         AppUser.role == UserRole.ADMIN,
