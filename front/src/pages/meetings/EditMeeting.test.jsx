@@ -9,6 +9,9 @@ vi.mock('../../services/meetingService', () => ({
   updateMeeting: vi.fn(),
   updateMeetingStatus: vi.fn(),
 }))
+vi.mock('../../hooks/useMeetingDefaultTexts', () => ({
+  useMeetingDefaultTexts: () => ({ defaultTexts: { announcement: '' }, isLoading: false, hasError: false }),
+}))
 vi.mock('../../components/MeetingDocumentsStep/MeetingDocumentsStep', () => ({
   default: ({ documents, onBack, children }) => (
     <section>

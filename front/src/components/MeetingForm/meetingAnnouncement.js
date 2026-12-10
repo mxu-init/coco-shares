@@ -29,7 +29,7 @@ const describePlace = (call) => {
 const describeCall = (ordinal, call) =>
   `en ${ordinal} convocatoria, el día ${formatDate(call.date)}, a las ${call.time} h, ${describePlace(call)}`
 
-const describeCalls = (form) => {
+export const describeCalls = (form) => {
   const firstCall = describeCall(FIRST_CALL_ORDINAL, form.first_call)
   if (isCallEmpty(form.second_call)) return firstCall
   return `${firstCall}, y ${describeCall(SECOND_CALL_ORDINAL, form.second_call)}`
@@ -40,3 +40,20 @@ export const buildMeetingTitle = (form) =>
 
 export const fillAnnouncement = (template, form) =>
   template.replaceAll(TYPE_MARK, MEETING_TYPE_NAMES[form.type]).replaceAll(CALLS_MARK, describeCalls(form))
+
+export const regenerateTexts = (template, form) => ({
+  ...form,
+  title: buildMeetingTitle(form),
+  announcement: fillAnnouncement(template, form),
+})
+
+export const updateCallsInTexts = (form, previousForm) => {
+  const previousCalls = describeCalls(previousForm)
+  if (!form.announcement.includes(previousCalls)) return null
+  const previousTitle = buildMeetingTitle(previousForm)
+  return {
+    ...form,
+    title: form.title === previousTitle ? buildMeetingTitle(form) : form.title,
+    announcement: form.announcement.replace(previousCalls, describeCalls(form)),
+  }
+}

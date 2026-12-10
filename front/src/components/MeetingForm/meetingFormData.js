@@ -17,6 +17,7 @@ const madridDateTimeFormat = new Intl.DateTimeFormat('en-CA', {
 export const ORDINARY = 'ordinary'
 export const EXTRAORDINARY = 'extraordinary'
 
+const CALL_NAMES = ['first_call', 'second_call']
 const EMPTY_CALL = { date: '', time: '', location: '', online_url: '' }
 
 export const EMPTY_MEETING_FORM = {
@@ -82,6 +83,9 @@ export const isSameMeetingForm = (form, savedForm) => JSON.stringify(form) === J
 
 export const isSameCall = (call, savedCall) =>
   Object.keys(EMPTY_CALL).every((field) => call[field].trim() === savedCall[field].trim())
+
+export const haveCallsChanged = (form, savedForm) =>
+  CALL_NAMES.some((callName) => !isSameCall(form[callName], savedForm[callName]))
 
 export const buildMeetingUpdateData = (form, savedForm) => {
   const { first_call: firstCall, second_call: secondCall, ...meetingData } = buildMeetingData(form)

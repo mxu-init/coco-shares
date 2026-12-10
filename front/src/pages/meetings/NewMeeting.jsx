@@ -60,6 +60,7 @@ function NewMeeting() {
       return (
         <MeetingForm
           initialForm={buildMeetingForm(savedMeeting)}
+          announcementTemplate={defaultTexts.announcement}
           isEditing
           steps={MEETING_WIZARD_STEPS}
           initialStep={DATA_STEP}

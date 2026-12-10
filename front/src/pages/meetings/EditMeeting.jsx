@@ -8,6 +8,7 @@ import MeetingReviewStep from '../../components/MeetingReviewStep/MeetingReviewS
 import MeetingStatusActions from '../../components/MeetingStatusActions/MeetingStatusActions'
 import { buildMeetingForm, isSameMeetingForm } from '../../components/MeetingForm/meetingFormData'
 import { CALLS_STEP, DATA_STEP, MEETING_WIZARD_STEPS, SAVE_AND_CONTINUE_LABEL } from '../../components/MeetingStepper/meetingSteps'
+import { useMeetingDefaultTexts } from '../../hooks/useMeetingDefaultTexts'
 import { fetchMeeting, updateMeeting } from '../../services/meetingService'
 import { MEETINGS_MANAGEMENT_PATH } from '../management/managementSections'
 import { WIZARD_STAGES } from './meetingWizardStages'
@@ -18,6 +19,7 @@ const HISTORIC_MEETING_MESSAGE = 'Las juntas históricas no se pueden editar. Pu
 const UNSAVED_CHANGES_HINT = 'Guarde los cambios antes de publicar o despublicar la junta.'
 
 function MeetingEditor({ meeting, onSubmit, onStatusChange, onFinish, onPublished }) {
+  const { defaultTexts } = useMeetingDefaultTexts()
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false)
   const [stage, setStage] = useState(WIZARD_STAGES.FORM)
   const [formStep, setFormStep] = useState(CALLS_STEP)
@@ -58,6 +60,7 @@ function MeetingEditor({ meeting, onSubmit, onStatusChange, onFinish, onPublishe
     return (
       <MeetingForm
         initialForm={savedForm}
+        announcementTemplate={defaultTexts.announcement}
         isEditing
         isTypeLocked={meeting.phase === MEETING_PHASES.CURRENT}
         steps={MEETING_WIZARD_STEPS}

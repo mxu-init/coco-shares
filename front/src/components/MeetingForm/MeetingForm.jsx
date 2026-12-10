@@ -1,9 +1,22 @@
 import { useState } from 'react'
-import { Alert, Box, Button, Grid, MenuItem, TextField, Typography } from '@mui/material'
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogContentText,
+  DialogTitle,
+  Grid,
+  MenuItem,
+  TextField,
+  Typography,
+} from '@mui/material'
 import MeetingStepper from '../MeetingStepper/MeetingStepper'
 import { CALLS_STEP, DATA_STEP, MEETING_FORM_STEPS } from '../MeetingStepper/meetingSteps'
-import { buildMeetingTitle, fillAnnouncement } from './meetingAnnouncement'
-import { EXTRAORDINARY, ORDINARY, buildMeetingData, buildMeetingUpdateData } from './meetingFormData'
+import { buildMeetingTitle, fillAnnouncement, regenerateTexts, updateCallsInTexts } from './meetingAnnouncement'
+import { EXTRAORDINARY, ORDINARY, buildMeetingData, buildMeetingUpdateData, haveCallsChanged } from './meetingFormData'
 import { validateCallsStep, validateDataStep } from './meetingFormValidation'
 
 const FULL_WIDTH = 12
@@ -25,6 +38,33 @@ const CALL_GROUPS = [
   { name: 'first_call', legend: '1.ª convocatoria' },
   { name: 'second_call', legend: '2.ª convocatoria (opcional)' },
 ]
+
+const REGENERATE_DIALOG_TITLE_ID = 'regenerate-announcement-title'
+const CALLS_UPDATED_NOTICE =
+  'Se han actualizado las fechas, las horas y el lugar en el anuncio. El resto del texto no ha cambiado.'
+const REVIEW_CALLS_NOTICE = 'Revise que las fechas, las horas y el lugar del anuncio coinciden con las convocatorias.'
+
+function RegenerateAnnouncementDialog({ canRegenerate, onKeep, onRegenerate }) {
+  return (
+    <Dialog open onClose={onKeep} aria-labelledby={REGENERATE_DIALOG_TITLE_ID}>
+      <DialogTitle id={REGENERATE_DIALOG_TITLE_ID}>¿Regenerar el anuncio con las nuevas convocatorias?</DialogTitle>
+      <DialogContent>
+        <DialogContentText>
+          Las fechas del anuncio se han cambiado a mano, así que no se pueden actualizar por separado. Si lo regenera,
+          el título y el anuncio se volverán a escribir con la plantilla y se perderán los cambios hechos a mano.
+        </DialogContentText>
+      </DialogContent>
+      <DialogActions>
+        <Button onClick={onKeep}>Mantener el texto</Button>
+        {canRegenerate && (
+          <Button variant="contained" onClick={onRegenerate}>
+            Regenerar el anuncio
+          </Button>
+        )}
+      </DialogActions>
+    </Dialog>
+  )
+}
 
 const hasErrors = (errors) => Object.keys(errors).length > 0
 
@@ -79,6 +119,9 @@ function MeetingForm({
   const [fieldErrors, setFieldErrors] = useState({})
   const [errorMessage, setErrorMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [textsCallsForm, setTextsCallsForm] = useState(initialForm)
+  const [textsNotice, setTextsNotice] = useState(null)
+  const [isRegenerateDialogOpen, setIsRegenerateDialogOpen] = useState(false)
 
   const changeForm = (nextForm) => {
     setForm(nextForm)
@@ -119,8 +162,31 @@ function MeetingForm({
     const errors = validateCallsStep(form, savedForm)
     setFieldErrors(errors)
     if (hasErrors(errors)) return
-    changeForm(fillGeneratedTexts(form))
     setActiveStep(DATA_STEP)
+    if (!isEditing) {
+      changeForm(fillGeneratedTexts(form))
+      return
+    }
+    if (!haveCallsChanged(form, textsCallsForm)) return
+    const updatedForm = updateCallsInTexts(form, textsCallsForm)
+    setTextsCallsForm(form)
+    if (updatedForm) {
+      changeForm(updatedForm)
+      setTextsNotice(CALLS_UPDATED_NOTICE)
+      return
+    }
+    setIsRegenerateDialogOpen(true)
+  }
+
+  const keepTexts = () => {
+    setIsRegenerateDialogOpen(false)
+    setTextsNotice(REVIEW_CALLS_NOTICE)
+  }
+
+  const regenerateAnnouncement = () => {
+    setIsRegenerateDialogOpen(false)
+    changeForm(regenerateTexts(announcementTemplate, form))
+    setTextsNotice(null)
   }
 
   const saveMeeting = async () => {
@@ -158,6 +224,11 @@ function MeetingForm({
         </Grid>
       ) : (
         <Grid container spacing={2}>
+          {textsNotice && (
+            <Grid size={FULL_WIDTH}>
+              <Alert severity="info">{textsNotice}</Alert>
+            </Grid>
+          )}
           <Grid size={HALF_WIDTH}>
             <TextField select fullWidth label="Tipo de junta" name="type" value={form.type} onChange={updateType} disabled={isTypeLocked}>
               {TYPE_OPTIONS.map((option) => (
@@ -181,9 +252,22 @@ function MeetingForm({
         </Grid>
       )}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
+      {isRegenerateDialogOpen && (
+        <RegenerateAnnouncementDialog
+          canRegenerate={Boolean(announcementTemplate)}
+          onKeep={keepTexts}
+          onRegenerate={regenerateAnnouncement}
+        />
+      )}
       <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
         {activeStep === DATA_STEP && (
-          <Button variant="outlined" onClick={() => setActiveStep(CALLS_STEP)}>
+          <Button
+            variant="outlined"
+            onClick={() => {
+              setTextsNotice(null)
+              setActiveStep(CALLS_STEP)
+            }}
+          >
             Anterior
           </Button>
         )}
