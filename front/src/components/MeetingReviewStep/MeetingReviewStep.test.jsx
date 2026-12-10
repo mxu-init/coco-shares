@@ -50,7 +50,25 @@ describe('MeetingReviewStep', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Publicar junta' }))
 
     await vi.waitFor(() => expect(onPublished).toHaveBeenCalledWith(publishedMeeting))
-    expect(updateMeetingStatus).toHaveBeenCalledWith(8, 'published')
+    expect(updateMeetingStatus).toHaveBeenCalledWith(8, 'published', null)
+  })
+
+  it('sends the notice email when publishing with it', async () => {
+    updateMeetingStatus.mockResolvedValue({ ...DRAFT_MEETING, status: 'published' })
+    renderStep({ noticeEmail: { shouldSend: true, subject: ' Convocatoria ', body: 'Texto del correo' } })
+
+    expect(screen.getByText(/se enviará el correo de convocatoria a todos los accionistas/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Publicar junta' }))
+
+    await vi.waitFor(() =>
+      expect(updateMeetingStatus).toHaveBeenCalledWith(8, 'published', { subject: 'Convocatoria', body: 'Texto del correo' }),
+    )
+  })
+
+  it('says that the notice email will not be sent when it is unchecked', () => {
+    renderStep({ noticeEmail: { shouldSend: false, subject: 'Convocatoria', body: 'Texto' } })
+
+    expect(screen.getByText(/No se enviará el correo de convocatoria/)).toBeTruthy()
   })
 
   it('shows the error when the meeting cannot be published', async () => {

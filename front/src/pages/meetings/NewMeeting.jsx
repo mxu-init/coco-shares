@@ -4,13 +4,16 @@ import { Alert, Box, Button, LinearProgress, Typography } from '@mui/material'
 import BackButton from '../../components/BackButton/BackButton'
 import MeetingDocumentsStep from '../../components/MeetingDocumentsStep/MeetingDocumentsStep'
 import MeetingForm from '../../components/MeetingForm/MeetingForm'
+import MeetingNoticeEmailStep from '../../components/MeetingNoticeEmailStep/MeetingNoticeEmailStep'
 import MeetingReviewStep from '../../components/MeetingReviewStep/MeetingReviewStep'
+import { buildDefaultNoticeEmail, haveNoticeTextsChanged } from '../../components/MeetingNoticeEmail/meetingNoticeEmail'
 import { DATA_STEP, MEETING_WIZARD_STEPS, SAVE_AND_CONTINUE_LABEL } from '../../components/MeetingStepper/meetingSteps'
 import { EMPTY_MEETING_FORM, buildMeetingForm } from '../../components/MeetingForm/meetingFormData'
 import { useMeetingDefaultTexts } from '../../hooks/useMeetingDefaultTexts'
 import { createMeeting, updateMeeting } from '../../services/meetingService'
 import { MEETINGS_MANAGEMENT_PATH } from '../management/managementSections'
-import { MEETING_PAGE_SX, MEETING_STATUS_CHANGED_MESSAGES } from './meetingConfig'
+import { MEETING_PAGE_SX } from './meetingConfig'
+import { buildStatusChangeFeedback } from './meetingStatusFeedback'
 import { WIZARD_STAGES } from './meetingWizardStages'
 
 const DRAFT_SAVED_MESSAGE = 'La junta se ha guardado como borrador'
@@ -20,26 +23,40 @@ function NewMeeting() {
   const [savedMeeting, setSavedMeeting] = useState(null)
   const [documents, setDocuments] = useState([])
   const [stage, setStage] = useState(WIZARD_STAGES.FORM)
+  const [noticeEmail, setNoticeEmail] = useState(null)
   const { defaultTexts, isLoading, hasError } = useMeetingDefaultTexts()
   const navigate = useNavigate()
 
   const saveData = async (meetingData) => {
     const meeting = await (savedMeeting ? updateMeeting(savedMeeting.id, meetingData) : createMeeting(meetingData))
+    if (!savedMeeting || haveNoticeTextsChanged(meeting, savedMeeting)) setNoticeEmail(buildDefaultNoticeEmail(meeting))
     setSavedMeeting(meeting)
     setDocuments(meeting.documents)
     setStage(WIZARD_STAGES.DOCUMENTS)
   }
 
-  const goToManagement = (successMessage) => navigate(MEETINGS_MANAGEMENT_PATH, { state: { successMessage } })
+  const goToManagement = (feedback) => navigate(MEETINGS_MANAGEMENT_PATH, { state: { feedback } })
 
   const renderContent = () => {
     if (stage === WIZARD_STAGES.REVIEW) {
       return (
         <MeetingReviewStep
           meeting={{ ...savedMeeting, documents }}
+          noticeEmail={noticeEmail}
+          onBack={() => setStage(WIZARD_STAGES.NOTICE_EMAIL)}
+          onFinish={() => goToManagement({ severity: 'success', message: DRAFT_SAVED_MESSAGE })}
+          onPublished={(meeting) => goToManagement(buildStatusChangeFeedback(meeting))}
+        />
+      )
+    }
+    if (stage === WIZARD_STAGES.NOTICE_EMAIL) {
+      return (
+        <MeetingNoticeEmailStep
+          meeting={savedMeeting}
+          noticeEmail={noticeEmail}
+          onNoticeEmailChange={setNoticeEmail}
           onBack={() => setStage(WIZARD_STAGES.DOCUMENTS)}
-          onFinish={() => goToManagement(DRAFT_SAVED_MESSAGE)}
-          onPublished={(meeting) => goToManagement(MEETING_STATUS_CHANGED_MESSAGES[meeting.status])}
+          onNext={() => setStage(WIZARD_STAGES.REVIEW)}
         />
       )
     }
@@ -52,7 +69,7 @@ function NewMeeting() {
           onDocumentsChange={setDocuments}
           onBack={() => setStage(WIZARD_STAGES.FORM)}
         >
-          <Button variant="contained" onClick={() => setStage(WIZARD_STAGES.REVIEW)}>
+          <Button variant="contained" onClick={() => setStage(WIZARD_STAGES.NOTICE_EMAIL)}>
             Siguiente
           </Button>
         </MeetingDocumentsStep>

@@ -9,11 +9,14 @@ import {
   DialogContentText,
   DialogTitle,
   IconButton,
+  LinearProgress,
 } from '@mui/material'
 import PublishOutlined from '@mui/icons-material/PublishOutlined'
 import UnpublishedOutlined from '@mui/icons-material/UnpublishedOutlined'
-import { updateMeetingStatus } from '../../services/meetingService'
+import { fetchMeeting, updateMeetingStatus } from '../../services/meetingService'
 import { MEETING_STATUS, getMeetingStatus } from '../../pages/meetings/meetingConfig'
+import MeetingNoticeEmailFields from '../MeetingNoticeEmail/MeetingNoticeEmailFields'
+import { buildDefaultNoticeEmail, buildNoticeData, isNoticeEmailComplete } from '../MeetingNoticeEmail/meetingNoticeEmail'
 
 const STATUS_ACTIONS = {
   [MEETING_STATUS.DRAFT]: {
@@ -32,10 +35,15 @@ const STATUS_ACTIONS = {
   },
 }
 
+const hasMeetingTexts = (meeting) => meeting.announcement !== undefined
+
 function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = false, isDisabled = false }) {
   const [isDialogOpen, setIsDialogOpen] = useState(false)
   const [isWorking, setIsWorking] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
+  const [noticeSource, setNoticeSource] = useState(null)
+  const [noticeEmail, setNoticeEmail] = useState(null)
+  const isPublishing = getMeetingStatus(meeting) === MEETING_STATUS.DRAFT
   const action = STATUS_ACTIONS[getMeetingStatus(meeting)]
   const { Icon } = action
   const titleId = `meeting-status-title-${meeting.id}`
@@ -48,7 +56,7 @@ function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = f
     setErrorMessage(null)
     setIsWorking(true)
     try {
-      onMeetingChange(await updateMeetingStatus(meeting.id, action.newStatus))
+      onMeetingChange(await updateMeetingStatus(meeting.id, action.newStatus, buildNoticeData(noticeEmail)))
     } catch (error) {
       reportError(error.message)
     } finally {
@@ -56,7 +64,34 @@ function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = f
     }
   }
 
-  const openDialog = () => setIsDialogOpen(true)
+  const loadNoticeEmail = async () => {
+    setNoticeEmail(null)
+    try {
+      const source = hasMeetingTexts(meeting) ? meeting : await fetchMeeting(meeting.id)
+      setNoticeSource(source)
+      setNoticeEmail(buildDefaultNoticeEmail(source))
+    } catch (error) {
+      setIsDialogOpen(false)
+      reportError(error.message)
+    }
+  }
+
+  const openDialog = () => {
+    setIsDialogOpen(true)
+    if (isPublishing) loadNoticeEmail()
+  }
+
+  const renderNoticeEmail = () => {
+    if (!isPublishing) return null
+    if (!noticeEmail) return <LinearProgress aria-label="Cargando el correo de convocatoria" sx={{ mt: 2 }} />
+    return (
+      <Box sx={{ mt: 2 }}>
+        <MeetingNoticeEmailFields meeting={noticeSource} noticeEmail={noticeEmail} onChange={setNoticeEmail} />
+      </Box>
+    )
+  }
+
+  const canConfirm = !isPublishing || (noticeEmail !== null && isNoticeEmailComplete(noticeEmail))
 
   const trigger = isCompact ? (
     <IconButton aria-label={`${action.label} ${meeting.title}`} disabled={isWorking || isDisabled} onClick={openDialog}>
@@ -79,16 +114,19 @@ function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = f
       <Dialog
         open={isDialogOpen}
         onClose={() => setIsDialogOpen(false)}
+        fullWidth={isPublishing}
+        maxWidth={isPublishing ? 'md' : 'sm'}
         aria-labelledby={titleId}
         aria-describedby={descriptionId}
       >
         <DialogTitle id={titleId}>{action.title}</DialogTitle>
         <DialogContent>
           <DialogContentText id={descriptionId}>{action.description}</DialogContentText>
+          {renderNoticeEmail()}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setIsDialogOpen(false)}>Cancelar</Button>
-          <Button variant="contained" onClick={confirmAction}>
+          <Button variant="contained" onClick={confirmAction} disabled={!canConfirm}>
             {action.label}
           </Button>
         </DialogActions>

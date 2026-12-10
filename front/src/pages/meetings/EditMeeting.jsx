@@ -4,7 +4,9 @@ import { Alert, Box, Button, LinearProgress, Typography } from '@mui/material'
 import BackButton from '../../components/BackButton/BackButton'
 import MeetingDocumentsStep from '../../components/MeetingDocumentsStep/MeetingDocumentsStep'
 import MeetingForm from '../../components/MeetingForm/MeetingForm'
+import MeetingNoticeEmailStep from '../../components/MeetingNoticeEmailStep/MeetingNoticeEmailStep'
 import MeetingReviewStep from '../../components/MeetingReviewStep/MeetingReviewStep'
+import { buildDefaultNoticeEmail } from '../../components/MeetingNoticeEmail/meetingNoticeEmail'
 import MeetingStatusActions from '../../components/MeetingStatusActions/MeetingStatusActions'
 import { buildMeetingForm, isSameMeetingForm } from '../../components/MeetingForm/meetingFormData'
 import { CALLS_STEP, DATA_STEP, MEETING_WIZARD_STEPS, SAVE_AND_CONTINUE_LABEL } from '../../components/MeetingStepper/meetingSteps'
@@ -12,7 +14,8 @@ import { useMeetingDefaultTexts } from '../../hooks/useMeetingDefaultTexts'
 import { fetchMeeting, updateMeeting } from '../../services/meetingService'
 import { MEETINGS_MANAGEMENT_PATH } from '../management/managementSections'
 import { WIZARD_STAGES } from './meetingWizardStages'
-import { MEETING_PAGE_SX, MEETING_PHASES, MEETING_SAVED_MESSAGE, MEETING_STATUS_CHANGED_MESSAGES } from './meetingConfig'
+import { MEETING_PAGE_SX, MEETING_PHASES, MEETING_SAVED_MESSAGE } from './meetingConfig'
+import { buildStatusChangeFeedback } from './meetingStatusFeedback'
 
 const MEETING_NOT_FOUND_MESSAGE = 'La junta que busca no existe o ya no está disponible.'
 const HISTORIC_MEETING_MESSAGE = 'Las juntas históricas no se pueden editar. Puede añadir documentos desde su ficha.'
@@ -24,12 +27,19 @@ function MeetingEditor({ meeting, onSubmit, onStatusChange, onFinish, onPublishe
   const [stage, setStage] = useState(WIZARD_STAGES.FORM)
   const [formStep, setFormStep] = useState(CALLS_STEP)
   const [documents, setDocuments] = useState(meeting.documents)
+  const [noticeEmail, setNoticeEmail] = useState(null)
   const savedForm = buildMeetingForm(meeting)
 
   const saveAndContinue = async (meetingData) => {
     await onSubmit(meetingData)
     setHasUnsavedChanges(false)
+    setNoticeEmail(null)
     setStage(WIZARD_STAGES.DOCUMENTS)
+  }
+
+  const goToNoticeEmail = () => {
+    setNoticeEmail((currentNoticeEmail) => currentNoticeEmail ?? buildDefaultNoticeEmail(meeting))
+    setStage(WIZARD_STAGES.NOTICE_EMAIL)
   }
 
   const backToForm = () => {
@@ -42,16 +52,28 @@ function MeetingEditor({ meeting, onSubmit, onStatusChange, onFinish, onPublishe
       return (
         <MeetingReviewStep
           meeting={{ ...meeting, documents }}
-          onBack={() => setStage(WIZARD_STAGES.DOCUMENTS)}
+          noticeEmail={noticeEmail}
+          onBack={() => setStage(WIZARD_STAGES.NOTICE_EMAIL)}
           onFinish={onFinish}
           onPublished={onPublished}
+        />
+      )
+    }
+    if (stage === WIZARD_STAGES.NOTICE_EMAIL) {
+      return (
+        <MeetingNoticeEmailStep
+          meeting={meeting}
+          noticeEmail={noticeEmail}
+          onNoticeEmailChange={setNoticeEmail}
+          onBack={() => setStage(WIZARD_STAGES.DOCUMENTS)}
+          onNext={() => setStage(WIZARD_STAGES.REVIEW)}
         />
       )
     }
     if (stage === WIZARD_STAGES.DOCUMENTS) {
       return (
         <MeetingDocumentsStep meetingId={meeting.id} documents={documents} onDocumentsChange={setDocuments} onBack={backToForm}>
-          <Button variant="contained" onClick={() => setStage(WIZARD_STAGES.REVIEW)}>
+          <Button variant="contained" onClick={goToNoticeEmail}>
             Siguiente
           </Button>
         </MeetingDocumentsStep>
@@ -101,7 +123,7 @@ function EditMeeting() {
   const [result, setResult] = useState(null)
   const navigate = useNavigate()
   const [reloadVersion, setReloadVersion] = useState(0)
-  const [statusMessage, setStatusMessage] = useState(null)
+  const [statusFeedback, setStatusFeedback] = useState(null)
 
   useEffect(() => {
     let isCurrentRequest = true
@@ -120,17 +142,17 @@ function EditMeeting() {
   }, [meetingId, reloadVersion])
 
   const changeMeetingStatus = (updatedMeeting) => {
-    setStatusMessage(MEETING_STATUS_CHANGED_MESSAGES[updatedMeeting.status])
+    setStatusFeedback(buildStatusChangeFeedback(updatedMeeting))
     setReloadVersion((version) => version + 1)
   }
 
   const saveMeeting = async (meetingData) => {
     await updateMeeting(meetingId, meetingData)
-    setStatusMessage(null)
+    setStatusFeedback(null)
     setReloadVersion((version) => version + 1)
   }
 
-  const goToManagement = (successMessage) => navigate(MEETINGS_MANAGEMENT_PATH, { state: { successMessage } })
+  const goToManagement = (feedback) => navigate(MEETINGS_MANAGEMENT_PATH, { state: { feedback } })
 
   return (
     <Box sx={MEETING_PAGE_SX}>
@@ -138,9 +160,9 @@ function EditMeeting() {
       <Typography variant="h3" component="h2" sx={{ mb: 3 }}>
         Editar junta
       </Typography>
-      {statusMessage && (
-        <Alert severity="success" sx={{ mb: 3 }}>
-          {statusMessage}
+      {statusFeedback && (
+        <Alert severity={statusFeedback.severity} sx={{ mb: 3 }}>
+          {statusFeedback.message}
         </Alert>
       )}
       <EditMeetingContent
@@ -148,8 +170,8 @@ function EditMeeting() {
         result={result}
         onSubmit={saveMeeting}
         onStatusChange={changeMeetingStatus}
-        onFinish={() => goToManagement(MEETING_SAVED_MESSAGE)}
-        onPublished={(meeting) => goToManagement(MEETING_STATUS_CHANGED_MESSAGES[meeting.status])}
+        onFinish={() => goToManagement({ severity: 'success', message: MEETING_SAVED_MESSAGE })}
+        onPublished={(meeting) => goToManagement(buildStatusChangeFeedback(meeting))}
       />
     </Box>
   )

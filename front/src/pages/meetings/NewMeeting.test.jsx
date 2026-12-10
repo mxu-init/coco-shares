@@ -35,11 +35,22 @@ vi.mock('../../components/MeetingDocumentsStep/MeetingDocumentsStep', () => ({
     </div>
   ),
 }))
+vi.mock('../../components/MeetingNoticeEmailStep/MeetingNoticeEmailStep', () => ({
+  default: ({ noticeEmail, onNoticeEmailChange, onBack, onNext }) => (
+    <div>
+      <p>{`Asunto del correo: ${noticeEmail.subject}`}</p>
+      <button onClick={() => onNoticeEmailChange({ ...noticeEmail, subject: 'Asunto editado' })}>Editar asunto</button>
+      <button onClick={onBack}>Volver a documentos desde el correo</button>
+      <button onClick={onNext}>Ir a revisar</button>
+    </div>
+  ),
+}))
 vi.mock('../../components/MeetingReviewStep/MeetingReviewStep', () => ({
-  default: ({ meeting, onBack, onFinish, onPublished }) => (
+  default: ({ meeting, noticeEmail, onBack, onFinish, onPublished }) => (
     <div>
       <p>{`Revisión de ${meeting.title} con ${meeting.documents.length} documentos`}</p>
-      <button onClick={onBack}>Volver a documentos</button>
+      <p>{`Correo en revisión: ${noticeEmail.subject}`}</p>
+      <button onClick={onBack}>Volver al correo</button>
       <button onClick={() => onFinish(meeting)}>Guardar borrador</button>
       <button onClick={() => onPublished({ ...meeting, status: 'published' })}>Publicar junta</button>
     </div>
@@ -62,7 +73,7 @@ const DRAFT_MEETING = {
 
 function ManagementPage() {
   const location = useLocation()
-  return <p>{`Gestión: ${location.state.successMessage}`}</p>
+  return <p>{`Gestión: ${location.state.feedback.message}`}</p>
 }
 
 const renderPage = () =>
@@ -86,15 +97,16 @@ const goToReview = async () => {
   await saveDraft()
   fireEvent.click(screen.getByRole('button', { name: 'Simular subida' }))
   fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Ir a revisar' }))
 }
 
 describe('NewMeeting', () => {
   beforeEach(() => vi.clearAllMocks())
   afterEach(cleanup)
 
-  it('shows the four steps of the wizard', () => {
+  it('shows the five steps of the wizard', () => {
     renderPage()
-    expect(screen.getByText('Pasos: Convocatorias, Datos de la junta, Documentos, Revisar y publicar')).toBeTruthy()
+    expect(screen.getByText('Pasos: Convocatorias, Datos de la junta, Documentos, Correo de convocatoria, Revisar y publicar')).toBeTruthy()
   })
 
   it('saves the draft and moves to the documents step of the new meeting', async () => {
@@ -124,8 +136,20 @@ describe('NewMeeting', () => {
     await goToReview()
 
     expect(screen.getByText('Revisión de Junta nueva con 2 documentos')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Volver a documentos' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Volver al correo' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Volver a documentos desde el correo' }))
     expect(screen.getByText('Documentos de la junta 8: Boletín de representación (en blanco), Orden del día')).toBeTruthy()
+  })
+
+  it('prepares the notice email from the saved meeting and keeps its changes until the review', async () => {
+    await saveDraft()
+    fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+
+    expect(screen.getByText('Asunto del correo: Convocatoria: Junta nueva')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar asunto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a revisar' }))
+
+    expect(screen.getByText('Correo en revisión: Asunto editado')).toBeTruthy()
   })
 
   it('goes back to the meetings list with the draft message when keeping the draft', async () => {

@@ -22,6 +22,15 @@ vi.mock('../../components/MeetingDocumentsStep/MeetingDocumentsStep', () => ({
     </section>
   ),
 }))
+vi.mock('../../components/MeetingNoticeEmailStep/MeetingNoticeEmailStep', () => ({
+  default: ({ noticeEmail, onNext }) => (
+    <section>
+      <h3>Correo de convocatoria</h3>
+      <p>{`Asunto del correo: ${noticeEmail.subject}`}</p>
+      <button onClick={onNext}>Ir a revisar</button>
+    </section>
+  ),
+}))
 vi.mock('../../components/MeetingReviewStep/MeetingReviewStep', () => ({
   default: ({ meeting, onFinish, onPublished }) => (
     <section>
@@ -116,6 +125,8 @@ describe('EditMeeting', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar y continuar' }))
     await screen.findByText('Orden del día')
     fireEvent.click(screen.getByRole('button', { name: 'Siguiente' }))
+    expect(screen.getByText('Asunto del correo: Convocatoria: Junta General Ordinaria')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Ir a revisar' }))
   }
 
   it('reviews the meeting with its documents and goes back to the list with the saved message', async () => {
@@ -156,7 +167,7 @@ describe('EditMeeting', () => {
 
     expect(await screen.findByText('La junta se ha despublicado')).toBeTruthy()
     expect(await screen.findByRole('button', { name: 'Publicar' })).toBeTruthy()
-    expect(updateMeetingStatus).toHaveBeenCalledWith(7, 'draft')
+    expect(updateMeetingStatus).toHaveBeenCalledWith(7, 'draft', null)
   })
 
   it('does not show the form for a historic meeting', async () => {

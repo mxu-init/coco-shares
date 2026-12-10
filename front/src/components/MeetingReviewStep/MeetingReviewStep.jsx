@@ -7,14 +7,16 @@ import { updateMeetingStatus } from '../../services/meetingService'
 import { SHAREHOLDER_ROLE } from '../../userRoles'
 import MeetingAnnouncement from '../MeetingAnnouncement/MeetingAnnouncement'
 import MeetingOverview from '../MeetingOverview/MeetingOverview'
+import { buildNoticeData } from '../MeetingNoticeEmail/meetingNoticeEmail'
 import MeetingStepper from '../MeetingStepper/MeetingStepper'
 import { MEETING_WIZARD_STEPS, REVIEW_STEP } from '../MeetingStepper/meetingSteps'
 import { PREVIEW_AUDIENCES, PRIVATE_AUDIENCE, PUBLIC_AUDIENCE } from './meetingPreviewAudiences'
 
 const PREVIEW_TITLE_ID = 'meeting-preview-title'
 const PREVIEW_VIEWER = { role: SHAREHOLDER_ROLE }
-const BEFORE_PUBLISHING_TEXT =
-  'Al publicarla, la junta aparecerá en el anuncio público y en la zona privada. Pasará al histórico automáticamente cuando termine el día de su última convocatoria.'
+const ARCHIVE_TEXT = 'Pasará al histórico automáticamente cuando termine el día de su última convocatoria.'
+const PUBLISH_WITH_EMAIL_TEXT = `Al publicarla, la junta aparecerá en el anuncio público y en la zona privada, y se enviará el correo de convocatoria a todos los accionistas. ${ARCHIVE_TEXT}`
+const PUBLISH_WITHOUT_EMAIL_TEXT = `Al publicarla, la junta aparecerá en el anuncio público y en la zona privada. No se enviará el correo de convocatoria. ${ARCHIVE_TEXT}`
 
 function MeetingPreview({ meeting, audience }) {
   if (audience === PUBLIC_AUDIENCE) return <MeetingAnnouncement meeting={meeting} />
@@ -29,7 +31,7 @@ function MeetingPreview({ meeting, audience }) {
   )
 }
 
-function MeetingReviewStep({ meeting, onBack, onFinish, onPublished }) {
+function MeetingReviewStep({ meeting, noticeEmail, onBack, onFinish, onPublished }) {
   const [audience, setAudience] = useState(PUBLIC_AUDIENCE)
   const [isPublishing, setIsPublishing] = useState(false)
   const [errorMessage, setErrorMessage] = useState(null)
@@ -40,7 +42,7 @@ function MeetingReviewStep({ meeting, onBack, onFinish, onPublished }) {
     setErrorMessage(null)
     setIsPublishing(true)
     try {
-      onPublished(await updateMeetingStatus(meeting.id, MEETING_STATUS.PUBLISHED))
+      onPublished(await updateMeetingStatus(meeting.id, MEETING_STATUS.PUBLISHED, buildNoticeData(noticeEmail)))
     } catch (error) {
       setErrorMessage(error.message)
       setIsPublishing(false)
@@ -95,7 +97,7 @@ function MeetingReviewStep({ meeting, onBack, onFinish, onPublished }) {
           <Typography variant="subtitle2" component="p">
             Antes de publicar
           </Typography>
-          {BEFORE_PUBLISHING_TEXT}
+          {noticeEmail?.shouldSend ? PUBLISH_WITH_EMAIL_TEXT : PUBLISH_WITHOUT_EMAIL_TEXT}
         </Alert>
       )}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
