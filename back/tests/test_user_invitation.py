@@ -27,12 +27,20 @@ COMPLETION_DATA = {
 }
 
 
-def invite(client: TestClient, auth_headers, first_name: str, email: str, shareholder: dict | None = None):
+def invite(
+    client: TestClient,
+    auth_headers,
+    first_name: str,
+    email: str,
+    shareholder: dict | None = None,
+    tax_id: str | None = None,
+):
     user_data = {
         "role": "user",
         "person_type": "individual",
         "first_name": first_name,
         "email": email,
+        "tax_id": tax_id,
         "shareholder": shareholder,
     }
     return client.post(USERS_PATH, json=user_data, headers=auth_headers(UserRole.ADMIN))
@@ -59,6 +67,11 @@ def invited_user(client: TestClient, auth_headers, email: str) -> dict:
 @given(parsers.parse('an invited shareholder "{email}"'), target_fixture="invited_user")
 def invited_shareholder(client: TestClient, auth_headers, email: str) -> dict:
     return invite(client, auth_headers, "Ana", email, SHAREHOLDER_RECORD).json()
+
+
+@given(parsers.parse('an invited shareholder "{email}" with the tax id "{tax_id}"'), target_fixture="invited_user")
+def invited_shareholder_with_tax_id(client: TestClient, auth_headers, email: str, tax_id: str) -> dict:
+    return invite(client, auth_headers, "Ana", email, SHAREHOLDER_RECORD, tax_id).json()
 
 
 @given(parsers.parse('another user with the tax id "{tax_id}"'))
@@ -157,6 +170,13 @@ def check_activation_details(response) -> None:
     assert body["first_name"] == "Ana"
     assert body["needs_personal_data"] is True
     assert body["has_shareholder"] is True
+
+
+@then(parsers.parse('the activation details show the tax id "{tax_id}" and still ask for the personal data'))
+def check_partial_activation_details(response, tax_id: str) -> None:
+    body = response.json()
+    assert body["tax_id"] == tax_id
+    assert body["needs_personal_data"] is True
 
 
 @then(parsers.parse('the invited user has the tax id "{tax_id}"'))

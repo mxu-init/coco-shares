@@ -116,22 +116,21 @@ describe('UserForm', () => {
     expect(screen.getByText(/añade antes su ficha de accionista con representante/)).toBeTruthy()
   })
 
-  it('only asks for the name and the email when inviting a user', async () => {
+  it('shows every field but only requires the name and the email when inviting a user', async () => {
     const onSubmit = vi.fn().mockResolvedValue()
     const { container } = render(
       <UserForm
         initialForm={EMPTY_USER_FORM}
         submitLabel="Crear usuario"
         onSubmit={onSubmit}
-        personalDataMode={PERSONAL_DATA_MODES.HIDDEN}
+        personalDataMode={PERSONAL_DATA_MODES.OPTIONAL}
       />,
     )
 
-    expect(screen.queryByLabelText(/Apellidos/)).toBeNull()
-    expect(screen.queryByLabelText(/^NIF/)).toBeNull()
-    expect(screen.queryByLabelText(/Teléfono/)).toBeNull()
-    expect(screen.queryByLabelText(/Dirección/)).toBeNull()
-    expect(screen.getByText(/recibirá un correo con un enlace para completar sus datos/)).toBeTruthy()
+    expect(screen.getByLabelText(/Apellidos/).required).toBe(false)
+    expect(screen.getByLabelText(/^NIF/).required).toBe(false)
+    expect(screen.getByLabelText(/Teléfono/).required).toBe(false)
+    expect(screen.getByLabelText(/Dirección/).required).toBe(false)
 
     fillField(container, 'first_name', 'Ana')
     fillField(container, 'email', 'ana.lopez@correo.es')

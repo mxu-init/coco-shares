@@ -9,6 +9,12 @@ Feature: User invitation by email
     And the created user has no tax id
     And the activation email is sent to "ana.lopez@correo.es" with the link to the activation page
 
+  Scenario: The user only completes the data the admin left empty
+    Given an invited shareholder "ana.lopez@correo.es" with the tax id "12345678Z"
+    When the invited user opens the activation link
+    Then the response status is 200
+    And the activation details show the tax id "12345678Z" and still ask for the personal data
+
   Scenario: A shareholder can be invited without phone and address
     When an admin invites "Ana" with the email "ana.lopez@correo.es" and a shareholder record
     Then the response status is 201

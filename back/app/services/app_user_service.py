@@ -98,7 +98,9 @@ def create_user(db: Session, user_data: UserCreate) -> UserCreatedRead:
 
 
 def has_pending_personal_data(user: AppUser) -> bool:
-    return user.tax_id is None
+    is_missing_last_name = user.person_type == PersonType.INDIVIDUAL and not user.last_name
+    is_missing_contact = user.shareholder is not None and not (user.phone and user.address)
+    return user.tax_id is None or is_missing_last_name or is_missing_contact
 
 
 def complete_personal_data(db: Session, user: AppUser, completion_data: ActivationPersonalData) -> None:

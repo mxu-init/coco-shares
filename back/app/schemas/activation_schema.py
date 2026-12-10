@@ -34,5 +34,6 @@ class ActivationDetailsRead(BaseModel):
     needs_personal_data: bool
     has_shareholder: bool
     last_name: str | None
+    tax_id: str | None
     phone: str | None
     address: str | None

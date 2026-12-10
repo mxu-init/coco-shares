@@ -22,6 +22,7 @@ def get_activation_details(db: Session, token: str) -> ActivationDetailsRead:
         needs_personal_data=app_user_service.has_pending_personal_data(user),
         has_shareholder=user.shareholder is not None,
         last_name=user.last_name,
+        tax_id=user.tax_id,
         phone=user.phone,
         address=user.address,
     )

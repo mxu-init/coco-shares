@@ -8,7 +8,7 @@ const valueOrNull = (value) => value.trim() || null
 
 export const buildActivationForm = (details) => ({
   last_name: valueOrEmpty(details.last_name),
-  tax_id: '',
+  tax_id: valueOrEmpty(details.tax_id),
   phone: valueOrEmpty(details.phone),
   address: valueOrEmpty(details.address),
   password: '',

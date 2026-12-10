@@ -2,7 +2,6 @@ import { INDIVIDUAL, LEGAL_ENTITY } from '../../personTypes'
 import { SHAREHOLDER_ROLE } from '../../userRoles'
 
 export const PERSONAL_DATA_MODES = {
-  HIDDEN: 'hidden',
   OPTIONAL: 'optional',
   REQUIRED: 'required',
 }

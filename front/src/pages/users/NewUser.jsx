@@ -7,6 +7,9 @@ import { EMPTY_USER_FORM, PERSONAL_DATA_MODES } from '../../components/UserForm/
 import { createUser } from '../../services/userService'
 import { USERS_ROUTE, USER_PAGE_SX } from './userConfig'
 
+const INVITATION_HINT =
+  'Solo son obligatorios el nombre y el correo. El usuario recibirá un correo con un enlace para completar los datos que falten y elegir su contraseña.'
+
 const buildEmailFailedWarning = (email) =>
   `No se ha podido enviar el correo de activación a ${email}. Copie el enlace y compártalo con el usuario.`
 
@@ -27,6 +30,9 @@ function NewUser() {
       <Typography variant="h3" component="h2" sx={{ mb: 3 }}>
         Nuevo usuario
       </Typography>
+      <Alert severity="info" sx={{ mb: 3 }}>
+        {INVITATION_HINT}
+      </Alert>
       {createdUser?.activation_email_sent && (
         <Alert severity="success" sx={{ mb: 3 }}>
           {`Usuario creado. Se ha enviado el enlace de activación a ${createdUser.email}.`}
@@ -37,7 +43,7 @@ function NewUser() {
         initialForm={EMPTY_USER_FORM}
         submitLabel="Crear usuario"
         onSubmit={saveUser}
-        personalDataMode={PERSONAL_DATA_MODES.HIDDEN}
+        personalDataMode={PERSONAL_DATA_MODES.OPTIONAL}
       />
       {hasEmailFailed && (
         <ActivationLinkDialog

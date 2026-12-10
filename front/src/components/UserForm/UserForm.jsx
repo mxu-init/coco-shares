@@ -30,9 +30,6 @@ const LEGAL_ENTITY_SHAREHOLDER_HELPER = 'Obligatoria para una persona jurídica'
 const LEGAL_ENTITY_UNAVAILABLE_HELPER =
   'Para que sea persona jurídica, añade antes su ficha de accionista con representante desde el detalle del usuario'
 
-const INVITATION_HINT =
-  'El usuario recibirá un correo con un enlace para completar sus datos (apellidos, NIF, teléfono y dirección) y elegir su contraseña.'
-
 const FULL_WIDTH = 12
 const PERSON_TYPE_ALIGNMENT_SX = { display: 'flex', justifyContent: { xs: 'flex-start', md: 'flex-end' } }
 const PERSON_TYPE_LABEL_SX = { textAlign: { xs: 'left', md: 'right' } }
@@ -94,7 +91,6 @@ function UserForm({
   const effectiveForm = applyPersonTypeRules(form)
   const isIndividual = form.person_type === INDIVIDUAL
   const isLegalEntity = form.person_type === LEGAL_ENTITY
-  const showsPersonalData = personalDataMode !== PERSONAL_DATA_MODES.HIDDEN
   const requiresPersonalData = personalDataMode === PERSONAL_DATA_MODES.REQUIRED
 
   const updateField = (event) => {
@@ -138,11 +134,11 @@ function UserForm({
           </FormControl>
         </Grid>
         <FormField size={isIndividual ? FIELD_SIZES.firstName : FULL_WIDTH} label={isIndividual ? 'Nombre' : 'Razón social'} name="first_name" required value={form.first_name} onChange={updateField} />
-        {showsPersonalData && isIndividual && <FormField size={FIELD_SIZES.lastName} label="Apellidos" name="last_name" required={requiresPersonalData} value={form.last_name} onChange={updateField} />}
-        {showsPersonalData && <FormField size={FIELD_SIZES.taxId} label="NIF" name="tax_id" required={requiresPersonalData} value={form.tax_id} onChange={updateField} />}
-        {showsPersonalData && <FormField size={FIELD_SIZES.phone} label="Teléfono" name="phone" type="tel" required={requiresPersonalData && effectiveForm.has_shareholder} value={form.phone} onChange={updateField} />}
+        {isIndividual && <FormField size={FIELD_SIZES.lastName} label="Apellidos" name="last_name" required={requiresPersonalData} value={form.last_name} onChange={updateField} />}
+        <FormField size={FIELD_SIZES.taxId} label="NIF" name="tax_id" required={requiresPersonalData} value={form.tax_id} onChange={updateField} />
+        <FormField size={FIELD_SIZES.phone} label="Teléfono" name="phone" type="tel" required={requiresPersonalData && effectiveForm.has_shareholder} value={form.phone} onChange={updateField} />
         <FormField size={FIELD_SIZES.email} label="Correo electrónico" name="email" type="email" required value={form.email} onChange={updateField} />
-        {showsPersonalData && <FormField size={FIELD_SIZES.address} label="Dirección" name="address" required={requiresPersonalData && effectiveForm.has_shareholder} value={form.address} onChange={updateField} />}
+        <FormField size={FIELD_SIZES.address} label="Dirección" name="address" required={requiresPersonalData && effectiveForm.has_shareholder} value={form.address} onChange={updateField} />
         {includesShareholder && (
           <Grid size={FULL_WIDTH}>
             <FormControlLabel
@@ -154,7 +150,6 @@ function UserForm({
         )}
       </Grid>
       {includesShareholder && effectiveForm.has_shareholder && <ShareholderFields form={form} onChange={updateField} isLegalEntity={isLegalEntity} />}
-      {!showsPersonalData && <Alert severity="info">{INVITATION_HINT}</Alert>}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
       <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ justifySelf: { xs: 'stretch', md: 'end' } }}>
         {submitLabel}
