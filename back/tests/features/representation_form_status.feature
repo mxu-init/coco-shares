@@ -60,3 +60,16 @@ Feature: Check my representation form
     When a user without shareholder record checks the representation form of that meeting
     Then the response status is 403
     And the response detail is "Solo los accionistas pueden enviar el boletín de representación"
+
+  Scenario Outline: An admin or manager with a shareholder record can check it
+    Given a "<role>" with a shareholder record is logged in
+    And a current meeting whose first call is in 30 days
+    When the shareholder checks the representation form of that meeting
+    Then the response status is 200
+    And the representation form status is "pending"
+    And the shareholder can submit the representation form
+
+    Examples:
+      | role    |
+      | admin   |
+      | manager |

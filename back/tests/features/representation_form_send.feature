@@ -69,10 +69,24 @@ Feature: Send the representation form
     Then the response status is 403
     And the response detail is "Solo los accionistas pueden enviar el boletín de representación"
 
-  Scenario Outline: Only the user role can send it
+  Scenario Outline: An admin or manager with a shareholder record can send it
+    Given a "<role>" with a shareholder record is logged in
+    And a current meeting whose first call is in 30 days
+    When the shareholder sends a signed PDF for that meeting
+    Then the response status is 201
+    And the representation form is registered as "sent"
+    And the company receives the PDF by email
+
+    Examples:
+      | role    |
+      | admin   |
+      | manager |
+
+  Scenario Outline: An admin or manager without shareholder record cannot send it
     Given a current meeting whose first call is in 30 days
     When a "<role>" sends a signed PDF for that meeting
     Then the response status is 403
+    And the response detail is "Solo los accionistas pueden enviar el boletín de representación"
 
     Examples:
       | role    |

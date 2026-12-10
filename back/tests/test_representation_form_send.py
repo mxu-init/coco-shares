@@ -53,8 +53,8 @@ def add_meeting(db_session: Session, first_call_at: datetime, status: MeetingSta
     return meeting
 
 
-def add_shareholder(db_session: Session, create_user) -> AppUser:
-    user = create_user(UserRole.USER)
+def add_shareholder(db_session: Session, create_user, role: UserRole = UserRole.USER) -> AppUser:
+    user = create_user(role)
     user.shareholder = Shareholder(
         shares_count=100,
         shares_percentage=Decimal("1.0000"),
@@ -110,6 +110,11 @@ def limit_file_size(monkeypatch, size: int) -> None:
 @given("a shareholder is logged in", target_fixture="shareholder_user")
 def logged_in_shareholder(db_session: Session, create_user) -> AppUser:
     return add_shareholder(db_session, create_user)
+
+
+@given(parsers.parse('a "{role}" with a shareholder record is logged in'), target_fixture="shareholder_user")
+def logged_in_staff_shareholder(db_session: Session, create_user, role: str) -> AppUser:
+    return add_shareholder(db_session, create_user, UserRole(role))
 
 
 @given(parsers.parse("a current meeting whose first call is in {days:d} days"), target_fixture="meeting")
