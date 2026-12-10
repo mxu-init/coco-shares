@@ -86,7 +86,7 @@ function RepresentationFormCard({ meeting, currentUser }) {
   return (
     <MeetingSection title="Boletín de representación">
       <Paper variant="outlined" sx={CARD_SX}>
-        <RepresentationFormInstructions canSubmit={canSubmit} hasDocuments={meeting.documents.length > 0} />
+        <RepresentationFormInstructions canSubmit={canSubmit} />
         {canSubmit && <RepresentationFormSection meetingId={meeting.id} />}
       </Paper>
     </MeetingSection>

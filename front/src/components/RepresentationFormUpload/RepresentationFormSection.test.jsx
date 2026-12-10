@@ -67,10 +67,19 @@ describe('RepresentationFormSection', () => {
     fetchMyRepresentationForm.mockResolvedValue(buildRepresentationForm())
     renderSection()
 
-    expect(await screen.findByText('Pendiente de enviar')).toBeTruthy()
+    expect(await screen.findByText('Pendiente')).toBeTruthy()
     expect(screen.getByText(`Puede enviarlo hasta el ${DEADLINE_TEXT}.`)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Enviar boletín' })).toBeTruthy()
     expect(fetchMyRepresentationForm).toHaveBeenCalledWith(MEETING_ID)
+  })
+
+  it('shows the form as ready to send once a PDF is selected', async () => {
+    fetchMyRepresentationForm.mockResolvedValue(buildRepresentationForm())
+    renderSection()
+    fireEvent.change(await screen.findByLabelText(SELECT_FILE_LABEL), { target: { files: [buildPdf()] } })
+
+    expect(screen.getByText('Listo para enviar')).toBeTruthy()
+    expect(screen.queryByText('Pendiente')).toBeNull()
   })
 
   it('shows a sent form without the upload', async () => {
@@ -80,9 +89,9 @@ describe('RepresentationFormSection', () => {
     renderSection()
 
     expect(await screen.findByText('Enviado')).toBeTruthy()
-    expect(
-      screen.getByText(`Su boletín se envió el ${SENT_AT_TEXT}. Solo se puede enviar un boletín por junta.`),
-    ).toBeTruthy()
+    expect(screen.getByText('Su boletín se ha enviado')).toBeTruthy()
+    expect(screen.getByText(`Se recibió el ${SENT_AT_TEXT} y se ha remitido por correo a la sociedad.`)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Enviar boletín' }).disabled).toBe(true)
     expect(screen.queryByLabelText(SELECT_FILE_LABEL)).toBeNull()
   })
 
@@ -152,7 +161,7 @@ describe('Representation form section of the current meeting', () => {
     fetchMyRepresentationForm.mockResolvedValue(buildRepresentationForm())
     render(withTheme(<MeetingOverview meeting={meeting} phase="current" currentUser={currentUser} />))
 
-    expect(await screen.findByText('Pendiente de enviar')).toBeTruthy()
+    expect(await screen.findByText('Pendiente')).toBeTruthy()
   })
 
   it.each([

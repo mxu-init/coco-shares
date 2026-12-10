@@ -99,6 +99,16 @@ describe('RepresentationFormUpload', () => {
     expect(onSendFailed).toHaveBeenCalledTimes(1)
   })
 
+  it('tells which file is selected', () => {
+    const onFileSelected = vi.fn()
+    const pdf = buildPdf()
+    renderUpload({ onFileSelected })
+    selectFile(pdf)
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar archivo' }))
+
+    expect(onFileSelected.mock.calls).toEqual([[pdf], [null]])
+  })
+
   it('uses the submit label it receives', () => {
     renderUpload({ submitLabel: 'Reenviar boletín' })
 

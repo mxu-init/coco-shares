@@ -1,12 +1,35 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, Chip, CircularProgress, Typography } from '@mui/material'
+import { Alert, AlertTitle, Box, Button, Chip, CircularProgress, Typography } from '@mui/material'
 import { fetchMyRepresentationForm } from '../../services/representationFormService'
 import RepresentationFormUpload from './RepresentationFormUpload'
-import { getRepresentationFormView } from './representationFormStatus'
+import { REPRESENTATION_FORM_CHIPS } from './representationFormChips'
+import {
+  REPRESENTATION_FORM_STATES,
+  getRepresentationFormState,
+  getRepresentationFormView,
+} from './representationFormStatus'
+
+function SentNotice({ message }) {
+  return (
+    <>
+      <Alert severity="success">
+        <AlertTitle>Su boletín se ha enviado</AlertTitle>
+        {message}
+      </Alert>
+      <Button variant="contained" fullWidth disabled>
+        Enviar boletín
+      </Button>
+      <Typography variant="caption" color="text.secondary">
+        Ya envió su boletín para esta junta.
+      </Typography>
+    </>
+  )
+}
 
 function RepresentationFormSection({ meetingId }) {
   const [result, setResult] = useState(null)
   const [statusVersion, setStatusVersion] = useState(0)
+  const [hasSelectedFile, setHasSelectedFile] = useState(false)
 
   useEffect(() => {
     let isCurrentRequest = true
@@ -27,6 +50,7 @@ function RepresentationFormSection({ meetingId }) {
   const reloadStatus = () => setStatusVersion((version) => version + 1)
 
   const handleSent = (sentForm) => {
+    setHasSelectedFile(false)
     setResult((currentResult) => ({
       representationForm: {
         ...currentResult.representationForm,
@@ -39,12 +63,12 @@ function RepresentationFormSection({ meetingId }) {
   }
 
   if (result === null) {
-    return <CircularProgress size={24} aria-label="Cargando el estado del boletín" sx={{ mt: 2 }} />
+    return <CircularProgress size={24} aria-label="Cargando el estado del boletín" />
   }
 
   if (result.errorMessage) {
     return (
-      <Alert severity="error" sx={{ mt: 2 }}>
+      <Alert severity="error">
         {result.errorMessage}
       </Alert>
     )
@@ -52,15 +76,19 @@ function RepresentationFormSection({ meetingId }) {
 
   const { representationForm } = result
   const view = getRepresentationFormView(representationForm)
+  const state = getRepresentationFormState(representationForm, hasSelectedFile)
+  const chip = REPRESENTATION_FORM_CHIPS[state]
+  const isSent = state === REPRESENTATION_FORM_STATES.SENT
 
   return (
-    <Box sx={{ display: 'grid', gap: 2, mt: 2 }}>
-      <Chip label={view.label} color={view.color} sx={{ justifySelf: 'start' }} />
-      <Typography>{view.message}</Typography>
-      {representationForm.can_submit && (
+    <Box sx={{ display: 'grid', gap: 2 }}>
+      <Chip icon={<chip.Icon />} label={chip.label} color={chip.color} sx={{ justifySelf: 'start' }} />
+      {isSent ? <SentNotice message={view.message} /> : <Typography variant="body2">{view.message}</Typography>}
+      {representationForm.can_submit && !isSent && (
         <RepresentationFormUpload
           meetingId={meetingId}
           submitLabel={view.submitLabel}
+          onFileSelected={(file) => setHasSelectedFile(Boolean(file))}
           onSent={handleSent}
           onSendFailed={reloadStatus}
         />

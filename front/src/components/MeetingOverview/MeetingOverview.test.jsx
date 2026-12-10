@@ -12,9 +12,7 @@ vi.mock('../../services/representationFormService', () => ({
   sendRepresentationForm: vi.fn(),
 }))
 
-const UPLOAD_STEP = 'Súbala en PDF en esta sección. Solo puede enviar un boletín por junta.'
-const TEMPLATE_NOT_AVAILABLE_MESSAGE =
-  'La plantilla del boletín aún no está disponible. Vuelva a consultarlo más adelante.'
+const UPLOAD_STEP = /súbalo en PDF/
 
 const meeting = {
   id: 7,
@@ -78,12 +76,6 @@ describe('Representation form instructions in the current meeting', () => {
 
     expect(screen.queryByText(UPLOAD_STEP)).toBeNull()
     expect(fetchMyRepresentationForm).not.toHaveBeenCalled()
-  })
-
-  it('warns that the template is not available when the meeting has no documents', () => {
-    renderOverview({ ...meeting, documents: [] }, { role: 'admin' })
-
-    expect(screen.getByText(TEMPLATE_NOT_AVAILABLE_MESSAGE)).toBeTruthy()
   })
 })
 

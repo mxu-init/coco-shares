@@ -29,7 +29,7 @@ function QuickLinkCard({ link }) {
           >
             <Icon />
           </Box>
-          {status && <Chip label={status.label} color={status.color} size="small" />}
+          {status && <Chip icon={<status.Icon />} label={status.label} color={status.color} size="small" />}
         </Box>
         <Typography variant="subtitle1" component="h3">
           {title}
