@@ -144,16 +144,20 @@ describe('Representation form section of the current meeting', () => {
     vi.clearAllMocks()
   })
 
-  it('is shown to a shareholder', async () => {
+  it.each([
+    ['a shareholder', { role: 'user', shareholder: { id: 3 } }],
+    ['a manager with a shareholder record', { role: 'manager', shareholder: { id: 4 } }],
+    ['an admin with a shareholder record', { role: 'admin', shareholder: { id: 5 } }],
+  ])('is shown to %s', async (_, currentUser) => {
     fetchMyRepresentationForm.mockResolvedValue(buildRepresentationForm())
-    render(withTheme(<MeetingOverview meeting={meeting} phase="current" currentUser={{ role: 'user', shareholder: { id: 3 } }} />))
+    render(withTheme(<MeetingOverview meeting={meeting} phase="current" currentUser={currentUser} />))
 
     expect(await screen.findByText('Pendiente de enviar')).toBeTruthy()
   })
 
   it.each([
-    ['a manager', { role: 'manager', shareholder: null }],
-    ['an admin', { role: 'admin', shareholder: null }],
+    ['a manager without shareholder record', { role: 'manager', shareholder: null }],
+    ['an admin without shareholder record', { role: 'admin', shareholder: null }],
     ['a user without shareholder record', { role: 'user', shareholder: null }],
   ])('is not shown to %s', (_, currentUser) => {
     render(withTheme(<MeetingOverview meeting={meeting} phase="current" currentUser={currentUser} />))
