@@ -42,6 +42,16 @@ describe('api client', () => {
     expect(window.location.assign).toHaveBeenCalledWith('/login')
   })
 
+  it('clears the session without redirecting on 401 when the request asks so', async () => {
+    saveToken('expired-token')
+    const error = { config: { skipLoginRedirect: true }, response: { status: 401 } }
+
+    await expect(runResponseErrorInterceptor(error)).rejects.toEqual(error)
+
+    expect(getToken()).toBeNull()
+    expect(window.location.assign).not.toHaveBeenCalled()
+  })
+
   it('keeps the session and redirects to /access-denied on 403', async () => {
     saveToken('abc123')
     const error = { response: { status: 403 } }
