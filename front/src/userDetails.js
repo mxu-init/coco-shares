@@ -12,4 +12,8 @@ export const getInitials = (user) =>
     .map((namePart) => namePart.charAt(0).toUpperCase())
     .join('')
 
+export const PENDING_PERSONAL_DATA_LABEL = 'Pendiente de que complete sus datos'
+
+export const hasPendingPersonalData = (user) => user.tax_id === null
+
 export const getRoleLabel = (role) => ROLE_LABELS[role] ?? ''

@@ -1,6 +1,12 @@
 import { INDIVIDUAL, LEGAL_ENTITY } from '../../personTypes'
 import { SHAREHOLDER_ROLE } from '../../userRoles'
 
+export const PERSONAL_DATA_MODES = {
+  HIDDEN: 'hidden',
+  OPTIONAL: 'optional',
+  REQUIRED: 'required',
+}
+
 export const EMPTY_USER_FORM = {
   role: 'user',
   person_type: INDIVIDUAL,
@@ -37,8 +43,8 @@ export const buildPersonalData = (form) => ({
   role: form.role,
   person_type: form.person_type,
   first_name: form.first_name.trim(),
-  last_name: form.person_type === INDIVIDUAL ? form.last_name.trim() : null,
-  tax_id: form.tax_id.trim(),
+  last_name: form.person_type === INDIVIDUAL ? valueOrNull(form.last_name) : null,
+  tax_id: valueOrNull(form.tax_id),
   email: form.email.trim(),
   phone: valueOrNull(form.phone),
   address: valueOrNull(form.address),
@@ -55,7 +61,7 @@ export const buildUserForm = (user) => ({
   person_type: user.person_type,
   first_name: user.first_name,
   last_name: valueOrEmpty(user.last_name),
-  tax_id: user.tax_id,
+  tax_id: valueOrEmpty(user.tax_id),
   email: user.email,
   phone: valueOrEmpty(user.phone),
   address: valueOrEmpty(user.address),

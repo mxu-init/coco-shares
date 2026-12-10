@@ -8,7 +8,7 @@ function ResetPasswordDialog({ user, onCancel, onConfirm }) {
       <DialogContent>
         <DialogContentText id="reset-password-description">
           Su contraseña actual dejará de funcionar en este momento y no podrá entrar hasta que elija una nueva con el
-          enlace de activación que se generará.
+          enlace que le enviaremos por correo.
         </DialogContentText>
       </DialogContent>
       <DialogActions sx={{ flexWrap: 'wrap', gap: 1 }}>

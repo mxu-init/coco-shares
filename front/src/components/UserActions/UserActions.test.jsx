@@ -156,4 +156,27 @@ describe('UserActions', () => {
     expect(resetUserPassword).toHaveBeenCalledWith(7)
     expect(screen.getByLabelText('Enlace de activación').textContent).toContain('token=new-token')
   })
+
+  it('confirms that the new link has been emailed after the password reset', async () => {
+    resetUserPassword.mockResolvedValue({ activation_token: 'new-token', activation_email_sent: true })
+    renderActions()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer contraseña' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Restablecer' }))
+
+    expect(
+      await screen.findByText('Se ha enviado a lucia.gomez@example.com un enlace para elegir una nueva contraseña.'),
+    ).toBeTruthy()
+    expect(screen.queryByText('Contraseña restablecida')).toBeNull()
+  })
+
+  it('warns that the email failed when showing the link after the password reset', async () => {
+    resetUserPassword.mockResolvedValue({ activation_token: 'new-token', activation_email_sent: false })
+    renderActions()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Restablecer contraseña' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Restablecer' }))
+
+    expect(await screen.findByText(/No se ha podido enviar el correo a lucia.gomez@example.com/)).toBeTruthy()
+  })
 })
