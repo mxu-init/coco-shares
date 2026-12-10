@@ -109,6 +109,23 @@ describe('RepresentationFormUpload', () => {
     expect(onFileSelected.mock.calls).toEqual([[pdf], [null]])
   })
 
+  it('accepts a PDF dropped on the upload box', () => {
+    renderUpload()
+    fireEvent.drop(screen.getByRole('group', { name: 'Zona para soltar el boletín' }), { dataTransfer: { files: [buildPdf()] } })
+
+    expect(screen.getByText('boletin.pdf')).toBeTruthy()
+    expect(sendButton().disabled).toBe(false)
+  })
+
+  it('rejects a dropped file that is not a PDF', () => {
+    renderUpload()
+    const textFile = new File(['texto'], 'notas.txt', { type: 'text/plain' })
+    fireEvent.drop(screen.getByRole('group', { name: 'Zona para soltar el boletín' }), { dataTransfer: { files: [textFile] } })
+
+    expect(screen.getByRole('alert').textContent).toBe(INVALID_FILE_TYPE_MESSAGE)
+    expect(sendButton().disabled).toBe(true)
+  })
+
   it('uses the submit label it receives', () => {
     renderUpload({ submitLabel: 'Reenviar boletín' })
 

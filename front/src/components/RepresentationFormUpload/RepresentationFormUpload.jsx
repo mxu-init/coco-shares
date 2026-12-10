@@ -51,22 +51,53 @@ function SelectedFile({ file, isSending, onRemove }) {
   )
 }
 
-function FilePicker({ onFileChange }) {
+function FilePicker({ onFileSelected }) {
+  const [isDragging, setIsDragging] = useState(false)
+
+  const handleInputChange = (event) => {
+    onFileSelected(event.target.files?.[0])
+    event.target.value = ''
+  }
+
+  const handleDragOver = (event) => {
+    event.preventDefault()
+    setIsDragging(true)
+  }
+
+  const handleDrop = (event) => {
+    event.preventDefault()
+    setIsDragging(false)
+    onFileSelected(event.dataTransfer.files?.[0])
+  }
+
   return (
     <Stack
       spacing={1}
-      sx={{ alignItems: 'center', p: 3, border: '1px dashed', borderColor: 'grey.300', borderRadius: 1, textAlign: 'center' }}
+      role="group"
+      aria-label="Zona para soltar el boletín"
+      onDragOver={handleDragOver}
+      onDragLeave={() => setIsDragging(false)}
+      onDrop={handleDrop}
+      sx={{
+        alignItems: 'center',
+        p: 3,
+        border: '1px dashed',
+        borderColor: isDragging ? 'primary.main' : 'grey.300',
+        bgcolor: isDragging ? 'primary.light' : 'transparent',
+        borderRadius: 1,
+        textAlign: 'center',
+      }}
     >
       <Box aria-hidden="true" sx={iconBoxSx}>
         <UploadFileOutlined />
       </Box>
       <Typography variant="subtitle2">Suba su boletín firmado</Typography>
       <Typography variant="body2" color="text.secondary">
-        {FILE_RESTRICTIONS_HINT}
+        {`Arrástrelo aquí o selecciónelo. ${FILE_RESTRICTIONS_HINT}`}
       </Typography>
       <Button component="label" variant="outlined" size="small">
         Seleccionar PDF
-        <input hidden type="file" accept={PDF_ACCEPT} onChange={onFileChange} />
+        <input hidden type="file" accept={PDF_ACCEPT} onChange={handleInputChange} />
       </Button>
     </Stack>
   )
@@ -83,9 +114,7 @@ function RepresentationFormUpload({ meetingId, submitLabel = DEFAULT_SUBMIT_LABE
     onFileSelected?.(file)
   }
 
-  const handleFileChange = (event) => {
-    const file = event.target.files?.[0]
-    event.target.value = ''
+  const handleFileSelected = (file) => {
     if (!file) return
     const validationError = validateFile(file)
     setSubmitError('')
@@ -125,7 +154,7 @@ function RepresentationFormUpload({ meetingId, submitLabel = DEFAULT_SUBMIT_LABE
       {selectedFile ? (
         <SelectedFile file={selectedFile} isSending={isSending} onRemove={handleRemoveFile} />
       ) : (
-        <FilePicker onFileChange={handleFileChange} />
+        <FilePicker onFileSelected={handleFileSelected} />
       )}
       {fileError && <Alert severity="error">{fileError}</Alert>}
       {submitError && <Alert severity="error">{submitError}</Alert>}
