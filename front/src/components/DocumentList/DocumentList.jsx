@@ -86,9 +86,8 @@ function DocumentList({ documents, onDocumentDeleted, isEmbedded = false }) {
       await downloadDocument(document)
     } catch (error) {
       setErrorMessage(error.message)
-    } finally {
-      setDownloadingId(null)
     }
+    setDownloadingId(null)
   }
 
   if (documents.length === 0) {

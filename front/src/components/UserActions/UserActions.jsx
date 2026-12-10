@@ -35,9 +35,8 @@ function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
       await action()
     } catch (error) {
       setErrorMessage(error.message)
-    } finally {
-      setIsWorking(false)
     }
+    setIsWorking(false)
   }
 
   const changeStatus = (isActive) => runAction(async () => onUserChange(await updateUserStatus(user.id, isActive)))

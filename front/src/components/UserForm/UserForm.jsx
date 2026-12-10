@@ -102,13 +102,13 @@ function UserForm({
     event.preventDefault()
     setErrorMessage(null)
     setIsSubmitting(true)
+    const userData = includesShareholder ? buildUserData(effectiveForm) : buildPersonalData(effectiveForm)
     try {
-      await onSubmit(includesShareholder ? buildUserData(effectiveForm) : buildPersonalData(effectiveForm))
+      await onSubmit(userData)
     } catch (error) {
       setErrorMessage(error.message)
-    } finally {
-      setIsSubmitting(false)
     }
+    setIsSubmitting(false)
   }
 
   return (

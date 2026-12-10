@@ -109,9 +109,8 @@ function ProfileForm({ user, onSaved, onCancel }) {
       onSaved(await updateProfile(buildProfileData(form, hasShareholder)))
     } catch (error) {
       setErrorMessage(error.message)
-    } finally {
-      setIsSubmitting(false)
     }
+    setIsSubmitting(false)
   }
 
   return (

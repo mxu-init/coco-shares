@@ -57,21 +57,28 @@ function MeetingStatusActions({ meeting, onMeetingChange, onError, isCompact = f
     setIsDialogOpen(false)
     setErrorMessage(null)
     setIsWorking(true)
+    const noticeData = buildNoticeData(noticeEmail)
     try {
-      onMeetingChange(await updateMeetingStatus(meeting.id, action.newStatus, buildNoticeData(noticeEmail)))
+      onMeetingChange(await updateMeetingStatus(meeting.id, action.newStatus, noticeData))
     } catch (error) {
       reportError(error.message)
-    } finally {
-      setIsWorking(false)
     }
+    setIsWorking(false)
+  }
+
+  const applyNoticeSource = (source) => {
+    setNoticeSource(source)
+    setNoticeEmail(buildDefaultNoticeEmail(source))
   }
 
   const loadNoticeEmail = async () => {
     setNoticeEmail(null)
+    if (hasMeetingTexts(meeting)) {
+      applyNoticeSource(meeting)
+      return
+    }
     try {
-      const source = hasMeetingTexts(meeting) ? meeting : await fetchMeeting(meeting.id)
-      setNoticeSource(source)
-      setNoticeEmail(buildDefaultNoticeEmail(source))
+      applyNoticeSource(await fetchMeeting(meeting.id))
     } catch (error) {
       setIsDialogOpen(false)
       reportError(error.message)

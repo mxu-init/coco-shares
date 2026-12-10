@@ -68,9 +68,8 @@ function ActivationForm({ token, details, onActivated }) {
       onActivated()
     } catch (error) {
       setSubmitError(error.message)
-    } finally {
-      setIsSubmitting(false)
     }
+    setIsSubmitting(false)
   }
 
   const buildFieldProps = ({ name, label, type = 'text', autoComplete, helperText }) => ({
