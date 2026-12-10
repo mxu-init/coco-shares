@@ -1,16 +1,25 @@
 import api from './api'
 
-export const SHAREHOLDERS_PAGE_SIZE = 20
+const SHAREHOLDERS_MAX_PAGE_SIZE = 100
 
 const FETCH_SHAREHOLDERS_ERROR =
   'No se ha podido cargar el listado de accionistas. Inténtelo de nuevo más tarde.'
 
-export const fetchShareholders = async (page) => {
+export const fetchAllShareholders = async () => {
   try {
-    const response = await api.get('/shareholders', {
-      params: { page, size: SHAREHOLDERS_PAGE_SIZE },
-    })
-    return response.data
+    const shareholders = []
+    let page = 1
+    let total = Infinity
+    while (shareholders.length < total) {
+      const response = await api.get('/shareholders', {
+        params: { page, size: SHAREHOLDERS_MAX_PAGE_SIZE },
+      })
+      shareholders.push(...response.data.items)
+      total = response.data.total
+      if (response.data.items.length === 0) break
+      page += 1
+    }
+    return shareholders
   } catch {
     throw new Error(FETCH_SHAREHOLDERS_ERROR)
   }

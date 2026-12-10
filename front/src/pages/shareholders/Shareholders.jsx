@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react'
-import { Alert, Box, CircularProgress, Container, Pagination, Typography } from '@mui/material'
+import { Alert, Box, CircularProgress, Container, Typography } from '@mui/material'
+import PageHeader from '../../components/PageHeader/PageHeader'
 import ShareholderList from '../../components/ShareholderList/ShareholderList'
-import { fetchShareholders } from '../../services/shareholderService'
+import { calculateShareholderTotals } from '../../components/ShareholderList/shareholderTotals'
+import ShareholderStats from '../../components/ShareholderStats/ShareholderStats'
+import ShareholderVotingRights from '../../components/ShareholderVotingRights/ShareholderVotingRights'
+import { fetchAllShareholders } from '../../services/shareholderService'
 
-const FIRST_PAGE = 1
-
-function ShareholdersContent({ shareholdersPage, errorMessage, isLoading, onPageChange }) {
+function ShareholdersContent({ shareholders, errorMessage, isLoading }) {
   if (isLoading) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
@@ -16,7 +18,7 @@ function ShareholdersContent({ shareholdersPage, errorMessage, isLoading, onPage
 
   if (errorMessage) return <Alert severity="error">{errorMessage}</Alert>
 
-  if (shareholdersPage.total === 0) {
+  if (shareholders.length === 0) {
     return (
       <Typography variant="body1" color="text.secondary">
         Todavía no hay accionistas registrados.
@@ -24,54 +26,46 @@ function ShareholdersContent({ shareholdersPage, errorMessage, isLoading, onPage
     )
   }
 
-  const pageCount = Math.ceil(shareholdersPage.total / shareholdersPage.size)
+  const totals = calculateShareholderTotals(shareholders)
 
   return (
-    <Box sx={{ display: 'grid', gap: 3 }}>
-      <ShareholderList shareholders={shareholdersPage.items} />
-      {pageCount > 1 && (
-        <Pagination
-          count={pageCount}
-          page={shareholdersPage.page}
-          onChange={(event, page) => onPageChange(page)}
-          color="primary"
-          sx={{ justifySelf: 'center' }}
-        />
-      )}
-    </Box>
+    <>
+      <ShareholderStats totals={totals} />
+      <Box component="section" sx={{ display: 'grid', gap: 2 }}>
+        <Typography variant="h2">Composición del accionariado</Typography>
+        <ShareholderList shareholders={shareholders} totals={totals} />
+      </Box>
+      <ShareholderVotingRights sharesCount={totals.sharesCount} />
+    </>
   )
 }
 
 function Shareholders() {
-  const [page, setPage] = useState(FIRST_PAGE)
   const [result, setResult] = useState(null)
 
   useEffect(() => {
     let isCurrentRequest = true
 
-    fetchShareholders(page)
-      .then((shareholdersPage) => {
-        if (isCurrentRequest) setResult({ page, shareholdersPage, errorMessage: null })
+    fetchAllShareholders()
+      .then((shareholders) => {
+        if (isCurrentRequest) setResult({ shareholders, errorMessage: null })
       })
       .catch((error) => {
-        if (isCurrentRequest) setResult({ page, shareholdersPage: null, errorMessage: error.message })
+        if (isCurrentRequest) setResult({ shareholders: [], errorMessage: error.message })
       })
 
     return () => {
       isCurrentRequest = false
     }
-  }, [page])
+  }, [])
 
   return (
-    <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 } }}>
-      <Typography variant="h1" sx={{ mb: { xs: 3, md: 4 } }}>
-        Composición del accionariado
-      </Typography>
+    <Container maxWidth="lg" sx={{ py: { xs: 4, md: 6 }, display: 'grid', gap: { xs: 3, md: 4 } }}>
+      <PageHeader overline="Sociedad" title="Accionariado" />
       <ShareholdersContent
-        shareholdersPage={result?.shareholdersPage}
+        shareholders={result?.shareholders}
         errorMessage={result?.errorMessage}
-        isLoading={result?.page !== page}
-        onPageChange={setPage}
+        isLoading={result === null}
       />
     </Container>
   )
