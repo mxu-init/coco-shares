@@ -31,6 +31,8 @@ from app.core.enums import PersonType, UserRole
 from app.core.security import create_access_token
 from app.main import app
 from app.models import AppUser
+from app.services import email_service
+from tests.fake_mail_server import FakeMailServer
 
 SQLITE_IN_MEMORY_URL = "sqlite://"
 
@@ -38,6 +40,13 @@ SQLITE_IN_MEMORY_URL = "sqlite://"
 @pytest.fixture(autouse=True)
 def isolated_upload_dir(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
+
+
+@pytest.fixture(autouse=True)
+def mail_server(monkeypatch: pytest.MonkeyPatch) -> FakeMailServer:
+    fake_mail_server = FakeMailServer()
+    monkeypatch.setattr(email_service.smtplib, "SMTP", fake_mail_server.connect)
+    return fake_mail_server
 
 
 @pytest.fixture
