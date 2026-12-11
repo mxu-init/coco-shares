@@ -29,6 +29,11 @@ def read_shareholder_info(db: Session = Depends(get_db)) -> PageContent:
     return page_content_service.get_shareholder_info(db)
 
 
+@router.get("/audit-firm", response_model=PageTextRead)
+def read_audit_firm(db: Session = Depends(get_db)) -> PageContent:
+    return page_content_service.get_audit_firm(db)
+
+
 @router.patch("/{page_key}", response_model=PageContentRead)
 def update_page_content(
     page_key: str,
