@@ -42,7 +42,7 @@ const report2024 = {
 }
 const report2023 = { id: 1, fiscal_year: 2023, auditor_name: 'Pedro Gil Sanz', uploaded_at: '2024-05-02T10:00:00Z' }
 const AUDIT_FIRM_TEXT =
-  'Actualmente AMS Asociados es la firma de auditoría de cuentas de CoHispania, cuyo nombramiento fue aprobado ' +
+  'Actualmente **AMS Asociados** es la firma de auditoría de cuentas de CoHispania, cuyo nombramiento fue aprobado ' +
   'por el Consejo de Administración de la sociedad.'
 const NEW_AUDIT_FIRM_TEXT = 'La auditoría de cuentas la realiza Laura Méndez Ruiz, auditora inscrita en el ROAC.'
 const AUDIT_FIRM = { title: 'Firma auditora', body: AUDIT_FIRM_TEXT }
@@ -106,10 +106,13 @@ describe('Audits', () => {
     expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()
   })
 
-  it('shows the text about the audit firm', async () => {
+  it('shows the text about the audit firm with the firm in bold', async () => {
     renderAudits('user')
 
-    expect(await screen.findByText(AUDIT_FIRM_TEXT)).toBeTruthy()
+    const firmName = await screen.findByText('AMS Asociados')
+
+    expect(firmName.tagName).toBe('STRONG')
+    expect(firmName.parentElement.textContent).toBe(AUDIT_FIRM_TEXT.replaceAll('**', ''))
   })
 
   it('hides the audit firm text when it is not available', async () => {
@@ -118,7 +121,7 @@ describe('Audits', () => {
 
     await getListItems()
 
-    expect(screen.queryByText(AUDIT_FIRM_TEXT)).toBeNull()
+    expect(screen.queryByText('AMS Asociados')).toBeNull()
   })
 
   it('downloads the report whose button is pressed', async () => {
@@ -168,7 +171,7 @@ describe('Audits', () => {
   it('does not let a shareholder edit the firm', async () => {
     renderAudits('user')
 
-    await screen.findByText(AUDIT_FIRM_TEXT)
+    await screen.findByText('AMS Asociados')
 
     expect(screen.queryByRole('button', EDIT_AUDIT_FIRM)).toBeNull()
   })
@@ -227,7 +230,7 @@ describe('Audits', () => {
       { fiscal_year: '2025', auditor_name: 'Ana Ruiz Vega', file: PDF_FILE },
       expect.any(Function),
     )
-    expect(fetchAuditReports).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(fetchAuditReports).toHaveBeenCalledTimes(2))
   })
 
   it('keeps the dialog open with the error of the server', async () => {
@@ -294,7 +297,7 @@ describe('Audits', () => {
 
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     expect(deleteAuditReport).toHaveBeenCalledWith(1)
-    expect(fetchAuditReports).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(fetchAuditReports).toHaveBeenCalledTimes(2))
   })
 
   it('shows the error when a report cannot be deleted', async () => {

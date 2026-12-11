@@ -39,7 +39,7 @@ Para cualquier consulta sobre la junta, puede contactar con la sociedad en el 91
 
 AUDIT_FIRM_TITLE = "Firma auditora"
 AUDIT_FIRM_BODY = (
-    "Actualmente AMS Asociados es la firma de auditoría de cuentas de CoHispania, cuyo nombramiento fue aprobado "
+    "Actualmente **AMS Asociados** es la firma de auditoría de cuentas de CoHispania, cuyo nombramiento fue aprobado "
     "por el Consejo de Administración de la sociedad."
 )
 

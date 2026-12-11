@@ -4,6 +4,7 @@ import { Alert, Box, IconButton, Paper, Tooltip, Typography } from '@mui/materia
 import { useEffect, useState } from 'react'
 import { fetchAuditFirm } from '../../services/pageContentService'
 import AuditFirmDialog from '../AuditFirmDialog/AuditFirmDialog'
+import FormattedText from '../FormattedText/FormattedText'
 
 const NOTICE_ICON_SIZE = 40
 const READING_MAX_WIDTH = 720
@@ -66,7 +67,9 @@ function AuditFirmNotice({ canManage }) {
       >
         <FactCheckOutlined />
       </Box>
-      <Typography sx={{ flex: 1, alignSelf: 'center', whiteSpace: 'pre-line' }}>{auditFirm.body}</Typography>
+      <Typography sx={{ flex: 1, alignSelf: 'center', whiteSpace: 'pre-line' }}>
+        <FormattedText text={auditFirm.body} />
+      </Typography>
       {canManage && (
         <Tooltip title="Editar este texto">
           <IconButton aria-label={`Editar «${auditFirm.title}»`} onClick={() => setIsEditing(true)} size="small">

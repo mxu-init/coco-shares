@@ -16,6 +16,7 @@ import { updatePageContent } from '../../services/pageContentService'
 const DIALOG_TITLE_ID = 'audit-firm-dialog-title'
 const REQUIRED_TEXT_MESSAGE = 'Introduzca el texto'
 const TEXT_MIN_ROWS = 3
+const BOLD_HINT = 'Para poner algo en negrita, escríbalo entre dos asteriscos: **AMS Asociados**'
 
 function AuditFirmDialog({ auditFirm, onSaved, onClose }) {
   const [text, setText] = useState(auditFirm.body)
@@ -62,7 +63,7 @@ function AuditFirmDialog({ auditFirm, onSaved, onClose }) {
             value={text}
             onChange={(event) => setText(event.target.value)}
             error={Boolean(fieldError)}
-            helperText={fieldError}
+            helperText={fieldError || BOLD_HINT}
             disabled={isSubmitting}
             fullWidth
           />
