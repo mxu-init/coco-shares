@@ -6,6 +6,7 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  dialogTitleClasses,
   TextField,
   Typography,
 } from '@mui/material'
@@ -86,7 +87,7 @@ function AuditReportDialog({ auditReport, onSaved, onClose }) {
     <Dialog open onClose={onClose} aria-labelledby={DIALOG_TITLE_ID} fullWidth maxWidth="sm">
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle id={DIALOG_TITLE_ID}>{isNewReport ? 'Añadir informe' : 'Editar informe'}</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2.5, pt: 1 }}>
+        <DialogContent sx={{ display: 'grid', gap: 2.5, [`.${dialogTitleClasses.root} + &`]: { pt: 1 } }}>
           {submitError && <Alert severity="error">{submitError}</Alert>}
           {AUDIT_REPORT_TEXT_FIELDS.map(({ name, label, inputMode }) => (
             <TextField

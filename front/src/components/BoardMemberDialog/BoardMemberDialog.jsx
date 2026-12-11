@@ -1,4 +1,14 @@
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material'
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  dialogTitleClasses,
+  TextField,
+} from '@mui/material'
 import { useState } from 'react'
 import { createBoardMember, updateBoardMember } from '../../services/boardMemberService'
 import {
@@ -61,7 +71,7 @@ function BoardMemberDialog({ boardMember, onSaved, onClose }) {
     <Dialog open onClose={onClose} aria-labelledby={DIALOG_TITLE_ID} fullWidth maxWidth="sm">
       <Box component="form" noValidate onSubmit={handleSubmit}>
         <DialogTitle id={DIALOG_TITLE_ID}>{boardMember ? 'Editar consejero' : 'Añadir consejero'}</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2.5, pt: 1 }}>
+        <DialogContent sx={{ display: 'grid', gap: 2.5, [`.${dialogTitleClasses.root} + &`]: { pt: 1 } }}>
           {submitError && <Alert severity="error">{submitError}</Alert>}
           {BOARD_MEMBER_FIELDS.map(({ name, label, type, required }) => (
             <TextField
