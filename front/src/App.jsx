@@ -8,6 +8,8 @@ import MeetingsLayout from './pages/meetings/MeetingsLayout'
 import ProtectedRoute from './components/ProtectedRoute/ProtectedRoute'
 import { useCurrentUser } from './hooks/useCurrentUser'
 import Activate from './pages/activate/Activate'
+import Board from './pages/board/Board'
+import { BOARD_PATH } from './pages/board/boardConfig'
 import Home from './pages/home/Home'
 import Login from './pages/login/Login'
 import AccessDenied from './pages/accessdenied/AccessDenied'
@@ -56,6 +58,7 @@ function App() {
           </Route>
           <Route path={MEETING_DETAIL_PATH} element={<MeetingDetail currentUser={currentUser} />} />
           <Route path="/shareholders" element={<Shareholders />} />
+          <Route path={BOARD_PATH} element={<Board currentUser={currentUser} />} />
           <Route
             path="/profile"
             element={<Profile currentUser={currentUser} onProfileUpdated={updateCurrentUser} />}
