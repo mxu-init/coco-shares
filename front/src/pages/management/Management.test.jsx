@@ -25,7 +25,7 @@ describe('Management', () => {
   it('shows the users section to admins', () => {
     renderManagement('admin')
 
-    expect(getSectionLabels()).toEqual(['Juntas', 'Textos editables', 'Usuarios'])
+    expect(getSectionLabels()).toEqual(['Juntas', 'Usuarios', 'Textos editables'])
     expect(screen.getByRole('link', { name: 'Usuarios' }).getAttribute('href')).toBe(USERS_PATH)
   })
 

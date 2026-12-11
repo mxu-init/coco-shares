@@ -35,6 +35,9 @@ const STATUS_OPTIONS = { active: 'Activos', inactive: 'Inactivos' }
 const SELECT_SLOT_PROPS = { select: { displayEmpty: true }, inputLabel: { shrink: true } }
 const PENDING_TAX_ID_LABEL = 'Pendiente'
 const TABLE_COLUMNS_COUNT = 6
+const FILTER_MIN_WIDTH = 180
+const FILTERS_SX = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2, flex: { md: 'none' } }
+const FILTER_SX = { minWidth: { md: FILTER_MIN_WIDTH } }
 const EMPTY_USERS_MESSAGE = 'No se han encontrado usuarios.'
 const PAGINATION_SX = { '& .MuiTablePagination-toolbar': { flexWrap: 'wrap', justifyContent: 'flex-end' } }
 
@@ -225,36 +228,38 @@ function Users() {
           onChange={(event) => setSearch(event.target.value)}
           fullWidth
         />
-        <TextField
-          select
-          label="Rol"
-          value={role}
-          onChange={handleRoleChange}
-          slotProps={SELECT_SLOT_PROPS}
-          sx={{ minWidth: 180 }}
-        >
-          <MenuItem value="">Todos</MenuItem>
-          {Object.entries(ROLE_LABELS).map(([value, label]) => (
-            <MenuItem key={value} value={value}>
-              {label}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          select
-          label="Estado"
-          value={status}
-          onChange={handleStatusChange}
-          slotProps={SELECT_SLOT_PROPS}
-          sx={{ minWidth: 180 }}
-        >
-          <MenuItem value="">Todos</MenuItem>
-          {Object.entries(STATUS_OPTIONS).map(([value, label]) => (
-            <MenuItem key={value} value={value}>
-              {label}
-            </MenuItem>
-          ))}
-        </TextField>
+        <Box sx={FILTERS_SX}>
+          <TextField
+            select
+            label="Rol"
+            value={role}
+            onChange={handleRoleChange}
+            slotProps={SELECT_SLOT_PROPS}
+            sx={FILTER_SX}
+          >
+            <MenuItem value="">Todos</MenuItem>
+            {Object.entries(ROLE_LABELS).map(([value, label]) => (
+              <MenuItem key={value} value={value}>
+                {label}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            label="Estado"
+            value={status}
+            onChange={handleStatusChange}
+            slotProps={SELECT_SLOT_PROPS}
+            sx={FILTER_SX}
+          >
+            <MenuItem value="">Todos</MenuItem>
+            {Object.entries(STATUS_OPTIONS).map(([value, label]) => (
+              <MenuItem key={value} value={value}>
+                {label}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
       </Stack>
 
       {result.failed && (

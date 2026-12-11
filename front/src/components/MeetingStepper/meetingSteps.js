@@ -8,7 +8,8 @@ export const MEETING_WIZARD_STEPS = [...MEETING_FORM_STEPS, 'Documentos', 'Corre
 export const SAVE_AND_CONTINUE_LABEL = 'Guardar y continuar'
 export const STEP_ACTIONS_SX = {
   display: 'flex',
-  flexDirection: { xs: 'column-reverse', sm: 'row' },
-  justifyContent: 'flex-end',
+  flexWrap: 'wrap-reverse',
+  justifyContent: { xs: 'center', sm: 'flex-end' },
   gap: { xs: 1, sm: 2 },
+  '& .MuiButton-contained, & .MuiButton-outlined': { flexGrow: { xs: 1, sm: 0 } },
 }
