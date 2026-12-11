@@ -38,7 +38,10 @@ SHAREHOLDER_INFO_BODY = """Desde la publicación del anuncio de convocatoria, lo
 Para cualquier consulta sobre la junta, puede contactar con la sociedad en el 91 307 00 35 o en info@cohispania.com."""
 
 AUDIT_FIRM_TITLE = "Firma auditora"
-AUDIT_FIRM_BODY = "AMS Asociados"
+AUDIT_FIRM_BODY = (
+    "Actualmente AMS Asociados es la firma de auditoría de cuentas de CoHispania, cuyo nombramiento fue aprobado "
+    "por el Consejo de Administración de la sociedad."
+)
 
 INITIAL_PAGE_CONTENTS = {
     PageKey.DEFAULT_LEGAL_TERMS: (DEFAULT_LEGAL_TERMS_TITLE, DEFAULT_LEGAL_TERMS_BODY),

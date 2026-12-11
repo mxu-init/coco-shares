@@ -66,13 +66,10 @@ function AuditFirmNotice({ canManage }) {
       >
         <FactCheckOutlined />
       </Box>
-      <Typography sx={{ flex: 1, alignSelf: 'center' }}>
-        Actualmente <strong>{auditFirm.body}</strong> es la firma de auditoría de cuentas de CoHispania, cuyo
-        nombramiento fue aprobado por el Consejo de Administración de la sociedad.
-      </Typography>
+      <Typography sx={{ flex: 1, alignSelf: 'center', whiteSpace: 'pre-line' }}>{auditFirm.body}</Typography>
       {canManage && (
-        <Tooltip title="Editar la firma auditora">
-          <IconButton aria-label="Editar la firma auditora" onClick={() => setIsEditing(true)} size="small">
+        <Tooltip title="Editar este texto">
+          <IconButton aria-label={`Editar «${auditFirm.title}»`} onClick={() => setIsEditing(true)} size="small">
             <EditOutlined fontSize="small" />
           </IconButton>
         </Tooltip>

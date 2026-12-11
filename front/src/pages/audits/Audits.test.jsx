@@ -41,7 +41,12 @@ const report2024 = {
   uploaded_at: '2025-05-02T10:00:00Z',
 }
 const report2023 = { id: 1, fiscal_year: 2023, auditor_name: 'Pedro Gil Sanz', uploaded_at: '2024-05-02T10:00:00Z' }
-const AUDIT_FIRM = { title: 'Firma auditora', body: 'AMS Asociados' }
+const AUDIT_FIRM_TEXT =
+  'Actualmente AMS Asociados es la firma de auditoría de cuentas de CoHispania, cuyo nombramiento fue aprobado ' +
+  'por el Consejo de Administración de la sociedad.'
+const NEW_AUDIT_FIRM_TEXT = 'La auditoría de cuentas la realiza Laura Méndez Ruiz, auditora inscrita en el ROAC.'
+const AUDIT_FIRM = { title: 'Firma auditora', body: AUDIT_FIRM_TEXT }
+const EDIT_AUDIT_FIRM = { name: 'Editar «Firma auditora»' }
 const CURRENT_YEAR = new Date().getFullYear()
 
 const buildFile = (name, type, size = 1024) => {
@@ -101,22 +106,19 @@ describe('Audits', () => {
     expect(screen.queryByRole('button', { name: /^Eliminar/ })).toBeNull()
   })
 
-  it('shows the current audit firm in a sentence', async () => {
+  it('shows the text about the audit firm', async () => {
     renderAudits('user')
 
-    const firmName = await screen.findByText('AMS Asociados')
-
-    expect(firmName.tagName).toBe('STRONG')
-    expect(firmName.parentElement.textContent).toMatch(/^Actualmente AMS Asociados es la firma de auditoría/)
+    expect(await screen.findByText(AUDIT_FIRM_TEXT)).toBeTruthy()
   })
 
-  it('hides the audit firm sentence when the firm is not available', async () => {
+  it('hides the audit firm text when it is not available', async () => {
     fetchAuditFirm.mockResolvedValue(null)
     renderAudits('user')
 
     await getListItems()
 
-    expect(screen.queryByText(/es la firma de auditoría/)).toBeNull()
+    expect(screen.queryByText(AUDIT_FIRM_TEXT)).toBeNull()
   })
 
   it('downloads the report whose button is pressed', async () => {
@@ -160,15 +162,15 @@ describe('Audits', () => {
     expect(screen.getByRole('button', { name: 'Añadir informe' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Editar Informe de auditoría del ejercicio 2024' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Eliminar Informe de auditoría del ejercicio 2023' })).toBeTruthy()
-    expect(await screen.findByRole('button', { name: 'Editar la firma auditora' })).toBeTruthy()
+    expect(await screen.findByRole('button', EDIT_AUDIT_FIRM)).toBeTruthy()
   })
 
   it('does not let a shareholder edit the firm', async () => {
     renderAudits('user')
 
-    await screen.findByText('AMS Asociados')
+    await screen.findByText(AUDIT_FIRM_TEXT)
 
-    expect(screen.queryByRole('button', { name: 'Editar la firma auditora' })).toBeNull()
+    expect(screen.queryByRole('button', EDIT_AUDIT_FIRM)).toBeNull()
   })
 
   it('asks for the fiscal year, the auditor and the PDF before adding a report', async () => {
@@ -306,29 +308,31 @@ describe('Audits', () => {
     expect(await within(dialog).findByText('Informe de auditoría no encontrado')).toBeTruthy()
   })
 
-  it('changes the audit firm', async () => {
-    updatePageContent.mockResolvedValue({ ...AUDIT_FIRM, page_key: 'audit_firm', body: 'Auditores Ibéricos' })
+  it('lets the whole audit firm text be rewritten', async () => {
+    updatePageContent.mockResolvedValue({ ...AUDIT_FIRM, page_key: 'audit_firm', body: NEW_AUDIT_FIRM_TEXT })
     renderAudits('manager')
-    fireEvent.click(await screen.findByRole('button', { name: 'Editar la firma auditora' }))
-    const dialog = screen.getByRole('dialog', { name: 'Editar la firma auditora' })
+    fireEvent.click(await screen.findByRole('button', EDIT_AUDIT_FIRM))
+    const dialog = screen.getByRole('dialog', EDIT_AUDIT_FIRM)
 
-    typeInField(dialog, 'Firma auditora', '  Auditores Ibéricos ')
+    expect(within(dialog).getByLabelText('Texto', { exact: false }).value).toBe(AUDIT_FIRM_TEXT)
+
+    typeInField(dialog, 'Texto', `  ${NEW_AUDIT_FIRM_TEXT} `)
     fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
 
-    expect(await screen.findByText('Auditores Ibéricos')).toBeTruthy()
-    expect(updatePageContent).toHaveBeenCalledWith('audit_firm', { body: 'Auditores Ibéricos' })
+    expect(await screen.findByText(NEW_AUDIT_FIRM_TEXT)).toBeTruthy()
+    expect(updatePageContent).toHaveBeenCalledWith('audit_firm', { body: NEW_AUDIT_FIRM_TEXT })
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('asks for the name of the audit firm', async () => {
+  it('does not save an empty audit firm text', async () => {
     renderAudits('admin')
-    fireEvent.click(await screen.findByRole('button', { name: 'Editar la firma auditora' }))
-    const dialog = screen.getByRole('dialog', { name: 'Editar la firma auditora' })
+    fireEvent.click(await screen.findByRole('button', EDIT_AUDIT_FIRM))
+    const dialog = screen.getByRole('dialog', EDIT_AUDIT_FIRM)
 
-    typeInField(dialog, 'Firma auditora', '   ')
+    typeInField(dialog, 'Texto', '   ')
     fireEvent.click(within(dialog).getByRole('button', { name: 'Guardar cambios' }))
 
-    expect(within(dialog).getByText('Introduzca el nombre de la firma auditora')).toBeTruthy()
+    expect(within(dialog).getByText('Introduzca el texto')).toBeTruthy()
     expect(updatePageContent).not.toHaveBeenCalled()
   })
 })

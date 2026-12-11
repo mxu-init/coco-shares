@@ -1,34 +1,45 @@
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TextField } from '@mui/material'
+import {
+  Alert,
+  Box,
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  dialogTitleClasses,
+  TextField,
+} from '@mui/material'
 import { useState } from 'react'
 import { PAGE_KEYS } from '../../pageKeys'
 import { updatePageContent } from '../../services/pageContentService'
 
 const DIALOG_TITLE_ID = 'audit-firm-dialog-title'
-const REQUIRED_AUDIT_FIRM_MESSAGE = 'Introduzca el nombre de la firma auditora'
+const REQUIRED_TEXT_MESSAGE = 'Introduzca el texto'
+const TEXT_MIN_ROWS = 3
 
 function AuditFirmDialog({ auditFirm, onSaved, onClose }) {
-  const [firmName, setFirmName] = useState(auditFirm.body)
+  const [text, setText] = useState(auditFirm.body)
   const [fieldError, setFieldError] = useState('')
   const [submitError, setSubmitError] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async (event) => {
     event.preventDefault()
-    const trimmedFirmName = firmName.trim()
+    const trimmedText = text.trim()
     setSubmitError('')
-    if (!trimmedFirmName) {
-      setFieldError(REQUIRED_AUDIT_FIRM_MESSAGE)
+    if (!trimmedText) {
+      setFieldError(REQUIRED_TEXT_MESSAGE)
       return
     }
     setFieldError('')
-    if (trimmedFirmName === auditFirm.body) {
+    if (trimmedText === auditFirm.body) {
       onClose()
       return
     }
 
     setIsSubmitting(true)
     try {
-      const savedAuditFirm = await updatePageContent(PAGE_KEYS.AUDIT_FIRM, { body: trimmedFirmName })
+      const savedAuditFirm = await updatePageContent(PAGE_KEYS.AUDIT_FIRM, { body: trimmedText })
       onSaved(savedAuditFirm)
     } catch (error) {
       setSubmitError(error.message)
@@ -39,15 +50,17 @@ function AuditFirmDialog({ auditFirm, onSaved, onClose }) {
   return (
     <Dialog open onClose={onClose} aria-labelledby={DIALOG_TITLE_ID} fullWidth maxWidth="sm">
       <Box component="form" noValidate onSubmit={handleSubmit}>
-        <DialogTitle id={DIALOG_TITLE_ID}>Editar la firma auditora</DialogTitle>
-        <DialogContent sx={{ display: 'grid', gap: 2.5, pt: 1 }}>
+        <DialogTitle id={DIALOG_TITLE_ID}>Editar «{auditFirm.title}»</DialogTitle>
+        <DialogContent sx={{ display: 'grid', gap: 2.5, [`.${dialogTitleClasses.root} + &`]: { pt: 1 } }}>
           {submitError && <Alert severity="error">{submitError}</Alert>}
           <TextField
-            id="audit-firm-name"
-            label={auditFirm.title}
+            id="audit-firm-text"
+            label="Texto"
             required
-            value={firmName}
-            onChange={(event) => setFirmName(event.target.value)}
+            multiline
+            minRows={TEXT_MIN_ROWS}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
             error={Boolean(fieldError)}
             helperText={fieldError}
             disabled={isSubmitting}
