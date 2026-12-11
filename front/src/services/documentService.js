@@ -1,4 +1,5 @@
 import api from './api'
+import { saveFile } from './fileDownload'
 
 const PERCENT = 100
 const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000
@@ -34,15 +35,6 @@ const buildDocumentFormData = ({ title, file }) => {
 }
 
 const toPercentage = ({ loaded, total }) => (total ? Math.round((loaded * PERCENT) / total) : 0)
-
-const saveFile = (blob, fileName) => {
-  const objectUrl = URL.createObjectURL(blob)
-  const link = document.createElement('a')
-  link.href = objectUrl
-  link.download = fileName
-  link.click()
-  URL.revokeObjectURL(objectUrl)
-}
 
 export const uploadDocument = async (meetingId, documentData, onProgress) => {
   try {
