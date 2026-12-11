@@ -9,8 +9,9 @@ import MeetingAnnouncement from '../MeetingAnnouncement/MeetingAnnouncement'
 import MeetingOverview from '../MeetingOverview/MeetingOverview'
 import { buildNoticeData } from '../MeetingNoticeEmail/meetingNoticeEmail'
 import MeetingStepper from '../MeetingStepper/MeetingStepper'
-import { MEETING_WIZARD_STEPS, REVIEW_STEP, STEP_ACTIONS_SX } from '../MeetingStepper/meetingSteps'
+import { MEETING_WIZARD_STEPS, REVIEW_STEP } from '../MeetingStepper/meetingSteps'
 import { PREVIEW_AUDIENCES, PRIVATE_AUDIENCE, PUBLIC_AUDIENCE } from './meetingPreviewAudiences'
+import { FORM_ACTIONS_SX } from '../../formActions'
 
 const PREVIEW_TITLE_ID = 'meeting-preview-title'
 const PREVIEW_VIEWER = { role: SHAREHOLDER_ROLE }
@@ -103,7 +104,7 @@ function MeetingReviewStep({ meeting, noticeEmail, onBack, onFinish, onPublished
         </Alert>
       )}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
-      <Box sx={STEP_ACTIONS_SX}>
+      <Box sx={FORM_ACTIONS_SX}>
         <Button onClick={onBack}>
           Anterior
         </Button>

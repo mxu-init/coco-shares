@@ -6,10 +6,3 @@ export const REVIEW_STEP = 4
 export const MEETING_FORM_STEPS = ['Convocatorias', 'Datos de la junta']
 export const MEETING_WIZARD_STEPS = [...MEETING_FORM_STEPS, 'Documentos', 'Correo de convocatoria', 'Revisar y publicar']
 export const SAVE_AND_CONTINUE_LABEL = 'Guardar y continuar'
-export const STEP_ACTIONS_SX = {
-  display: 'flex',
-  flexWrap: 'wrap-reverse',
-  justifyContent: { xs: 'center', sm: 'flex-end' },
-  gap: { xs: 1, sm: 2 },
-  '& .MuiButton-contained, & .MuiButton-outlined': { flexGrow: { xs: 1, sm: 0 } },
-}

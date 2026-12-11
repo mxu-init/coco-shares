@@ -16,10 +16,11 @@ import {
 } from '@mui/material'
 import MeetingStepper from '../MeetingStepper/MeetingStepper'
 import NextStepButton from '../NextStepButton/NextStepButton'
-import { CALLS_STEP, DATA_STEP, MEETING_FORM_STEPS, STEP_ACTIONS_SX } from '../MeetingStepper/meetingSteps'
+import { CALLS_STEP, DATA_STEP, MEETING_FORM_STEPS } from '../MeetingStepper/meetingSteps'
 import { buildMeetingTitle, fillAnnouncement, regenerateTexts, updateCallsInTexts } from './meetingAnnouncement'
 import { EXTRAORDINARY, ORDINARY, buildMeetingData, buildMeetingUpdateData, haveCallsChanged } from './meetingFormData'
 import { validateCallsStep, validateDataStep } from './meetingFormValidation'
+import { FORM_ACTIONS_SX } from '../../formActions'
 
 const FULL_WIDTH = 12
 const HALF_WIDTH = { xs: FULL_WIDTH, md: 6 }
@@ -262,7 +263,7 @@ function MeetingForm({
           onRegenerate={regenerateAnnouncement}
         />
       )}
-      <Box sx={STEP_ACTIONS_SX}>
+      <Box sx={FORM_ACTIONS_SX}>
         {activeStep === CALLS_STEP && cancelPath && (
           <Button component={RouterLink} to={cancelPath}>
             Cancelar

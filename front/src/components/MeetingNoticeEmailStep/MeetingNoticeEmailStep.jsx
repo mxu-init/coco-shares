@@ -4,7 +4,8 @@ import MeetingNoticeEmailFields from '../MeetingNoticeEmail/MeetingNoticeEmailFi
 import { isNoticeEmailComplete } from '../MeetingNoticeEmail/meetingNoticeEmail'
 import MeetingStepper from '../MeetingStepper/MeetingStepper'
 import NextStepButton from '../NextStepButton/NextStepButton'
-import { MEETING_WIZARD_STEPS, NOTICE_EMAIL_STEP, STEP_ACTIONS_SX } from '../MeetingStepper/meetingSteps'
+import { MEETING_WIZARD_STEPS, NOTICE_EMAIL_STEP } from '../MeetingStepper/meetingSteps'
+import { FORM_ACTIONS_SX } from '../../formActions'
 
 const ALREADY_PUBLISHED_MESSAGE =
   'Esta junta ya está publicada. El correo de convocatoria solo se envía al publicarla.'
@@ -23,7 +24,7 @@ function MeetingNoticeEmailStep({ meeting, noticeEmail, onNoticeEmailChange, onB
       ) : (
         <Alert severity="info">{ALREADY_PUBLISHED_MESSAGE}</Alert>
       )}
-      <Box sx={STEP_ACTIONS_SX}>
+      <Box sx={FORM_ACTIONS_SX}>
         <Button onClick={onBack}>
           Anterior
         </Button>
