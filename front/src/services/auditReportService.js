@@ -1,5 +1,5 @@
 import api from './api'
-import { saveFile } from './fileDownload'
+import { saveFile } from './documentService'
 
 const AUDIT_REPORTS_PATH = '/audit-reports'
 const UPLOAD_TIMEOUT_MS = 5 * 60 * 1000
