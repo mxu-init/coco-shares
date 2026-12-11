@@ -21,6 +21,18 @@ const MEETINGS_IN_EVERY_PHASE = [
   { id: 3, title: 'Junta histórica', phase: 'historic', last_call_at: null },
 ]
 
+const stubSmallScreen = () =>
+  vi.stubGlobal('matchMedia', (query) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }))
+
 const renderPage = (initialEntries = undefined) =>
   render(
     <MemoryRouter initialEntries={initialEntries}>
@@ -234,5 +246,32 @@ describe('ManagementMeetings', () => {
         'La junta se ha publicado, pero el correo de convocatoria no se ha podido enviar a 1 de 2 accionistas: ana@example.com.',
       ),
     ).toBeTruthy()
+  })
+
+  describe('on small screens', () => {
+    beforeEach(stubSmallScreen)
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('lists each meeting as a row with its phase and only the actions its phase allows', async () => {
+      fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+      renderPage()
+
+      const [draftRow, currentRow, historicRow] = await screen.findAllByRole('listitem')
+      expect(screen.queryByRole('table')).toBeNull()
+      expect(within(draftRow).getByRole('link', { name: 'Junta borrador' }).getAttribute('href')).toBe('/meetings/1')
+      expect(within(draftRow).getByText('Borrador')).toBeTruthy()
+      expect(within(draftRow).getByRole('link', { name: 'Editar Junta borrador' })).toBeTruthy()
+      expect(within(draftRow).getByRole('button', { name: 'Borrar Junta borrador' })).toBeTruthy()
+      expect(within(currentRow).getByRole('link', { name: 'Editar Junta vigente' })).toBeTruthy()
+      expect(within(currentRow).queryByRole('button', { name: 'Borrar Junta vigente' })).toBeNull()
+      expect(within(historicRow).queryByRole('link', { name: 'Editar Junta histórica' })).toBeNull()
+    })
+
+    it('shows a message when there are no meetings', async () => {
+      fetchMeetings.mockResolvedValue([])
+      renderPage()
+
+      expect(await screen.findByText('No se han encontrado juntas.')).toBeTruthy()
+    })
   })
 })

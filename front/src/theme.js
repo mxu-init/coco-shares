@@ -98,6 +98,14 @@ const theme = createTheme({
   components: {
     MuiButton: {
       styleOverrides: {
+        sizeMedium: {
+          minHeight: 48,
+          padding: '0 24px',
+          fontSize: '0.9375rem',
+        },
+        textSizeMedium: {
+          padding: '0 12px',
+        },
         sizeSmall: {
           position: 'relative',
           minHeight: 36,

@@ -34,6 +34,7 @@ function EditUser() {
       <UserForm
         initialForm={buildUserForm(user)}
         submitLabel="Guardar cambios"
+        cancelPath={userPath}
         onSubmit={saveUser}
         includesShareholder={false}
         canBeLegalEntity={Boolean(user.shareholder?.representative_name)}

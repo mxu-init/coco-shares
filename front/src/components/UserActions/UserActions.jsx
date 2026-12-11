@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Link as RouterLink } from 'react-router-dom'
-import { Alert, Box, Button, Stack, Tooltip } from '@mui/material'
+import { Alert, Box, Button, Tooltip } from '@mui/material'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import EditOutlined from '@mui/icons-material/EditOutlined'
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined'
@@ -16,6 +16,13 @@ const buildResetEmailFailedWarning = (email) =>
   `No se ha podido enviar el correo a ${email}. Copie el enlace y compártalo con el usuario.`
 
 const INACTIVE_USER_RESET_HINT = 'Active el usuario para poder restablecer su contraseña'
+const ACTIONS_SX = {
+  display: { xs: 'grid', sm: 'flex' },
+  gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
+  gridTemplateAreas: '"edit edit" "status delete" "reset reset"',
+  flexWrap: 'wrap',
+  gap: 1,
+}
 
 function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
   const [errorMessage, setErrorMessage] = useState(null)
@@ -59,21 +66,33 @@ function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
 
   return (
     <Box>
-      <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
-        <Button component={RouterLink} to={editPath} variant="contained" startIcon={<EditOutlined />}>
+      <Box sx={ACTIONS_SX}>
+        <Button component={RouterLink} to={editPath} variant="contained" startIcon={<EditOutlined />} sx={{ gridArea: 'edit' }}>
           Editar
         </Button>
         {user.is_active ? (
-          <Button variant="outlined" startIcon={<PersonOffOutlined />} disabled={isWorking} onClick={() => changeStatus(false)}>
+          <Button
+            variant="outlined"
+            startIcon={<PersonOffOutlined />}
+            disabled={isWorking}
+            onClick={() => changeStatus(false)}
+            sx={{ gridArea: 'status' }}
+          >
             Desactivar
           </Button>
         ) : (
-          <Button variant="outlined" startIcon={<HowToRegOutlined />} disabled={isWorking} onClick={() => changeStatus(true)}>
+          <Button
+            variant="outlined"
+            startIcon={<HowToRegOutlined />}
+            disabled={isWorking}
+            onClick={() => changeStatus(true)}
+            sx={{ gridArea: 'status' }}
+          >
             Activar
           </Button>
         )}
         <Tooltip title={user.is_active ? '' : INACTIVE_USER_RESET_HINT}>
-          <Box component="span" sx={{ display: 'inline-flex', '& > .MuiButton-root': { flexGrow: 1 } }}>
+          <Box component="span" sx={{ gridArea: 'reset', display: 'inline-flex', '& > .MuiButton-root': { flexGrow: 1 } }}>
             <Button
               variant="outlined"
               startIcon={<LockResetOutlined />}
@@ -90,10 +109,11 @@ function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
           startIcon={<DeleteOutlined />}
           disabled={isWorking}
           onClick={() => setIsDeleteDialogOpen(true)}
+          sx={{ gridArea: 'delete' }}
         >
           Borrar
         </Button>
-      </Stack>
+      </Box>
       {successMessage && (
         <Alert severity="success" sx={{ mt: 2 }}>
           {successMessage}

@@ -3,6 +3,7 @@ import { useLocation } from 'react-router-dom'
 import { Alert, AlertTitle, Box, Button, CircularProgress, Paper, TextField, Typography } from '@mui/material'
 import { fetchPageContents, updatePageContent } from '../../services/pageContentService'
 import { buildBodies, findChangedTexts, findEmptyTexts, sortEditableTexts } from './editableTextsConfig'
+import { FORM_ACTIONS_SX } from '../../formActions'
 
 const SECTION_MAX_WIDTH = 880
 const TEXT_MIN_ROWS = 4
@@ -100,7 +101,7 @@ function EditableTextsForm({ initialTexts }) {
             </Box>
           )
         })}
-        <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
+        <Box sx={FORM_ACTIONS_SX}>
           <Button onClick={discardChanges} disabled={isSaving || !hasChanges}>
             Cancelar
           </Button>

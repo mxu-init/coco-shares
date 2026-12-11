@@ -23,6 +23,7 @@ import {
   formatSharesCount,
   formatSharesPercentage,
 } from '../ShareholderList/shareholderFormatters'
+import { FORM_ACTIONS_SX } from '../../formActions'
 import {
   buildProfileData,
   buildProfileForm,
@@ -153,7 +154,7 @@ function ProfileForm({ user, onSaved, onCancel }) {
         </ProfileCard>
       </Box>
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
+      <Box sx={FORM_ACTIONS_SX}>
         <Button onClick={onCancel} disabled={isSubmitting}>
           Cancelar
         </Button>

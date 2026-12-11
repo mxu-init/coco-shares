@@ -8,7 +8,12 @@ function ManagementMenu({ sections, activeSection }) {
     <Box
       component="nav"
       aria-label="Secciones de gestión"
-      sx={{ display: 'grid', gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' }, gap: 1.5 }}
+      sx={{
+        display: 'grid',
+        gridTemplateColumns: { xs: 'repeat(2, minmax(0, 1fr))', md: 'repeat(4, minmax(0, 1fr))' },
+        gap: 1.5,
+        '& > :last-child:nth-of-type(odd)': { gridColumn: { xs: '1 / -1', md: 'auto' } },
+      }}
     >
       {sections.map((section) => {
         const isActive = section === activeSection

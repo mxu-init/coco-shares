@@ -19,7 +19,9 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import AddOutlined from '@mui/icons-material/AddOutlined'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import EditOutlined from '@mui/icons-material/EditOutlined'
@@ -47,13 +49,13 @@ const PHASE_CHIP_COLORS = {
   [MEETING_PHASES.HISTORIC]: 'info',
 }
 const SELECT_SLOT_PROPS = { select: { displayEmpty: true }, inputLabel: { shrink: true } }
-const HIDDEN_ON_MOBILE = { display: { xs: 'none', md: 'table-cell' } }
+const MOBILE_ROW_BODY_FLEX = '1 1 180px'
 const TABLE_COLUMNS_COUNT = 4
 const EMPTY_MEETINGS_MESSAGE = 'No se han encontrado juntas.'
 
 function MeetingActions({ meeting, onDelete, onStatusChange, onError }) {
   return (
-    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+    <>
       {EDITABLE_PHASES.includes(meeting.phase) && (
         <>
           <MeetingStatusActions meeting={meeting} onMeetingChange={onStatusChange} onError={onError} isCompact />
@@ -67,7 +69,62 @@ function MeetingActions({ meeting, onDelete, onStatusChange, onError }) {
           <DeleteOutlined />
         </IconButton>
       )}
-    </TableCell>
+    </>
+  )
+}
+
+function MeetingLink({ meeting }) {
+  return (
+    <Link
+      component={RouterLink}
+      to={getMeetingPath(meeting.id)}
+      state={buildMeetingLinkState(MEETING_BACK_LINKS.MANAGEMENT)}
+      underline="hover"
+    >
+      {meeting.title}
+    </Link>
+  )
+}
+
+function PhaseChip({ phase }) {
+  return <Chip size="small" label={PHASE_LABELS[phase]} color={PHASE_CHIP_COLORS[phase]} />
+}
+
+function MeetingsMobileList({ meetings, isEmpty, ...actionProps }) {
+  if (isEmpty) return <Typography sx={{ p: 2, textAlign: 'center' }}>{EMPTY_MEETINGS_MESSAGE}</Typography>
+
+  return (
+    <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+      {meetings.map((meeting) => (
+        <Box
+          component="li"
+          key={meeting.id}
+          sx={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'flex-start',
+            columnGap: 1,
+            py: 1.5,
+            pl: 2,
+            pr: 1,
+            '& + &': { borderTop: 1, borderColor: 'divider' },
+          }}
+        >
+          <Box sx={{ flex: MOBILE_ROW_BODY_FLEX, minWidth: 0, display: 'grid', gap: 0.5, py: 1 }}>
+            <MeetingLink meeting={meeting} />
+            <Typography variant="body2" color="text.secondary">
+              {formatLastCallDate(meeting.last_call_at)}
+            </Typography>
+            <Box>
+              <PhaseChip phase={meeting.phase} />
+            </Box>
+          </Box>
+          <Box sx={{ display: 'flex', ml: 'auto' }}>
+            <MeetingActions meeting={meeting} {...actionProps} />
+          </Box>
+        </Box>
+      ))}
+    </Box>
   )
 }
 
@@ -79,7 +136,7 @@ function MeetingsTable({ meetings, isEmpty, onDelete, onStatusChange, onError })
           <TableRow>
             <TableCell>Junta</TableCell>
             <TableCell>Fase</TableCell>
-            <TableCell sx={HIDDEN_ON_MOBILE}>Última convocatoria</TableCell>
+            <TableCell>Última convocatoria</TableCell>
             <TableCell align="right">Acciones</TableCell>
           </TableRow>
         </TableHead>
@@ -87,23 +144,15 @@ function MeetingsTable({ meetings, isEmpty, onDelete, onStatusChange, onError })
           {meetings.map((meeting) => (
             <TableRow key={meeting.id} hover>
               <TableCell>
-                <Link
-                  component={RouterLink}
-                  to={getMeetingPath(meeting.id)}
-                  state={buildMeetingLinkState(MEETING_BACK_LINKS.MANAGEMENT)}
-                  underline="hover"
-                >
-                  {meeting.title}
-                </Link>
-                <Typography variant="body2" color="text.secondary" sx={{ display: { xs: 'block', md: 'none' } }}>
-                  {formatLastCallDate(meeting.last_call_at)}
-                </Typography>
+                <MeetingLink meeting={meeting} />
               </TableCell>
               <TableCell>
-                <Chip size="small" label={PHASE_LABELS[meeting.phase]} color={PHASE_CHIP_COLORS[meeting.phase]} />
+                <PhaseChip phase={meeting.phase} />
               </TableCell>
-              <TableCell sx={HIDDEN_ON_MOBILE}>{formatLastCallDate(meeting.last_call_at)}</TableCell>
-              <MeetingActions meeting={meeting} onDelete={onDelete} onStatusChange={onStatusChange} onError={onError} />
+              <TableCell>{formatLastCallDate(meeting.last_call_at)}</TableCell>
+              <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                <MeetingActions meeting={meeting} onDelete={onDelete} onStatusChange={onStatusChange} onError={onError} />
+              </TableCell>
             </TableRow>
           ))}
           {isEmpty && (
@@ -119,6 +168,11 @@ function MeetingsTable({ meetings, isEmpty, onDelete, onStatusChange, onError })
   )
 }
 
+function MeetingsListView({ isMobile, ...listProps }) {
+  if (isMobile) return <MeetingsMobileList {...listProps} />
+  return <MeetingsTable {...listProps} />
+}
+
 const buildInitialFeedback = (locationState) => locationState?.feedback ?? null
 
 function ManagementMeetings() {
@@ -128,6 +182,8 @@ function ManagementMeetings() {
   const location = useLocation()
   const [feedback, setFeedback] = useState(() => buildInitialFeedback(location.state))
   const [reloadVersion, setReloadVersion] = useState(0)
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
 
   useEffect(() => {
     let isCurrentRequest = true
@@ -217,7 +273,8 @@ function ManagementMeetings() {
 
       <Paper variant="outlined">
         {isLoading ? <LinearProgress aria-label="Cargando las juntas" /> : <Box sx={{ height: 4 }} />}
-        <MeetingsTable
+        <MeetingsListView
+          isMobile={isMobile}
           meetings={meetings}
           isEmpty={isEmpty}
           onDelete={setMeetingToDelete}

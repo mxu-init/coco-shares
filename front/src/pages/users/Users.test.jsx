@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import Users from './Users'
 import { getUsers } from '../../services/userService'
@@ -28,6 +28,18 @@ const buildUser = (id, overrides = {}) => ({
 const buildPage = (items, total = items.length) => ({ items, total, page: 1, size: 10 })
 
 const buildUsers = (count) => Array.from({ length: count }, (_, index) => buildUser(index + 1))
+
+const stubSmallScreen = () =>
+  vi.stubGlobal('matchMedia', (query) => ({
+    matches: true,
+    media: query,
+    onchange: null,
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  }))
 
 const renderUsers = () =>
   render(
@@ -223,6 +235,31 @@ describe('Users', () => {
       chooseOption(ROLE_SELECT, 'Administrador')
 
       await expectLastRequest({ page: 1, size: 10, role: 'admin' })
+    })
+  })
+
+  describe('on small screens', () => {
+    beforeEach(stubSmallScreen)
+    afterEach(() => vi.unstubAllGlobals())
+
+    it('lists each user as a row with email, role, status and a link to the detail', async () => {
+      getUsers.mockResolvedValue(buildPage([buildUser(1, { role: 'manager', is_active: false })]))
+      renderUsers()
+
+      const row = (await screen.findAllByRole('listitem'))[0]
+      expect(screen.queryByRole('table')).toBeNull()
+      expect(within(row).getByRole('link', { name: 'Nombre1 Apellido1' }).getAttribute('href')).toBe('/management/users/1')
+      expect(within(row).getByText('user1@example.com')).toBeTruthy()
+      expect(within(row).getByText('Manager')).toBeTruthy()
+      expect(within(row).getByText('Inactivo')).toBeTruthy()
+      expect(within(row).getByRole('link', { name: 'Ver el detalle de Nombre1 Apellido1' })).toBeTruthy()
+    })
+
+    it('shows a message when no user matches', async () => {
+      getUsers.mockResolvedValue(buildPage([]))
+      renderUsers()
+
+      expect(await screen.findByText('No se han encontrado usuarios.')).toBeTruthy()
     })
   })
 })

@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -18,6 +19,7 @@ import {
 import { INDIVIDUAL, LEGAL_ENTITY, PERSON_TYPE_LABELS } from '../../personTypes'
 import { USER_FIELD_MAX_LENGTHS } from '../../userFieldLimits'
 import { PERSONAL_DATA_MODES, applyPersonTypeRules, buildPersonalData, buildUserData } from './userFormData'
+import { FORM_ACTIONS_SX } from '../../formActions'
 
 const ROLE_OPTIONS = [
   { value: 'user', label: 'Accionista' },
@@ -79,6 +81,7 @@ function ShareholderFields({ form, onChange, isLegalEntity }) {
 function UserForm({
   initialForm,
   submitLabel,
+  cancelPath,
   onSubmit,
   includesShareholder = true,
   canBeLegalEntity = true,
@@ -151,9 +154,16 @@ function UserForm({
       </Grid>
       {includesShareholder && effectiveForm.has_shareholder && <ShareholderFields form={form} onChange={updateField} isLegalEntity={isLegalEntity} />}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
-      <Button type="submit" variant="contained" disabled={isSubmitting} sx={{ justifySelf: { xs: 'stretch', md: 'end' } }}>
-        {submitLabel}
-      </Button>
+      <Box sx={FORM_ACTIONS_SX}>
+        {cancelPath && (
+          <Button component={RouterLink} to={cancelPath} disabled={isSubmitting}>
+            Cancelar
+          </Button>
+        )}
+        <Button type="submit" variant="contained" disabled={isSubmitting}>
+          {submitLabel}
+        </Button>
+      </Box>
     </Box>
   )
 }

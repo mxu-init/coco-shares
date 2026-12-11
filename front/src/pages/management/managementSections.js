@@ -10,8 +10,8 @@ export const TEXTS_MANAGEMENT_PATH = `${MANAGEMENT_ROUTE}/texts`
 
 const MANAGEMENT_SECTIONS = [
   { label: 'Juntas', path: MEETINGS_MANAGEMENT_PATH, icon: EventOutlined, allowedRoles: MANAGEMENT_ROLES },
-  { label: 'Textos editables', path: TEXTS_MANAGEMENT_PATH, icon: EditNoteOutlined, allowedRoles: MANAGEMENT_ROLES },
   { label: 'Usuarios', path: USERS_ROUTE, icon: GroupOutlined, allowedRoles: ADMIN_ROLES },
+  { label: 'Textos editables', path: TEXTS_MANAGEMENT_PATH, icon: EditNoteOutlined, allowedRoles: MANAGEMENT_ROLES },
 ]
 
 export const getManagementSections = (role) =>

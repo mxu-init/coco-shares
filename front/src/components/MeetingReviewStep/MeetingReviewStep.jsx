@@ -11,9 +11,11 @@ import { buildNoticeData } from '../MeetingNoticeEmail/meetingNoticeEmail'
 import MeetingStepper from '../MeetingStepper/MeetingStepper'
 import { MEETING_WIZARD_STEPS, REVIEW_STEP } from '../MeetingStepper/meetingSteps'
 import { PREVIEW_AUDIENCES, PRIVATE_AUDIENCE, PUBLIC_AUDIENCE } from './meetingPreviewAudiences'
+import { FORM_ACTIONS_SX } from '../../formActions'
 
 const PREVIEW_TITLE_ID = 'meeting-preview-title'
 const PREVIEW_VIEWER = { role: SHAREHOLDER_ROLE }
+const AUDIENCE_TOGGLE_SX = { width: { xs: '100%', sm: 'auto' }, '& .MuiToggleButton-root': { flex: { xs: 1, sm: 'none' } } }
 const ARCHIVE_TEXT = 'Pasará al histórico automáticamente cuando termine el día de su última convocatoria.'
 const PUBLISH_WITH_EMAIL_TEXT = `Al publicarla, la junta aparecerá en el anuncio público y en la zona privada, y se enviará el correo de convocatoria a todos los accionistas. ${ARCHIVE_TEXT}`
 const PUBLISH_WITHOUT_EMAIL_TEXT = `Al publicarla, la junta aparecerá en el anuncio público y en la zona privada. No se enviará el correo de convocatoria. ${ARCHIVE_TEXT}`
@@ -66,6 +68,7 @@ function MeetingReviewStep({ meeting, noticeEmail, onBack, onFinish, onPublished
             color="primary"
             aria-label="Ver como"
             value={audience}
+            sx={AUDIENCE_TOGGLE_SX}
             onChange={(_, value) => value && setAudience(value)}
           >
             {[PUBLIC_AUDIENCE, PRIVATE_AUDIENCE].map((key) => (
@@ -101,8 +104,8 @@ function MeetingReviewStep({ meeting, noticeEmail, onBack, onFinish, onPublished
         </Alert>
       )}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
-        <Button variant="outlined" onClick={onBack}>
+      <Box sx={FORM_ACTIONS_SX}>
+        <Button onClick={onBack}>
           Anterior
         </Button>
         <Button variant={isDraft ? 'outlined' : 'contained'} onClick={() => onFinish(meeting)} disabled={isPublishing}>

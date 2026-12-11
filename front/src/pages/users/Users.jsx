@@ -20,7 +20,9 @@ import {
   TableRow,
   TextField,
   Typography,
+  useMediaQuery,
 } from '@mui/material'
+import { useTheme } from '@mui/material/styles'
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined'
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined'
 import { getUsers } from '../../services/userService'
@@ -32,8 +34,117 @@ const ROWS_PER_PAGE_OPTIONS = [10, 25, 50]
 const STATUS_OPTIONS = { active: 'Activos', inactive: 'Inactivos' }
 const SELECT_SLOT_PROPS = { select: { displayEmpty: true }, inputLabel: { shrink: true } }
 const PENDING_TAX_ID_LABEL = 'Pendiente'
-const HIDDEN_ON_MOBILE = { display: { xs: 'none', md: 'table-cell' } }
 const TABLE_COLUMNS_COUNT = 6
+const FILTER_MIN_WIDTH = 180
+const FILTERS_SX = { display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 2, flex: { md: 'none' } }
+const FILTER_SX = { minWidth: { md: FILTER_MIN_WIDTH } }
+const EMPTY_USERS_MESSAGE = 'No se han encontrado usuarios.'
+const PAGINATION_SX = { '& .MuiTablePagination-toolbar': { flexWrap: 'wrap', justifyContent: 'flex-end' } }
+
+function UserLink({ user }) {
+  return (
+    <Link component={RouterLink} to={getUserPath(user.id)} underline="hover">
+      {getFullName(user)}
+    </Link>
+  )
+}
+
+function UserStatusChip({ user }) {
+  return <Chip size="small" label={user.is_active ? 'Activo' : 'Inactivo'} color={user.is_active ? 'success' : 'default'} />
+}
+
+function UserDetailButton({ user }) {
+  return (
+    <IconButton component={RouterLink} to={getUserPath(user.id)} aria-label={`Ver el detalle de ${getFullName(user)}`}>
+      <VisibilityOutlined />
+    </IconButton>
+  )
+}
+
+function UsersTable({ users, isEmpty }) {
+  return (
+    <TableContainer>
+      <Table>
+        <TableHead>
+          <TableRow>
+            <TableCell>Nombre</TableCell>
+            <TableCell>Email</TableCell>
+            <TableCell>NIF</TableCell>
+            <TableCell>Rol</TableCell>
+            <TableCell>Estado</TableCell>
+            <TableCell align="right">Acciones</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {users.map((user) => (
+            <TableRow key={user.id} hover>
+              <TableCell>
+                <UserLink user={user} />
+              </TableCell>
+              <TableCell>{user.email}</TableCell>
+              <TableCell>{user.tax_id ?? PENDING_TAX_ID_LABEL}</TableCell>
+              <TableCell>{ROLE_LABELS[user.role] ?? user.role}</TableCell>
+              <TableCell>
+                <UserStatusChip user={user} />
+              </TableCell>
+              <TableCell align="right">
+                <UserDetailButton user={user} />
+              </TableCell>
+            </TableRow>
+          ))}
+          {isEmpty && (
+            <TableRow>
+              <TableCell colSpan={TABLE_COLUMNS_COUNT} align="center">
+                {EMPTY_USERS_MESSAGE}
+              </TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  )
+}
+
+function UsersMobileList({ users, isEmpty }) {
+  if (isEmpty) return <Typography sx={{ p: 2, textAlign: 'center' }}>{EMPTY_USERS_MESSAGE}</Typography>
+
+  return (
+    <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+      {users.map((user) => (
+        <Box
+          component="li"
+          key={user.id}
+          sx={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 1,
+            py: 1.5,
+            pl: 2,
+            pr: 1,
+            '& + &': { borderTop: 1, borderColor: 'divider' },
+          }}
+        >
+          <Box sx={{ flex: 1, minWidth: 0, display: 'grid', gap: 0.5 }}>
+            <UserLink user={user} />
+            <Typography variant="body2" color="text.secondary" sx={{ overflowWrap: 'anywhere' }}>
+              {user.email}
+            </Typography>
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+              <Chip size="small" variant="outlined" label={ROLE_LABELS[user.role] ?? user.role} />
+              <UserStatusChip user={user} />
+            </Box>
+          </Box>
+          <UserDetailButton user={user} />
+        </Box>
+      ))}
+    </Box>
+  )
+}
+
+function UsersListView({ isMobile, ...listProps }) {
+  if (isMobile) return <UsersMobileList {...listProps} />
+  return <UsersTable {...listProps} />
+}
 
 function Users() {
   const [search, setSearch] = useState('')
@@ -43,6 +154,8 @@ function Users() {
   const [page, setPage] = useState(0)
   const [rowsPerPage, setRowsPerPage] = useState(ROWS_PER_PAGE_OPTIONS[0])
   const [result, setResult] = useState({ params: null, data: null, failed: false })
+  const theme = useTheme()
+  const isMobile = useMediaQuery(theme.breakpoints.down('md'))
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -80,6 +193,7 @@ function Users() {
   const isLoading = result.params !== params
   const users = result.data?.items ?? []
   const total = result.data?.total ?? 0
+  const isEmpty = !isLoading && !result.failed && users.length === 0
 
   const handleRoleChange = (event) => {
     setRole(event.target.value)
@@ -114,36 +228,38 @@ function Users() {
           onChange={(event) => setSearch(event.target.value)}
           fullWidth
         />
-        <TextField
-          select
-          label="Rol"
-          value={role}
-          onChange={handleRoleChange}
-          slotProps={SELECT_SLOT_PROPS}
-          sx={{ minWidth: 180 }}
-        >
-          <MenuItem value="">Todos</MenuItem>
-          {Object.entries(ROLE_LABELS).map(([value, label]) => (
-            <MenuItem key={value} value={value}>
-              {label}
-            </MenuItem>
-          ))}
-        </TextField>
-        <TextField
-          select
-          label="Estado"
-          value={status}
-          onChange={handleStatusChange}
-          slotProps={SELECT_SLOT_PROPS}
-          sx={{ minWidth: 180 }}
-        >
-          <MenuItem value="">Todos</MenuItem>
-          {Object.entries(STATUS_OPTIONS).map(([value, label]) => (
-            <MenuItem key={value} value={value}>
-              {label}
-            </MenuItem>
-          ))}
-        </TextField>
+        <Box sx={FILTERS_SX}>
+          <TextField
+            select
+            label="Rol"
+            value={role}
+            onChange={handleRoleChange}
+            slotProps={SELECT_SLOT_PROPS}
+            sx={FILTER_SX}
+          >
+            <MenuItem value="">Todos</MenuItem>
+            {Object.entries(ROLE_LABELS).map(([value, label]) => (
+              <MenuItem key={value} value={value}>
+                {label}
+              </MenuItem>
+            ))}
+          </TextField>
+          <TextField
+            select
+            label="Estado"
+            value={status}
+            onChange={handleStatusChange}
+            slotProps={SELECT_SLOT_PROPS}
+            sx={FILTER_SX}
+          >
+            <MenuItem value="">Todos</MenuItem>
+            {Object.entries(STATUS_OPTIONS).map(([value, label]) => (
+              <MenuItem key={value} value={value}>
+                {label}
+              </MenuItem>
+            ))}
+          </TextField>
+        </Box>
       </Stack>
 
       {result.failed && (
@@ -154,64 +270,7 @@ function Users() {
 
       <Paper variant="outlined">
         {isLoading ? <LinearProgress /> : <Box sx={{ height: 4 }} />}
-        <TableContainer>
-          <Table>
-            <TableHead>
-              <TableRow>
-                <TableCell>Nombre</TableCell>
-                <TableCell sx={HIDDEN_ON_MOBILE}>Email</TableCell>
-                <TableCell sx={HIDDEN_ON_MOBILE}>NIF</TableCell>
-                <TableCell>Rol</TableCell>
-                <TableCell>Estado</TableCell>
-                <TableCell align="right">Acciones</TableCell>
-              </TableRow>
-            </TableHead>
-            <TableBody>
-              {users.map((user) => (
-                <TableRow key={user.id} hover>
-                  <TableCell>
-                    <Link component={RouterLink} to={getUserPath(user.id)} underline="hover">
-                      {getFullName(user)}
-                    </Link>
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{ display: { xs: 'block', md: 'none' } }}
-                    >
-                      {user.email}
-                    </Typography>
-                  </TableCell>
-                  <TableCell sx={HIDDEN_ON_MOBILE}>{user.email}</TableCell>
-                  <TableCell sx={HIDDEN_ON_MOBILE}>{user.tax_id ?? PENDING_TAX_ID_LABEL}</TableCell>
-                  <TableCell>{ROLE_LABELS[user.role] ?? user.role}</TableCell>
-                  <TableCell>
-                    <Chip
-                      size="small"
-                      label={user.is_active ? 'Activo' : 'Inactivo'}
-                      color={user.is_active ? 'success' : 'default'}
-                    />
-                  </TableCell>
-                  <TableCell align="right">
-                    <IconButton
-                      component={RouterLink}
-                      to={getUserPath(user.id)}
-                      aria-label={`Ver el detalle de ${getFullName(user)}`}
-                    >
-                      <VisibilityOutlined />
-                    </IconButton>
-                  </TableCell>
-                </TableRow>
-              ))}
-              {!isLoading && !result.failed && users.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={TABLE_COLUMNS_COUNT} align="center">
-                    No se han encontrado usuarios.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </TableContainer>
+        <UsersListView isMobile={isMobile} users={users} isEmpty={isEmpty} />
         <TablePagination
           component="div"
           count={total}
@@ -222,6 +281,7 @@ function Users() {
           onRowsPerPageChange={handleRowsPerPageChange}
           labelRowsPerPage="Filas por página"
           labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+          sx={PAGINATION_SX}
         />
       </Paper>
     </Box>

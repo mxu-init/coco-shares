@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link as RouterLink } from 'react-router-dom'
 import {
   Alert,
   Box,
@@ -14,13 +15,16 @@ import {
   Typography,
 } from '@mui/material'
 import MeetingStepper from '../MeetingStepper/MeetingStepper'
+import NextStepButton from '../NextStepButton/NextStepButton'
 import { CALLS_STEP, DATA_STEP, MEETING_FORM_STEPS } from '../MeetingStepper/meetingSteps'
 import { buildMeetingTitle, fillAnnouncement, regenerateTexts, updateCallsInTexts } from './meetingAnnouncement'
 import { EXTRAORDINARY, ORDINARY, buildMeetingData, buildMeetingUpdateData, haveCallsChanged } from './meetingFormData'
 import { validateCallsStep, validateDataStep } from './meetingFormValidation'
+import { FORM_ACTIONS_SX } from '../../formActions'
 
 const FULL_WIDTH = 12
 const HALF_WIDTH = { xs: FULL_WIDTH, md: 6 }
+const DATE_TIME_WIDTH = 6
 const ANNOUNCEMENT_MIN_ROWS = 12
 const LEGAL_TERMS_MIN_ROWS = 6
 const LEGAL_TERMS_HELP = 'Se mostrará en el apartado «Marco legal» de esta junta.'
@@ -85,10 +89,10 @@ function CallFields({ callName, legend, call, errors, onChange }) {
           {legend}
         </Typography>
         <Grid container spacing={2}>
-          <Grid size={6}>
+          <Grid size={DATE_TIME_WIDTH}>
             <TextField label="Fecha" type="date" slotProps={SHRUNK_LABEL} {...getFieldProps('date')} />
           </Grid>
-          <Grid size={6}>
+          <Grid size={DATE_TIME_WIDTH}>
             <TextField label="Hora" type="time" slotProps={SHRUNK_LABEL} {...getFieldProps('time')} />
           </Grid>
           <Grid size={FULL_WIDTH}>
@@ -111,6 +115,7 @@ function MeetingForm({
   steps = MEETING_FORM_STEPS,
   initialStep = CALLS_STEP,
   submitLabel,
+  cancelPath,
   onSubmit,
   onFormChange,
 }) {
@@ -258,10 +263,14 @@ function MeetingForm({
           onRegenerate={regenerateAnnouncement}
         />
       )}
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2 }}>
+      <Box sx={FORM_ACTIONS_SX}>
+        {activeStep === CALLS_STEP && cancelPath && (
+          <Button component={RouterLink} to={cancelPath}>
+            Cancelar
+          </Button>
+        )}
         {activeStep === DATA_STEP && (
           <Button
-            variant="outlined"
             onClick={() => {
               setTextsNotice(null)
               setActiveStep(CALLS_STEP)
@@ -270,9 +279,9 @@ function MeetingForm({
             Anterior
           </Button>
         )}
-        <Button type="submit" variant="contained" disabled={isSubmitting}>
+        <NextStepButton type="submit" disabled={isSubmitting}>
           {activeStep === CALLS_STEP ? 'Siguiente' : dataStepSubmitLabel}
-        </Button>
+        </NextStepButton>
       </Box>
     </Box>
   )
