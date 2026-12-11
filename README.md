@@ -30,7 +30,7 @@
 
 ## Sobre el proyecto
 
-**COCO-SHARES** es el portal web con el que **CoHispania** convoca y gestiona sus juntas de accionistas. Reúne en un solo sitio el anuncio de la convocatoria, los datos de cada junta, su documentación oficial, el envío del boletín de representación y la información del accionariado.
+**COCO-SHARES** es el portal web con el que **CoHispania** convoca y gestiona sus juntas de accionistas. Reúne en un solo sitio el anuncio de la convocatoria, los datos de cada junta, su documentación oficial, el envío del boletín de representación, la información del accionariado, el consejo de administración y las auditorías de cuentas.
 
 El portal tiene dos zonas:
 
@@ -66,12 +66,12 @@ Es el proyecto final del bootcamp de desarrollo web de **Factoría F5**, desarro
 
 ## Funcionalidades
 
-Cada rol incluye lo que puede hacer el anterior, salvo el envío del boletín de representación, que es exclusivo de los accionistas.
+Cada rol incluye lo que puede hacer el anterior. El envío del boletín de representación depende de tener ficha de accionista, no del rol.
 
 ### Zona pública
 
 - **Anuncio de la junta vigente** con su título, su tipo y sus convocatorias, visible sin iniciar sesión.
-- **Activación de cuentas.** No hay registro abierto: el administrador da de alta a cada persona y le hace llegar un enlace de activación, válido durante 48 horas y de un solo uso, para que elija su contraseña.
+- **Activación de cuentas.** No hay registro abierto: el administrador da de alta a cada persona con, al menos, su nombre y su email, y el portal le envía por correo una invitación con un enlace de activación, válido durante 48 horas y de un solo uso. Desde ese enlace la persona completa los datos que falten y elige su contraseña.
 
 ### Accionista · `user`
 
@@ -81,20 +81,25 @@ Cada rol incluye lo que puede hacer el anterior, salvo el envío del boletín de
 - **Descarga de documentos** en PDF: orden del día, actas, informes y la plantilla del boletín de representación.
 - **Boletín de representación.** El accionista sube su boletín firmado en PDF y el portal lo envía por correo a la dirección de la sociedad. Se admite uno por junta, hasta las 00:00 del día de la primera convocatoria (hora de Madrid). Si el envío falla, puede reenviarlo. El PDF no se guarda en el servidor.
 - **Accionariado:** listado de accionistas con representante, número de acciones, porcentaje y capital social.
+- **Consejo de administración:** consejeros con su cargo, tipo de consejero, primer nombramiento y última reelección.
+- **Auditorías de cuentas:** informes de auditoría de cada ejercicio, para descargar, y la empresa auditora.
 - **Perfil:** consulta y edición de los datos personales.
 
 ### Manager · `manager`
 
 - **Crear juntas** en borrador, con el anuncio y el marco legal ya rellenos a partir de los textos por defecto.
 - **Editar** juntas en borrador o vigentes (de una vigente no se puede cambiar el tipo) y **borrar** las que siguen en borrador.
-- **Publicar** una junta, siempre que tenga anuncio, marco legal y una primera convocatoria con fecha futura. Solo puede haber una vigente. Se puede **despublicar** mientras no haya recibido boletines.
+- **Publicar** una junta, siempre que tenga anuncio, marco legal y una primera convocatoria con fecha futura. Solo puede haber una vigente. Se puede **despublicar** aunque ya haya recibido boletines: vuelve a borrador y, desde ahí, también se puede borrar.
 - **Documentos:** subida de PDF de hasta 25 MB a cualquier junta, también a las del histórico, y borrado.
 - **Boletines recibidos:** quién lo envió, a qué dirección, cuándo y si el envío se completó.
+- **Consejo de administración:** alta, edición y borrado de consejeros.
+- **Auditorías de cuentas:** subida, edición y borrado de los informes de cada ejercicio, y edición del texto de la empresa auditora.
+- **Textos editables:** edición de los textos del portal sin tocar código: marco legal y anuncio por defecto, aviso de que no hay junta convocada, información para los accionistas y empresa auditora.
 
 ### Administrador · `admin`
 
 - **Usuarios:** alta, consulta, edición y borrado, con búsqueda por nombre, apellidos, email o NIF, filtros por rol, tipo de persona y estado, y paginación.
-- **Acceso:** cambio de rol, activación y desactivación de cuentas y nuevo enlace de activación para restablecer la contraseña.
+- **Acceso:** cambio de rol, activación y desactivación de cuentas y restablecimiento de la contraseña, que envía por correo un nuevo enlace de activación.
 - **Ficha de accionista:** número de acciones, porcentaje, capital social y representante.
 - **Validación de datos:** las personas físicas se identifican con DNI o NIE y las jurídicas con NIF. Una persona jurídica solo puede ser accionista y necesita ficha y representante.
 - **Salvaguardas:** nadie puede quitarse el rol de administrador, desactivarse ni borrarse a sí mismo, y siempre queda al menos un administrador activo.
@@ -113,11 +118,13 @@ La fase de una junta no se guarda: se calcula en cada consulta a partir de su es
 | Consultar juntas, histórico y documentos | | ✓ | ✓ | ✓ |
 | Ver el accionariado | | ✓ | ✓ | ✓ |
 | Ver y editar el perfil propio | | ✓ | ✓ | ✓ |
-| Enviar el boletín de representación | | ✓ | ✓ |  |
+| Enviar el boletín de representación (con ficha de accionista) | | ✓ | ✓ | ✓ |
+| Ver el consejo y las auditorías | | ✓ | ✓ | ✓ |
 | Ver juntas en borrador | | | ✓ | ✓ |
 | Crear, editar, publicar y borrar juntas | | | ✓ | ✓ |
 | Subir y borrar documentos | | | ✓ | ✓ |
 | Consultar los boletines recibidos | | | ✓ | ✓ |
+| Gestionar consejo, auditorías y textos editables | | | ✓ | ✓ |
 | Gestionar usuarios y fichas de accionista | | | | ✓ |
 
 Los permisos se comprueban en el backend en cada petición. El frontend, además, oculta las rutas y opciones a las que el rol no tiene acceso.
@@ -173,7 +180,7 @@ flowchart LR
     spa -- "JSON + JWT" --> routers
     models --> db[("PostgreSQL")]
     services ----> uploads[["uploads/<br/>documentos PDF"]]
-    services ----> smtp(["Servidor SMTP<br/>boletines"])
+    services ----> smtp(["Servidor SMTP<br/>invitaciones y boletines"])
 
     classDef brand fill:#1F2A44,stroke:#1F2A44,color:#FFFFFF
     classDef accent fill:#FEF1E5,stroke:#F68D2E,color:#1F2A44
@@ -186,8 +193,8 @@ flowchart LR
 
 - **Frontend.** Aplicación de una sola página en React. Guarda el token de sesión y lo envía en cada petición con la cabecera `Authorization: Bearer`.
 - **Backend por capas.** Cada petición recorre `router → service → repository → model`. El router define la ruta y quién puede usarla, el service aplica las reglas de negocio, el repository habla con la base de datos y el model describe la tabla.
-- **Archivos.** Los PDF de las juntas se guardan en la carpeta `uploads/` con un nombre aleatorio; la base de datos solo guarda su ruta.
-- **Correo.** Los boletines de representación se envían por SMTP como adjunto y no se guardan en el servidor; solo queda el registro del envío.
+- **Archivos.** Los PDF de las juntas y los informes de auditoría se guardan en la carpeta `uploads/` con un nombre aleatorio; la base de datos solo guarda su ruta.
+- **Correo.** Por SMTP se envían las invitaciones y los enlaces para restablecer la contraseña, y los boletines de representación como adjunto. Los boletines no se guardan en el servidor; solo queda el registro del envío.
 - **Fechas.** Todas las reglas de plazos se calculan con la hora de Madrid (`Europe/Madrid`).
 
 ## Modelo de datos
@@ -199,6 +206,7 @@ erDiagram
     app_user |o--o{ meeting : "crea"
     app_user |o--o{ document : "sube"
     app_user |o--o{ page_content : "edita"
+    app_user |o--o{ audit_report : "sube"
     meeting ||--|{ meeting_call : "convoca"
     meeting ||--o{ document : "incluye"
     meeting ||--o{ representation_form : "recibe"
@@ -267,6 +275,22 @@ erDiagram
         text body
         int updated_by FK
     }
+    board_member {
+        int id PK
+        string full_name
+        string position
+        string director_type
+        date first_appointed_at
+        date last_reelected_at
+    }
+    audit_report {
+        int id PK
+        int uploaded_by FK
+        int fiscal_year
+        string auditor_name
+        string file_path
+        datetime uploaded_at
+    }
 ```
 
 Reglas que garantiza la propia base de datos:
@@ -275,7 +299,7 @@ Reglas que garantiza la propia base de datos:
 - Cada junta tiene como mucho **una primera y una segunda convocatoria** (`call_number` vale 1 o 2 y no se repite).
 - El email y el NIF de cada usuario son únicos, y un usuario tiene como máximo una ficha de accionista.
 - Las acciones y el capital social no pueden ser negativos, y el porcentaje va de 0 a 100.
-- Si se borra un usuario, sus juntas, documentos y textos se conservan sin autor.
+- Si se borra un usuario, sus juntas, documentos, textos e informes de auditoría se conservan sin autor.
 
 La justificación completa de cada tabla y relación está en la documentación del modelo de datos del equipo.
 
@@ -376,10 +400,10 @@ La aplicación queda disponible en <http://localhost:5173>. La variable `VITE_AP
 
 ### 4. Primer acceso
 
-Inicia sesión con el email y la contraseña definidos en `FIRST_ADMIN_EMAIL` y `FIRST_ADMIN_PASSWORD`. Desde **Gestión → Usuarios** se dan de alta el resto de cuentas: al crear cada una, el portal muestra su enlace de activación para enviárselo a la persona.
+Inicia sesión con el email y la contraseña definidos en `FIRST_ADMIN_EMAIL` y `FIRST_ADMIN_PASSWORD`. Desde **Gestión → Usuarios** se dan de alta el resto de cuentas: al crear cada una, el portal le envía por correo la invitación con su enlace de activación.
 
 > [!IMPORTANT]
-> El archivo `.env` nunca se sube al repositorio. Para que los boletines de representación se envíen hay que configurar las variables `SMTP_*` y `REPRESENTATION_EMAIL`; si faltan, la API responde con un error `502` y el envío queda registrado como fallido.
+> El archivo `.env` nunca se sube al repositorio. Para que se envíen las invitaciones, los enlaces para restablecer la contraseña y los boletines de representación hay que configurar las variables `SMTP_*`, `REPRESENTATION_EMAIL` y `FRONTEND_URL`. Si falta la configuración del correo, el envío del boletín responde con un error `502` y queda registrado como fallido.
 
 <details>
 <summary><b>Variables de entorno</b></summary>
@@ -398,6 +422,7 @@ Inicia sesión con el email y la contraseña definidos en `FIRST_ADMIN_EMAIL` y 
 | `JWT_SECRET` | ✓ | | Clave con la que se firman los tokens |
 | `JWT_EXPIRE_MINUTES` | | `60` | Duración de la sesión |
 | `CORS_ORIGINS` | | `http://localhost:5173` | Orígenes permitidos, separados por comas |
+| `FRONTEND_URL` | | `http://localhost:5173` | Dirección pública del portal, sin barra final, con la que se construyen los enlaces de los correos |
 | `UPLOAD_DIR` | | `uploads` | Carpeta donde se guardan los PDF |
 | `SMTP_HOST` · `SMTP_PORT` · `SMTP_USER` · `SMTP_PASSWORD` | | puerto `587` | Servidor de correo saliente |
 | `SMTP_FROM` | | | Remitente de los correos |
@@ -432,7 +457,7 @@ Inicia sesión con el email y la contraseña definidos en `FIRST_ADMIN_EMAIL` y 
 
 ## Tests
 
-**Backend.** Los tests se escriben como escenarios Gherkin con `pytest-bdd` (`back/tests/features/`) y cubren el login, los permisos por rol, las juntas, los documentos, los boletines, los usuarios y el manejo de errores. Usan una base de datos temporal en memoria y un servidor de correo simulado, así que no necesitan PostgreSQL ni SMTP.
+**Backend.** Los tests se escriben como escenarios Gherkin con `pytest-bdd` (`back/tests/features/`) y cubren el login, los permisos por rol, las juntas, los documentos, los boletines, los usuarios, el consejo, las auditorías, los textos editables y el manejo de errores. Usan una base de datos temporal en memoria y un servidor de correo simulado, así que no necesitan PostgreSQL ni SMTP.
 
 ```gherkin
 Scenario: A shareholder cannot send a second representation form
@@ -462,6 +487,7 @@ La API sigue el estilo REST bajo el prefijo `/api/v1`. Con el backend arrancado,
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
 | `POST` | `/auth/token` | Público | Inicia sesión y devuelve el token |
+| `POST` | `/auth/activation-details` | Público | Datos que faltan por completar al activar la cuenta |
 | `POST` | `/auth/activate` | Público | Activa la cuenta con el enlace y fija la contraseña |
 | `GET` | `/auth/me` | Con sesión | Datos del usuario conectado |
 | `PATCH` | `/auth/me` | Con sesión | Edita el perfil propio |
@@ -534,17 +560,59 @@ La API sigue el estilo REST bajo el prefijo `/api/v1`. Con el backend arrancado,
 | Método | Ruta | Acceso | Descripción |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/shareholders` | Con sesión | Listado paginado del accionariado |
-| `GET` | `/page-content/shareholder-info` | Con sesión | Texto informativo para los accionistas |
+| `GET` | `/page-contents/shareholder-info` | Con sesión | Texto informativo para los accionistas |
 | `GET` | `/users` | Admin | Usuarios con búsqueda, filtros y paginación |
-| `POST` | `/users` | Admin | Crea un usuario y devuelve su token de activación |
+| `POST` | `/users` | Admin | Crea un usuario y le envía la invitación por correo |
 | `GET` | `/users/{user_id}` | Admin | Detalle de un usuario |
 | `PATCH` | `/users/{user_id}` | Admin | Edita los datos y el rol |
 | `PATCH` | `/users/{user_id}/status` | Admin | Activa o desactiva la cuenta |
-| `PATCH` | `/users/{user_id}/password` | Admin | Genera un nuevo enlace de activación |
+| `PATCH` | `/users/{user_id}/password` | Admin | Envía por correo un nuevo enlace de activación |
 | `DELETE` | `/users/{user_id}` | Admin | Borra un usuario |
 | `POST` | `/users/{user_id}/shareholder` | Admin | Crea la ficha de accionista |
 | `PATCH` | `/users/{user_id}/shareholder` | Admin | Edita la ficha de accionista |
 | `DELETE` | `/users/{user_id}/shareholder` | Admin | Borra la ficha de accionista |
+
+</details>
+
+<details>
+<summary><b>Consejo de administración</b></summary>
+
+<br>
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/board-members` | Con sesión | Listado de consejeros |
+| `POST` | `/board-members` | Manager, admin | Añade un consejero |
+| `PATCH` | `/board-members/{board_member_id}` | Manager, admin | Edita un consejero |
+| `DELETE` | `/board-members/{board_member_id}` | Manager, admin | Borra un consejero |
+
+</details>
+
+<details>
+<summary><b>Auditorías de cuentas</b></summary>
+
+<br>
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/audit-reports` | Con sesión | Informes de auditoría |
+| `GET` | `/audit-reports/{audit_report_id}/file` | Con sesión | Descarga el PDF de un informe |
+| `POST` | `/audit-reports` | Manager, admin | Sube un informe |
+| `PATCH` | `/audit-reports/{audit_report_id}` | Manager, admin | Edita un informe |
+| `DELETE` | `/audit-reports/{audit_report_id}` | Manager, admin | Borra un informe |
+
+</details>
+
+<details>
+<summary><b>Textos editables</b></summary>
+
+<br>
+
+| Método | Ruta | Acceso | Descripción |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/page-contents` | Manager, admin | Todos los textos editables |
+| `GET` | `/page-contents/audit-firm` | Con sesión | Texto de la empresa auditora |
+| `PATCH` | `/page-contents/{page_key}` | Manager, admin | Edita un texto |
 
 </details>
 
