@@ -14,6 +14,7 @@ import { canSendRepresentationForm } from '../../components/RepresentationFormUp
 import { fetchCurrentMeeting } from '../../services/meetingService'
 import { fetchMyRepresentationForm } from '../../services/representationFormService'
 import { MEETINGS_PATH } from '../meetings/meetingConfig'
+import { MANAGEMENT_ROLES } from '../../userRoles'
 import { buildHomeLinks, canStillSendForm } from './homeLinks'
 
 const loadMeetingSummary = async (canSendForm) => {
@@ -108,7 +109,7 @@ function PrivateHome({ currentUser }) {
         </Box>
         <MeetingSummary summary={summary} />
       </HeroPanel>
-      <ShareholderInfo />
+      <ShareholderInfo canEditText={MANAGEMENT_ROLES.includes(currentUser.role)} />
       <QuickLinks links={buildHomeLinks(summary?.representationForm)} />
     </Container>
   )

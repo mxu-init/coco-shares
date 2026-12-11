@@ -1,6 +1,5 @@
 import './App.css'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import ComingSoonSection from './components/ComingSoonSection/ComingSoonSection'
 import Layout from './components/Layout/Layout'
 import MeetingDetail from './pages/meetings/MeetingDetail'
 import MeetingsHistory from './pages/meetings/MeetingsHistory'
@@ -14,6 +13,7 @@ import Login from './pages/login/Login'
 import AccessDenied from './pages/accessdenied/AccessDenied'
 import Management from './pages/management/Management'
 import ManagementMeetings from './pages/management/Meetings'
+import EditableTexts from './pages/management/EditableTexts'
 import NewMeeting from './pages/meetings/NewMeeting'
 import EditMeeting from './pages/meetings/EditMeeting'
 import {
@@ -71,7 +71,7 @@ function App() {
             <Route path={MEETINGS_MANAGEMENT_PATH} element={<ManagementMeetings />} />
             <Route path={NEW_MEETING_PATH} element={<NewMeeting />} />
             <Route path={EDIT_MEETING_PATH} element={<EditMeeting />} />
-            <Route path={TEXTS_MANAGEMENT_PATH} element={<ComingSoonSection title="Textos editables" />} />
+            <Route path={TEXTS_MANAGEMENT_PATH} element={<EditableTexts />} />
             <Route
               element={
                 <ProtectedRoute currentUser={currentUser} isLoadingUser={isLoadingUser} allowedRoles={ADMIN_ROLES} />

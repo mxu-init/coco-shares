@@ -14,9 +14,11 @@ vi.mock('../../services/representationFormService', () => ({ fetchMyRepresentati
 
 const NOW = new Date('2026-11-20T10:00:00Z')
 const MEETINGS_PATH = '/meetings'
+const EDIT_SHAREHOLDER_INFO_PATH = '/management/texts#shareholder_info'
 
 const shareholder = { id: 2, first_name: 'Ana', last_name: 'Martín', role: 'user', shareholder: { id: 7 } }
 const admin = { id: 1, first_name: 'Luis', last_name: 'Gómez', role: 'admin', shareholder: null }
+const manager = { id: 3, first_name: 'Eva', last_name: 'Ruiz', role: 'manager', shareholder: null }
 
 const currentMeeting = {
   id: 3,
@@ -144,6 +146,23 @@ describe('PrivateHome', () => {
 
     expect(await screen.findByRole('heading', { name: shareholderInfo.title })).toBeTruthy()
     expect(screen.getByText(shareholderInfo.body)).toBeTruthy()
+  })
+
+  it.each([
+    ['an admin', admin],
+    ['a manager', manager],
+  ])('lets %s jump to edit the information for the shareholders', async (_, currentUser) => {
+    renderPrivateHome(currentUser)
+
+    const editLink = await screen.findByRole('link', { name: `Editar «${shareholderInfo.title}»` })
+    expect(editLink.getAttribute('href')).toBe(EDIT_SHAREHOLDER_INFO_PATH)
+  })
+
+  it('does not offer a shareholder to edit the information for the shareholders', async () => {
+    renderPrivateHome()
+
+    await screen.findByRole('heading', { name: shareholderInfo.title })
+    expect(screen.queryByRole('link', { name: /^Editar/ })).toBeNull()
   })
 
   it('hides the information for the shareholders when the text does not exist', async () => {

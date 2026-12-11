@@ -28,9 +28,12 @@ const publicMeeting = {
   ],
 }
 
+const NO_MEETING_HEADING = 'No hay ninguna junta convocada'
+const NO_MEETING_STATEMENT =
+  'A la fecha de hoy, el Consejo de Administración no ha convocado ninguna Junta General de Accionistas.'
 const noMeetingText = {
-  title: 'No hay ninguna junta convocada',
-  body: 'A la fecha de hoy, el Consejo de Administración no ha convocado ninguna Junta General de Accionistas.',
+  title: 'Anuncio público sin junta convocada',
+  body: 'Antes de publicar en este portal cualquier Junta General de Accionistas, le enviaremos un correo electrónico.',
 }
 
 const renderHome = ({ currentUser = null, isLoadingUser = false } = {}) =>
@@ -134,22 +137,25 @@ describe('Home public view', () => {
     expect((await screen.findByRole('link', { name: 'Iniciar sesión' })).getAttribute('href')).toBe(LOGIN_PATH)
   })
 
-  it('shows the informative text when there is no current meeting', async () => {
+  it('shows the editable text under the fixed notice when there is no current meeting', async () => {
     fetchPublicMeeting.mockResolvedValue({ meeting: null, noMeetingMessage: noMeetingText.body })
     renderHome()
 
-    expect(await screen.findByRole('heading', { name: noMeetingText.title })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: NO_MEETING_HEADING })).toBeTruthy()
+    expect(screen.getByText(NO_MEETING_STATEMENT)).toBeTruthy()
     expect(screen.getByText(noMeetingText.body)).toBeTruthy()
+    expect(screen.queryByText(noMeetingText.title)).toBeNull()
     expect(screen.getByRole('link', { name: 'Iniciar sesión' }).getAttribute('href')).toBe(LOGIN_PATH)
     expect(screen.queryByRole('heading', { name: 'Convocatorias' })).toBeNull()
   })
 
-  it('shows only the title when the informative text has no body', async () => {
+  it('shows only the fixed notice when the editable text has no body', async () => {
     fetchPublicMeeting.mockResolvedValue({ meeting: null, noMeetingMessage: null })
     fetchNoActiveMeetingText.mockResolvedValue({ title: noMeetingText.title, body: '' })
     renderHome()
 
-    expect(await screen.findByRole('heading', { name: noMeetingText.title })).toBeTruthy()
+    expect(await screen.findByRole('heading', { name: NO_MEETING_HEADING })).toBeTruthy()
+    expect(screen.getByText(NO_MEETING_STATEMENT)).toBeTruthy()
     expect(screen.queryByText(noMeetingText.body)).toBeNull()
   })
 
