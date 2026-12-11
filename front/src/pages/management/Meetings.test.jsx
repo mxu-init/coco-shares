@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ManagementMeetings from './Meetings'
@@ -135,7 +135,7 @@ describe('ManagementMeetings', () => {
 
     expect(await screen.findByText('La junta se ha despublicado')).toBeTruthy()
     expect(updateMeetingStatus).toHaveBeenCalledWith(2, 'draft', null)
-    expect(fetchMeetings).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(fetchMeetings).toHaveBeenCalledTimes(2))
   })
 
   it('shows the error message when the status cannot be changed', async () => {
