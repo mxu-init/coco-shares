@@ -2,7 +2,7 @@ import { Box, Button, Typography } from '@mui/material'
 import DocumentList from '../DocumentList/DocumentList'
 import DocumentUpload from '../DocumentUpload/DocumentUpload'
 import MeetingStepper from '../MeetingStepper/MeetingStepper'
-import { DOCUMENTS_STEP, MEETING_WIZARD_STEPS } from '../MeetingStepper/meetingSteps'
+import { DOCUMENTS_STEP, MEETING_WIZARD_STEPS, STEP_ACTIONS_SX } from '../MeetingStepper/meetingSteps'
 
 const TITLE_ID = 'meeting-documents-step-title'
 
@@ -24,7 +24,7 @@ function MeetingDocumentsStep({ meetingId, documents, notice, onDocumentsChange,
         <DocumentUpload meetingId={meetingId} onDocumentUploaded={addDocument} />
         <DocumentList documents={documents} onDocumentDeleted={removeDocument} />
       </Box>
-      <Box sx={{ display: 'flex', justifyContent: 'flex-end', flexWrap: 'wrap', gap: 2 }}>
+      <Box sx={STEP_ACTIONS_SX}>
         <Button variant="outlined" onClick={onBack}>
           Anterior
         </Button>
