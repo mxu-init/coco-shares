@@ -566,7 +566,7 @@ La API sigue el estilo REST bajo el prefijo `/api/v1`. Con el backend arrancado,
 
 ## Seguridad
 
-- **Contraseñas** cifradas con Argon2. Deben tener entre 12 y 128 caracteres e incluir mayúsculas, minúsculas, números y algún símbolo (`!@#$%&*?-_+=`).
+- **Contraseñas** cifradas con Argon2. Deben tener entre 8 y 128 caracteres e incluir mayúsculas, minúsculas, números y algún símbolo (`!@#$%&*?-_+=`).
 - **Sesiones** con tokens JWT firmados (HS256) que caducan a los 60 minutos por defecto. Una cuenta desactivada deja de tener acceso en la siguiente petición.
 - **Enlaces de activación** de 48 horas que dejan de servir en cuanto se usan.
 - **Permisos** comprobados en el backend en cada endpoint según el rol.
@@ -648,7 +648,7 @@ gitGraph
     merge feature/CS-28-upload-documents
 ```
 
-- **Ramas.** `main` está protegida. Cada tarea sale de `dev` en una rama `feature/CS-XX-descripcion-corta`, con el número de su tarea en Jira.
+- **Ramas.** Cada tarea sale de `dev` en una rama `feature/CS-XX-descripcion-corta`, con el número de su tarea en Jira.
 - **Pull Requests** siempre hacia `dev`, revisados y aprobados por el resto del equipo antes de integrarse.
 - **Antes de abrir un PR** se trae lo último de `dev` a la rama, se resuelven los conflictos y se pasan los tests y ESLint.
 - **Commits** en inglés con el formato `<type>(<scope>): <description>`, en imperativo y minúsculas. Tipos: `feat`, `fix`, `refactor`, `test`, `docs` y `chore`.
@@ -666,9 +666,9 @@ gitGraph
 | Junta vigente e histórico | Terminado |
 | Documentos: subida, descarga y borrado | Terminado |
 | Boletín de representación: plantilla, envío y recepción | Terminado |
-| Edición de los textos de la plataforma | Pendiente |
-| Consejo de administración | Fuera del MVP |
-| Auditorías de cuentas | Fuera del MVP |
+| Edición de los textos de la plataforma | Terminado |
+| Consejo de administración | Terminado |
+| Auditorías de cuentas | Terminado |
 
 ## Equipo
 
