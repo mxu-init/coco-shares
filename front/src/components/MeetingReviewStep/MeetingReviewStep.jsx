@@ -104,7 +104,7 @@ function MeetingReviewStep({ meeting, noticeEmail, onBack, onFinish, onPublished
       )}
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
       <Box sx={STEP_ACTIONS_SX}>
-        <Button variant="outlined" onClick={onBack}>
+        <Button onClick={onBack}>
           Anterior
         </Button>
         <Button variant={isDraft ? 'outlined' : 'contained'} onClick={() => onFinish(meeting)} disabled={isPublishing}>

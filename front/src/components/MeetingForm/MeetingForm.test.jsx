@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import MeetingForm from './MeetingForm'
 import { EMPTY_MEETING_FORM } from './meetingFormData'
 import { buildMeetingTitle, fillAnnouncement } from './meetingAnnouncement'
@@ -261,6 +262,24 @@ describe('MeetingForm', () => {
         expect(screen.getByLabelText('Información de la junta').value).toBe('Anuncio guardado')
         expect(screen.getByText(/Revise que las fechas, las horas y el lugar del anuncio coinciden/)).toBeTruthy()
       })
+    })
+  })
+
+  describe('cancel action', () => {
+    it('links to the given path from the calls step only', () => {
+      render(
+        <MemoryRouter>
+          <MeetingForm initialForm={EMPTY_MEETING_FORM} cancelPath="/management/meetings" onSubmit={vi.fn()} />
+        </MemoryRouter>,
+      )
+
+      expect(screen.getByRole('link', { name: 'Cancelar' }).getAttribute('href')).toBe('/management/meetings')
+    })
+
+    it('is not shown when no cancel path is given', () => {
+      renderForm()
+
+      expect(screen.queryByRole('link', { name: 'Cancelar' })).toBeNull()
     })
   })
 })

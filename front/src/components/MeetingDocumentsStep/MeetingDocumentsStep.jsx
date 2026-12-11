@@ -25,7 +25,7 @@ function MeetingDocumentsStep({ meetingId, documents, notice, onDocumentsChange,
         <DocumentList documents={documents} onDocumentDeleted={removeDocument} />
       </Box>
       <Box sx={STEP_ACTIONS_SX}>
-        <Button variant="outlined" onClick={onBack}>
+        <Button onClick={onBack}>
           Anterior
         </Button>
         {children}

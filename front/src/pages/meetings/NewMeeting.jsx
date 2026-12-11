@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Box, Button, LinearProgress, Typography } from '@mui/material'
+import { Alert, Box, LinearProgress, Typography } from '@mui/material'
 import BackButton from '../../components/BackButton/BackButton'
 import MeetingDocumentsStep from '../../components/MeetingDocumentsStep/MeetingDocumentsStep'
+import NextStepButton from '../../components/NextStepButton/NextStepButton'
 import MeetingForm from '../../components/MeetingForm/MeetingForm'
 import MeetingNoticeEmailStep from '../../components/MeetingNoticeEmailStep/MeetingNoticeEmailStep'
 import MeetingReviewStep from '../../components/MeetingReviewStep/MeetingReviewStep'
@@ -69,9 +70,7 @@ function NewMeeting() {
           onDocumentsChange={setDocuments}
           onBack={() => setStage(WIZARD_STAGES.FORM)}
         >
-          <Button variant="contained" onClick={() => setStage(WIZARD_STAGES.NOTICE_EMAIL)}>
-            Siguiente
-          </Button>
+          <NextStepButton onClick={() => setStage(WIZARD_STAGES.NOTICE_EMAIL)} />
         </MeetingDocumentsStep>
       )
     }
@@ -84,6 +83,7 @@ function NewMeeting() {
           steps={MEETING_WIZARD_STEPS}
           initialStep={DATA_STEP}
           submitLabel={SAVE_AND_CONTINUE_LABEL}
+          cancelPath={MEETINGS_MANAGEMENT_PATH}
           onSubmit={saveData}
         />
       )
@@ -94,7 +94,8 @@ function NewMeeting() {
         initialForm={EMPTY_MEETING_FORM}
         announcementTemplate={defaultTexts.announcement}
         steps={MEETING_WIZARD_STEPS}
-        onSubmit={saveData}
+        cancelPath={MEETINGS_MANAGEMENT_PATH}
+          onSubmit={saveData}
       />
     )
   }

@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Alert, Box, Button, LinearProgress, Typography } from '@mui/material'
+import { Alert, Box, LinearProgress, Typography } from '@mui/material'
 import BackButton from '../../components/BackButton/BackButton'
 import MeetingDocumentsStep from '../../components/MeetingDocumentsStep/MeetingDocumentsStep'
+import NextStepButton from '../../components/NextStepButton/NextStepButton'
 import MeetingForm from '../../components/MeetingForm/MeetingForm'
 import MeetingNoticeEmailStep from '../../components/MeetingNoticeEmailStep/MeetingNoticeEmailStep'
 import MeetingReviewStep from '../../components/MeetingReviewStep/MeetingReviewStep'
@@ -73,9 +74,7 @@ function MeetingEditor({ meeting, onSubmit, onStatusChange, onFinish, onPublishe
     if (stage === WIZARD_STAGES.DOCUMENTS) {
       return (
         <MeetingDocumentsStep meetingId={meeting.id} documents={documents} onDocumentsChange={setDocuments} onBack={backToForm}>
-          <Button variant="contained" onClick={goToNoticeEmail}>
-            Siguiente
-          </Button>
+          <NextStepButton onClick={goToNoticeEmail} />
         </MeetingDocumentsStep>
       )
     }
@@ -88,6 +87,7 @@ function MeetingEditor({ meeting, onSubmit, onStatusChange, onFinish, onPublishe
         steps={MEETING_WIZARD_STEPS}
         initialStep={formStep}
         submitLabel={SAVE_AND_CONTINUE_LABEL}
+        cancelPath={MEETINGS_MANAGEMENT_PATH}
         onSubmit={saveAndContinue}
         onFormChange={(form) => setHasUnsavedChanges(!isSameMeetingForm(form, savedForm))}
       />
