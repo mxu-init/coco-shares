@@ -8,6 +8,7 @@ from app.core.database import Base, string_enum
 from app.core.enums import PersonType, UserRole
 
 if TYPE_CHECKING:
+    from app.models.audit_report_model import AuditReport
     from app.models.document_model import Document
     from app.models.meeting_model import Meeting
     from app.models.page_content_model import PageContent
@@ -47,3 +48,6 @@ class AppUser(Base):
     created_meetings: Mapped[list["Meeting"]] = relationship(back_populates="creator", passive_deletes=True)
     uploaded_documents: Mapped[list["Document"]] = relationship(back_populates="uploader", passive_deletes=True)
     edited_page_contents: Mapped[list["PageContent"]] = relationship(back_populates="editor", passive_deletes=True)
+    uploaded_audit_reports: Mapped[list["AuditReport"]] = relationship(
+        back_populates="uploader", passive_deletes=True
+    )
