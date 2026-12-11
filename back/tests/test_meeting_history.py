@@ -158,3 +158,10 @@ def check_detail(response) -> None:
     assert [document["title"] for document in body["documents"]] == ["Orden del día", "Acta"]
     assert "file_path" not in body["documents"][0]
     assert [call["call_number"] for call in body["calls"]] == [1, 2]
+
+
+@then("the listed meeting shows its documents in upload order")
+def check_listed_documents(response) -> None:
+    documents = response.json()[0]["documents"]
+    assert [document["title"] for document in documents] == ["Orden del día", "Acta"]
+    assert set(documents[0]) == {"id", "title", "uploaded_at"}

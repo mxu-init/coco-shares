@@ -1,32 +1,40 @@
 import logging
 from datetime import UTC, datetime, time
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 from zoneinfo import ZoneInfo
 
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from app.core.config import settings
 from app.core.enums import MeetingPhase, MeetingStatus, PageKey, UserRole
-from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError
+from app.core.exceptions import ConflictError, InvalidDataError, NotFoundError, PayloadTooLargeError
 from app.models.app_user_model import AppUser
+from app.models.document_model import Document
 from app.models.meeting_call_model import FIRST_CALL_NUMBER, SECOND_CALL_NUMBER, MeetingCall
 from app.models.meeting_model import Meeting
 from app.models.page_content_model import PageContent
-from app.repositories import meeting_repository, page_content_repository
-from app.services import file_storage_service
+from app.repositories import app_user_repository, document_repository, meeting_repository, page_content_repository
+from app.services import email_service, file_storage_service
 from app.schemas.meeting_schema import (
     SECOND_CALL_NOT_AFTER_FIRST_MESSAGE,
     MeetingCallCreate,
     MeetingCreate,
     MeetingDefaultTextsRead,
     MeetingDetailRead,
+    MeetingNoticeCreate,
+    MeetingStatusRead,
     MeetingStatusUpdate,
     MeetingSummaryRead,
     MeetingUpdate,
+    NoticeDeliveryRead,
+    NoticeRecipientsRead,
 )
 
 logger = logging.getLogger(__name__)
 
 NO_ACTIVE_MEETING_MESSAGE = "No hay ninguna junta convocada"
+REPRESENTATION_TEMPLATE_TITLE = "Boletín de representación (en blanco)"
 MEETING_NOT_FOUND_MESSAGE = "Junta no encontrada"
 MADRID_TIME_ZONE = ZoneInfo("Europe/Madrid")
 DRAFT_VIEWER_ROLES = (UserRole.ADMIN, UserRole.MANAGER)
@@ -40,7 +48,6 @@ EMPTY_LEGAL_TERMS_MESSAGE = "Los términos legales no pueden estar vacíos"
 FIRST_CALL_NOT_IN_FUTURE_MESSAGE = "La primera convocatoria debe tener una fecha futura"
 ANOTHER_CURRENT_MEETING_MESSAGE = "Ya hay otra junta vigente publicada"
 MEETING_NOT_CURRENT_MESSAGE = "Solo se puede despublicar la junta vigente"
-MEETING_HAS_REPRESENTATION_FORMS_MESSAGE = "No se puede despublicar una junta que ya ha recibido boletines"
 HISTORIC_MEETING_NOT_EDITABLE_MESSAGE = "No se puede editar una junta histórica"
 CURRENT_MEETING_TYPE_NOT_EDITABLE_MESSAGE = "No se puede cambiar el tipo de una junta vigente"
 MEETING_EDITABLE_FIELDS = frozenset({"type", "title", "announcement", "legal_terms"})
@@ -74,7 +81,35 @@ def create_meeting(db: Session, meeting_data: MeetingCreate, current_user: AppUs
         status=MeetingStatus.DRAFT,
         calls=build_calls(meeting_data),
     )
-    return meeting_repository.add(db, meeting)
+    meeting = meeting_repository.add(db, meeting)
+    add_representation_template(db, meeting, current_user)
+    return meeting
+
+
+def add_representation_template(db: Session, meeting: Meeting, uploader: AppUser) -> None:
+    template_path = Path(settings.REPRESENTATION_TEMPLATE_PATH)
+    if not template_path.is_file():
+        logger.warning("Representation template not found at %s", template_path)
+        return
+    try:
+        file_path = file_storage_service.copy_pdf(template_path, file_storage_service.build_meeting_folder(meeting.id))
+    except (OSError, InvalidDataError, PayloadTooLargeError):
+        logger.exception("Representation template could not be copied for meeting %s", meeting.id)
+        return
+    document = Document(
+        meeting_id=meeting.id,
+        uploaded_by=uploader.id,
+        title=REPRESENTATION_TEMPLATE_TITLE,
+        file_path=file_path,
+    )
+    try:
+        document_repository.add(db, document)
+    except SQLAlchemyError:
+        db.rollback()
+        file_storage_service.delete_file(file_path)
+        logger.exception("Representation template could not be saved for meeting %s", meeting.id)
+        return
+    db.refresh(meeting)
 
 
 def get_default_texts(db: Session) -> MeetingDefaultTextsRead:
@@ -91,7 +126,7 @@ def get_existing_meeting(db: Session, meeting_id: int) -> Meeting:
     return meeting
 
 
-def change_meeting_status(db: Session, meeting_id: int, status_data: MeetingStatusUpdate) -> Meeting:
+def change_meeting_status(db: Session, meeting_id: int, status_data: MeetingStatusUpdate) -> MeetingStatusRead:
     meeting = get_existing_meeting(db, meeting_id)
     if meeting.status == status_data.status:
         raise ConflictError(MEETING_ALREADY_IN_STATUS_MESSAGES[status_data.status])
@@ -100,7 +135,19 @@ def change_meeting_status(db: Session, meeting_id: int, status_data: MeetingStat
         publish_meeting(db, meeting, now)
     else:
         unpublish_meeting(db, meeting, now)
-    return meeting_repository.save(db, meeting)
+    meeting = meeting_repository.save(db, meeting)
+    notice_delivery = send_meeting_notice(db, status_data.notice) if status_data.notice else None
+    return MeetingStatusRead.model_validate(meeting).model_copy(update={"notice_delivery": notice_delivery})
+
+
+def send_meeting_notice(db: Session, notice: MeetingNoticeCreate) -> NoticeDeliveryRead:
+    recipients = app_user_repository.list_active_shareholder_emails(db)
+    failed_recipients = email_service.send_bulk_email(recipients, notice.subject, notice.body)
+    return NoticeDeliveryRead(recipient_count=len(recipients), failed_recipients=failed_recipients)
+
+
+def count_notice_recipients(db: Session) -> NoticeRecipientsRead:
+    return NoticeRecipientsRead(count=len(app_user_repository.list_active_shareholder_emails(db)))
 
 
 def publish_meeting(db: Session, meeting: Meeting, now: datetime) -> None:
@@ -112,7 +159,6 @@ def publish_meeting(db: Session, meeting: Meeting, now: datetime) -> None:
 
 def unpublish_meeting(db: Session, meeting: Meeting, now: datetime) -> None:
     ensure_meeting_is_current(db, meeting, now)
-    ensure_meeting_has_no_representation_forms(db, meeting)
     meeting.status = MeetingStatus.DRAFT
     meeting.published_at = None
 
@@ -136,11 +182,6 @@ def ensure_meeting_is_current(db: Session, meeting: Meeting, now: datetime) -> N
     current_meeting = meeting_repository.find_current(db, start_of_madrid_day(now))
     if current_meeting is None or current_meeting.id != meeting.id:
         raise InvalidDataError(MEETING_NOT_CURRENT_MESSAGE)
-
-
-def ensure_meeting_has_no_representation_forms(db: Session, meeting: Meeting) -> None:
-    if meeting_repository.has_representation_forms(db, meeting.id):
-        raise ConflictError(MEETING_HAS_REPRESENTATION_FORMS_MESSAGE)
 
 
 def update_meeting(db: Session, meeting_id: int, meeting_data: MeetingUpdate) -> Meeting:
@@ -292,7 +333,12 @@ def build_meeting_summary(meeting: Meeting, now: datetime) -> MeetingSummaryRead
         phase=get_meeting_phase(meeting, now),
         published_at=meeting.published_at,
         last_call_at=get_last_call_at(meeting),
+        documents=sort_by_upload(meeting.documents),
     )
+
+
+def sort_by_upload(documents: list[Document]) -> list[Document]:
+    return sorted(documents, key=lambda document: (document.uploaded_at, document.id))
 
 
 def get_meeting(db: Session, current_user: AppUser, meeting_id: int) -> MeetingDetailRead:
@@ -311,7 +357,7 @@ def get_meeting(db: Session, current_user: AppUser, meeting_id: int) -> MeetingD
             "announcement": meeting.announcement,
             "legal_terms": meeting.legal_terms,
             "calls": meeting.calls,
-            "documents": sorted(meeting.documents, key=lambda document: (document.uploaded_at, document.id)),
+            "documents": sort_by_upload(meeting.documents),
         },
         from_attributes=True,
     )

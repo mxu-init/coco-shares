@@ -2,7 +2,8 @@ import DrawOutlined from '@mui/icons-material/DrawOutlined'
 import EventOutlined from '@mui/icons-material/EventOutlined'
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
 import HistoryOutlined from '@mui/icons-material/HistoryOutlined'
-import { getRepresentationFormView } from '../../components/RepresentationFormUpload/representationFormStatus'
+import { REPRESENTATION_FORM_CHIPS } from '../../components/RepresentationFormUpload/representationFormChips'
+import { getRepresentationFormState } from '../../components/RepresentationFormUpload/representationFormStatus'
 import { MEETING_HISTORY_PATH, MEETINGS_PATH } from '../meetings/meetingConfig'
 
 const SHAREHOLDERS_PATH = '/shareholders'
@@ -33,7 +34,7 @@ const buildRepresentationFormLink = (representationForm) => ({
   title: 'Boletín de representación',
   description: 'Un boletín por junta, firmado y en PDF',
   path: MEETINGS_PATH,
-  status: representationForm && getRepresentationFormView(representationForm),
+  status: representationForm && REPRESENTATION_FORM_CHIPS[getRepresentationFormState(representationForm, false)],
 })
 
 export const buildHomeLinks = (representationForm) => [

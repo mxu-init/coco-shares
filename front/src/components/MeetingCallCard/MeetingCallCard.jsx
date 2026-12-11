@@ -1,6 +1,7 @@
 import LocationOnOutlined from '@mui/icons-material/LocationOnOutlined'
 import ScheduleOutlined from '@mui/icons-material/ScheduleOutlined'
-import { Box, Paper, Typography } from '@mui/material'
+import VideocamOutlined from '@mui/icons-material/VideocamOutlined'
+import { Box, Link, Paper, Typography } from '@mui/material'
 import {
   formatCallDay,
   formatCallOrdinal,
@@ -20,7 +21,17 @@ function CallDetail({ icon: Icon, children }) {
   )
 }
 
-function MeetingCallCard({ call, isNext }) {
+function OnlineAccess({ onlineUrl }) {
+  if (!onlineUrl) return 'El enlace telemático se publicará próximamente'
+
+  return (
+    <Link href={onlineUrl} target="_blank" rel="noopener noreferrer">
+      Acceder online
+    </Link>
+  )
+}
+
+function MeetingCallCard({ call, isNext, showsOnlineAccess = false }) {
   const { month, day, weekday } = getCallDateParts(call.starts_at)
 
   return (
@@ -72,6 +83,11 @@ function MeetingCallCard({ call, isNext }) {
           {`, ${formatCallTime(call.starts_at)}`}
         </CallDetail>
         {call.location && <CallDetail icon={LocationOnOutlined}>{call.location}</CallDetail>}
+        {showsOnlineAccess && (
+          <CallDetail icon={VideocamOutlined}>
+            <OnlineAccess onlineUrl={call.online_url} />
+          </CallDetail>
+        )}
       </Box>
     </Paper>
   )

@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import {
   Alert,
-  Box,
   Chip,
   CircularProgress,
   Paper,
@@ -16,7 +15,7 @@ import {
 import { fetchReceivedRepresentationForms } from '../../services/representationFormService'
 import { RECEIVED_STATUS_VIEWS, formatSentAt } from '../RepresentationFormUpload/representationFormStatus'
 
-const SECTION_TITLE = 'Boletines recibidos'
+export const RECEIVED_FORMS_TITLE = 'Boletines recibidos'
 const NO_FORMS_MESSAGE = 'Todavía no se ha recibido ningún boletín para esta junta.'
 const MAILBOX_NOTICE =
   'La app no guarda copia de los boletines. Los PDF se consultan en el buzón de correo de la sociedad.'
@@ -24,7 +23,7 @@ const MAILBOX_NOTICE =
 function ReceivedFormsTable({ representationForms }) {
   return (
     <TableContainer>
-      <Table size="small" aria-label={SECTION_TITLE}>
+      <Table size="small" aria-label={RECEIVED_FORMS_TITLE}>
         <TableHead>
           <TableRow>
             <TableCell>Accionista</TableCell>
@@ -80,14 +79,9 @@ function ReceivedRepresentationForms({ meetingId }) {
   const isLoading = result?.meetingId !== meetingId
 
   return (
-    <Paper component="section" variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 1.5, mt: 3 }}>
-      <Typography variant="h3" component="h2" sx={{ mb: 2 }}>
-        {SECTION_TITLE}
-      </Typography>
-      <Box sx={{ display: 'grid', gap: 2 }}>
-        <ReceivedFormsContent result={result} isLoading={isLoading} />
-        <Alert severity="info">{MAILBOX_NOTICE}</Alert>
-      </Box>
+    <Paper variant="outlined" sx={{ p: { xs: 2, md: 3 }, borderRadius: 1.5, display: 'grid', gap: 2 }}>
+      <ReceivedFormsContent result={result} isLoading={isLoading} />
+      <Alert severity="info">{MAILBOX_NOTICE}</Alert>
     </Paper>
   )
 }

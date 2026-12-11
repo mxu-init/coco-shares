@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, File, UploadFile, status
 from sqlalchemy.orm import Session
 
-from app.core.dependencies import get_db, require_roles
+from app.core.dependencies import get_current_user, get_db, require_roles
 from app.core.enums import UserRole
 from app.models.app_user_model import AppUser
 from app.models.representation_form_model import RepresentationForm
@@ -33,7 +33,7 @@ def list_received_representation_forms(
 @router.get("/me", response_model=MyRepresentationFormRead)
 def read_my_representation_form(
     meeting_id: int,
-    current_user: AppUser = Depends(require_roles(UserRole.USER)),
+    current_user: AppUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> MyRepresentationFormRead:
     return representation_form_service.get_my_representation_form(db, meeting_id, current_user)
@@ -43,7 +43,7 @@ def read_my_representation_form(
 def send_representation_form(
     meeting_id: int,
     file: UploadFile = File(...),
-    current_user: AppUser = Depends(require_roles(UserRole.USER)),
+    current_user: AppUser = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> RepresentationForm:
     return representation_form_service.send_representation_form(db, meeting_id, current_user, file.file)

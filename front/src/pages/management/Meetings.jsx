@@ -27,12 +27,14 @@ import DeleteMeetingDialog from '../../components/DeleteMeetingDialog/DeleteMeet
 import MeetingStatusActions from '../../components/MeetingStatusActions/MeetingStatusActions'
 import { PHASE_LABELS, formatLastCallDate } from '../../components/MeetingSummaryCard/meetingSummaryLabels'
 import {
+  MEETING_BACK_LINKS,
   MEETING_PHASES,
-  MEETING_STATUS_CHANGED_MESSAGES,
   NEW_MEETING_PATH,
+  buildMeetingLinkState,
   getEditMeetingPath,
   getMeetingPath,
 } from '../meetings/meetingConfig'
+import { buildStatusChangeFeedback } from '../meetings/meetingStatusFeedback'
 import { deleteMeeting, fetchMeetings } from '../../services/meetingService'
 
 const ALL_PHASES = ''
@@ -85,7 +87,12 @@ function MeetingsTable({ meetings, isEmpty, onDelete, onStatusChange, onError })
           {meetings.map((meeting) => (
             <TableRow key={meeting.id} hover>
               <TableCell>
-                <Link component={RouterLink} to={getMeetingPath(meeting.id)} underline="hover">
+                <Link
+                  component={RouterLink}
+                  to={getMeetingPath(meeting.id)}
+                  state={buildMeetingLinkState(MEETING_BACK_LINKS.MANAGEMENT)}
+                  underline="hover"
+                >
                   {meeting.title}
                 </Link>
                 <Typography variant="body2" color="text.secondary" sx={{ display: { xs: 'block', md: 'none' } }}>
@@ -112,8 +119,7 @@ function MeetingsTable({ meetings, isEmpty, onDelete, onStatusChange, onError })
   )
 }
 
-const buildInitialFeedback = (locationState) =>
-  locationState?.successMessage ? { severity: 'success', message: locationState.successMessage } : null
+const buildInitialFeedback = (locationState) => locationState?.feedback ?? null
 
 function ManagementMeetings() {
   const [phase, setPhase] = useState(ALL_PHASES)
@@ -151,7 +157,7 @@ function ManagementMeetings() {
   const showError = (message) => setFeedback({ severity: 'error', message })
 
   const changeMeetingStatus = (updatedMeeting) => {
-    setFeedback({ severity: 'success', message: MEETING_STATUS_CHANGED_MESSAGES[updatedMeeting.status] })
+    setFeedback(buildStatusChangeFeedback(updatedMeeting))
     setReloadVersion((version) => version + 1)
   }
 

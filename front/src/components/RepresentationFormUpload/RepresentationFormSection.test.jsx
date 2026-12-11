@@ -3,11 +3,12 @@ import { ThemeProvider } from '@mui/material/styles'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import theme from '../../theme'
 import { fetchMyRepresentationForm, sendRepresentationForm } from '../../services/representationFormService'
-import CurrentMeeting from '../CurrentMeeting/CurrentMeeting'
+import MeetingOverview from '../MeetingOverview/MeetingOverview'
 import RepresentationFormSection from './RepresentationFormSection'
 
 vi.mock('../../services/representationFormService', () => ({
   fetchMyRepresentationForm: vi.fn(),
+  fetchReceivedRepresentationForms: vi.fn(() => new Promise(() => {})),
   sendRepresentationForm: vi.fn(),
 }))
 
@@ -66,10 +67,19 @@ describe('RepresentationFormSection', () => {
     fetchMyRepresentationForm.mockResolvedValue(buildRepresentationForm())
     renderSection()
 
-    expect(await screen.findByText('Pendiente de enviar')).toBeTruthy()
+    expect(await screen.findByText('Pendiente')).toBeTruthy()
     expect(screen.getByText(`Puede enviarlo hasta el ${DEADLINE_TEXT}.`)).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Enviar boletín' })).toBeTruthy()
     expect(fetchMyRepresentationForm).toHaveBeenCalledWith(MEETING_ID)
+  })
+
+  it('shows the form as ready to send once a PDF is selected', async () => {
+    fetchMyRepresentationForm.mockResolvedValue(buildRepresentationForm())
+    renderSection()
+    fireEvent.change(await screen.findByLabelText(SELECT_FILE_LABEL), { target: { files: [buildPdf()] } })
+
+    expect(screen.getByText('Listo para enviar')).toBeTruthy()
+    expect(screen.queryByText('Pendiente')).toBeNull()
   })
 
   it('shows a sent form without the upload', async () => {
@@ -79,9 +89,9 @@ describe('RepresentationFormSection', () => {
     renderSection()
 
     expect(await screen.findByText('Enviado')).toBeTruthy()
-    expect(
-      screen.getByText(`Su boletín se envió el ${SENT_AT_TEXT}. Solo se puede enviar un boletín por junta.`),
-    ).toBeTruthy()
+    expect(screen.getByText('Su boletín se ha enviado')).toBeTruthy()
+    expect(screen.getByText(`Se recibió el ${SENT_AT_TEXT} y se ha remitido por correo a la sociedad.`)).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Enviar boletín' }).disabled).toBe(true)
     expect(screen.queryByLabelText(SELECT_FILE_LABEL)).toBeNull()
   })
 
@@ -143,19 +153,23 @@ describe('Representation form section of the current meeting', () => {
     vi.clearAllMocks()
   })
 
-  it('is shown to a shareholder', async () => {
+  it.each([
+    ['a shareholder', { role: 'user', shareholder: { id: 3 } }],
+    ['a manager with a shareholder record', { role: 'manager', shareholder: { id: 4 } }],
+    ['an admin with a shareholder record', { role: 'admin', shareholder: { id: 5 } }],
+  ])('is shown to %s', async (_, currentUser) => {
     fetchMyRepresentationForm.mockResolvedValue(buildRepresentationForm())
-    render(withTheme(<CurrentMeeting meeting={meeting} currentUser={{ role: 'user', shareholder: { id: 3 } }} />))
+    render(withTheme(<MeetingOverview meeting={meeting} phase="current" currentUser={currentUser} />))
 
-    expect(await screen.findByText('Pendiente de enviar')).toBeTruthy()
+    expect(await screen.findByText('Pendiente')).toBeTruthy()
   })
 
   it.each([
-    ['a manager', { role: 'manager', shareholder: null }],
-    ['an admin', { role: 'admin', shareholder: null }],
+    ['a manager without shareholder record', { role: 'manager', shareholder: null }],
+    ['an admin without shareholder record', { role: 'admin', shareholder: null }],
     ['a user without shareholder record', { role: 'user', shareholder: null }],
   ])('is not shown to %s', (_, currentUser) => {
-    render(withTheme(<CurrentMeeting meeting={meeting} currentUser={currentUser} />))
+    render(withTheme(<MeetingOverview meeting={meeting} phase="current" currentUser={currentUser} />))
 
     expect(screen.queryByLabelText(SELECT_FILE_LABEL)).toBeNull()
     expect(fetchMyRepresentationForm).not.toHaveBeenCalled()

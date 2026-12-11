@@ -1,35 +1,81 @@
 import DownloadOutlined from '@mui/icons-material/DownloadOutlined'
-import { Alert, Box, Button, CircularProgress, Stack, Typography } from '@mui/material'
+import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined'
+import { Alert, Box, CircularProgress, IconButton, Paper, Stack, Typography } from '@mui/material'
 import { useState } from 'react'
 import { downloadDocument } from '../../services/documentService'
-import { formatUploadDate } from '../CurrentMeeting/meetingFormatters'
+import { formatShortDate } from '../CurrentMeeting/meetingFormatters'
+import DeleteDocumentAction from '../DeleteDocumentAction/DeleteDocumentAction'
 
 const EMPTY_LIST_MESSAGE = 'Todavía no hay documentos.'
+const DOCUMENT_ICON_SIZE = 40
+const ACTION_SIZE = 48
+const DOWNLOAD_PROGRESS_SIZE = 20
+const DOCUMENT_ROW_MIN_HEIGHT = 64
 
-function DocumentItem({ document, isDownloading, onDownload }) {
+function DocumentItem({ document, isDownloading, onDownload, onDeleted }) {
   return (
-    <Stack direction="row" spacing={2} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-      <Box sx={{ minWidth: 0 }}>
-        <Typography sx={{ overflowWrap: 'anywhere' }}>{document.title}</Typography>
-        <Typography variant="body2" color="text.secondary">
-          {`Subido el ${formatUploadDate(document.uploaded_at)}`}
+    <Box
+      component="li"
+      sx={{
+        display: 'flex',
+        flexWrap: 'wrap',
+        alignItems: 'center',
+        gap: 1.5,
+        minHeight: DOCUMENT_ROW_MIN_HEIGHT,
+        py: 1.5,
+        pl: 2,
+        pr: 1,
+        '& + &': { borderTop: 1, borderColor: 'divider' },
+      }}
+    >
+      <Box
+        aria-hidden="true"
+        sx={{
+          width: DOCUMENT_ICON_SIZE,
+          height: DOCUMENT_ICON_SIZE,
+          flex: 'none',
+          display: 'grid',
+          placeItems: 'center',
+          borderRadius: 1,
+          bgcolor: 'primary.light',
+          color: 'primary.main',
+        }}
+      >
+        <PictureAsPdfOutlined />
+      </Box>
+      <Box sx={{ flex: 1, minWidth: 0, display: 'grid' }}>
+        <Typography variant="subtitle1" sx={{ overflowWrap: 'anywhere' }}>
+          {document.title}
+        </Typography>
+        <Typography variant="caption" color="text.secondary">
+          {`PDF · subido el ${formatShortDate(document.uploaded_at)}`}
         </Typography>
       </Box>
-      <Button
-        variant="outlined"
+      <IconButton
+        color="primary"
         aria-label={`Descargar ${document.title}`}
         disabled={isDownloading}
-        startIcon={isDownloading ? <CircularProgress size={16} color="inherit" /> : <DownloadOutlined />}
         onClick={() => onDownload(document)}
-        sx={{ minHeight: 48, flexShrink: 0 }}
+        sx={{ width: ACTION_SIZE, height: ACTION_SIZE }}
       >
-        Descargar
-      </Button>
-    </Stack>
+        {isDownloading ? <CircularProgress size={DOWNLOAD_PROGRESS_SIZE} color="inherit" /> : <DownloadOutlined />}
+      </IconButton>
+      {onDeleted && <DeleteDocumentAction document={document} onDeleted={onDeleted} isCompact />}
+    </Box>
   )
 }
 
-function DocumentList({ documents }) {
+function ListFrame({ isEmbedded, children }) {
+  if (isEmbedded) return <Box sx={{ borderTop: 1, borderColor: 'divider' }}>{children}</Box>
+
+  return (
+    <Paper variant="outlined" sx={{ borderRadius: 1.5, overflow: 'hidden' }}>
+      {children}
+    </Paper>
+  )
+}
+
+function DocumentList({ documents, onDocumentDeleted, isEmbedded = false }) {
   const [downloadingId, setDownloadingId] = useState(null)
   const [errorMessage, setErrorMessage] = useState('')
 
@@ -45,19 +91,32 @@ function DocumentList({ documents }) {
     }
   }
 
-  if (documents.length === 0) return <Typography>{EMPTY_LIST_MESSAGE}</Typography>
+  if (documents.length === 0) {
+    return (
+      <ListFrame isEmbedded={isEmbedded}>
+        <Typography color="text.secondary" sx={{ p: 2 }}>
+          {EMPTY_LIST_MESSAGE}
+        </Typography>
+      </ListFrame>
+    )
+  }
 
   return (
     <Stack spacing={2}>
       {errorMessage && <Alert severity="error">{errorMessage}</Alert>}
-      {documents.map((document) => (
-        <DocumentItem
-          key={document.id}
-          document={document}
-          isDownloading={downloadingId === document.id}
-          onDownload={handleDownload}
-        />
-      ))}
+      <ListFrame isEmbedded={isEmbedded}>
+        <Box component="ul" sx={{ m: 0, p: 0, listStyle: 'none' }}>
+          {documents.map((document) => (
+            <DocumentItem
+              key={document.id}
+              document={document}
+              isDownloading={downloadingId === document.id}
+              onDownload={handleDownload}
+              onDeleted={onDocumentDeleted}
+            />
+          ))}
+        </Box>
+      </ListFrame>
     </Stack>
   )
 }

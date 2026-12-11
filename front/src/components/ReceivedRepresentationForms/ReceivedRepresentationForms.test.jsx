@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import { ThemeProvider } from '@mui/material/styles'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +8,10 @@ import { fetchMeeting } from '../../services/meetingService'
 import { fetchReceivedRepresentationForms } from '../../services/representationFormService'
 import ReceivedRepresentationForms from './ReceivedRepresentationForms'
 
-vi.mock('../../services/representationFormService', () => ({ fetchReceivedRepresentationForms: vi.fn() }))
+vi.mock('../../services/representationFormService', () => ({
+  fetchMyRepresentationForm: vi.fn(() => new Promise(() => {})),
+  fetchReceivedRepresentationForms: vi.fn(),
+}))
 vi.mock('../../services/meetingService', () => ({ fetchMeeting: vi.fn() }))
 
 const MEETING_ID = 7
@@ -125,7 +128,7 @@ describe('Received representation forms in the meeting detail', () => {
     renderMeetingDetail(currentUser)
 
     expect(await screen.findByText(SECTION_TITLE, {}, WAIT_OPTIONS)).toBeTruthy()
-    expect(fetchReceivedRepresentationForms).toHaveBeenCalledWith(MEETING_ID)
+    await waitFor(() => expect(fetchReceivedRepresentationForms).toHaveBeenCalledWith(MEETING_ID))
   })
 
   it('are not shown to a shareholder', async () => {

@@ -13,6 +13,7 @@ export const REQUIRED_FILE_MESSAGE = 'Seleccione un archivo PDF'
 export const INVALID_FILE_TYPE_MESSAGE = 'El archivo no es un PDF válido'
 export const FILE_TOO_LARGE_MESSAGE = `El archivo supera ${MAX_FILE_SIZE_MEGABYTES} MB`
 export const FILE_RESTRICTIONS_TEXT = `Solo PDF, máximo ${MAX_FILE_SIZE_MEGABYTES} MB`
+export const FILE_RESTRICTIONS_HINT = `Solo PDF · máximo ${MAX_FILE_SIZE_MEGABYTES} MB`
 
 const isPdf = (file) => file.type === PDF_MIME_TYPE || file.name.toLowerCase().endsWith(PDF_EXTENSION)
 

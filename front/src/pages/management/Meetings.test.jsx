@@ -2,12 +2,17 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import ManagementMeetings from './Meetings'
-import { deleteMeeting, fetchMeetings, updateMeetingStatus } from '../../services/meetingService'
+import { deleteMeeting, fetchMeeting, fetchMeetings, fetchNoticeRecipientsCount, updateMeetingStatus } from '../../services/meetingService'
 
+vi.mock('../../services/representationFormService', () => ({
+  fetchReceivedRepresentationForms: vi.fn().mockResolvedValue([]),
+}))
 vi.mock('../../services/meetingService', () => ({
   fetchMeetings: vi.fn(),
   deleteMeeting: vi.fn(),
   updateMeetingStatus: vi.fn(),
+  fetchMeeting: vi.fn(),
+  fetchNoticeRecipientsCount: vi.fn(),
 }))
 
 const MEETINGS_IN_EVERY_PHASE = [
@@ -129,17 +134,21 @@ describe('ManagementMeetings', () => {
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Despublicar' }))
 
     expect(await screen.findByText('La junta se ha despublicado')).toBeTruthy()
-    expect(updateMeetingStatus).toHaveBeenCalledWith(2, 'draft')
+    expect(updateMeetingStatus).toHaveBeenCalledWith(2, 'draft', null)
     expect(fetchMeetings).toHaveBeenCalledTimes(2)
   })
 
   it('shows the error message when the status cannot be changed', async () => {
     fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
     updateMeetingStatus.mockRejectedValue(new Error('Ya hay otra junta vigente publicada'))
+    fetchMeeting.mockResolvedValue({ ...MEETINGS_IN_EVERY_PHASE[0], announcement: 'Anuncio' })
+    fetchNoticeRecipientsCount.mockResolvedValue(2)
     renderPage()
 
     fireEvent.click(await screen.findByRole('button', { name: 'Publicar Junta borrador' }))
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Publicar' }))
+    const dialog = screen.getByRole('dialog')
+    await within(dialog).findByLabelText('Asunto')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publicar' }))
 
     expect(await screen.findByText('Ya hay otra junta vigente publicada')).toBeTruthy()
   })
@@ -198,8 +207,32 @@ describe('ManagementMeetings', () => {
 
   it('shows the message received after saving a meeting', async () => {
     fetchMeetings.mockResolvedValue([])
-    renderPage([{ pathname: '/management/meetings', state: { successMessage: 'Los cambios de la junta se han guardado' } }])
+    renderPage([{ pathname: '/management/meetings', state: { feedback: { severity: 'success', message: 'Los cambios de la junta se han guardado' } } }])
 
     expect(await screen.findByText('Los cambios de la junta se han guardado')).toBeTruthy()
+  })
+
+  it('warns about the notice emails that could not be sent after publishing', async () => {
+    fetchMeetings.mockResolvedValue(MEETINGS_IN_EVERY_PHASE)
+    fetchMeeting.mockResolvedValue({ ...MEETINGS_IN_EVERY_PHASE[0], announcement: 'Anuncio' })
+    fetchNoticeRecipientsCount.mockResolvedValue(2)
+    updateMeetingStatus.mockResolvedValue({
+      id: 1,
+      title: 'Junta borrador',
+      status: 'published',
+      notice_delivery: { recipient_count: 2, failed_recipients: ['ana@example.com'] },
+    })
+    renderPage()
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Publicar Junta borrador' }))
+    const dialog = screen.getByRole('dialog')
+    await within(dialog).findByLabelText('Asunto')
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Publicar' }))
+
+    expect(
+      await screen.findByText(
+        'La junta se ha publicado, pero el correo de convocatoria no se ha podido enviar a 1 de 2 accionistas: ana@example.com.',
+      ),
+    ).toBeTruthy()
   })
 })

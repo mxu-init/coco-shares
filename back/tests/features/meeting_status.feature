@@ -37,11 +37,12 @@ Feature: Meeting publication
     Then the response status is 200
     And the meeting is a draft without publication date
 
-  Scenario: A meeting with representation forms cannot be unpublished
+  Scenario: A meeting with representation forms can be unpublished and keeps them
     Given a current published meeting with a representation form
     When a "manager" changes the meeting status to "draft"
-    Then the response status is 409
-    And the response detail is "No se puede despublicar una junta que ya ha recibido boletines"
+    Then the response status is 200
+    And the meeting is a draft without publication date
+    And the meeting keeps its representation form
 
   Scenario: A past meeting cannot be unpublished
     Given a published meeting whose calls have already passed

@@ -11,6 +11,10 @@ CHUNK_SIZE_BYTES = BYTES_PER_MEGABYTE
 INVALID_PDF_MESSAGE = "El archivo debe ser un PDF"
 
 
+def build_meeting_folder(meeting_id: int) -> str:
+    return f"meetings/{meeting_id}"
+
+
 def save_pdf(file: BinaryIO, folder: str) -> str:
     ensure_pdf_signature(file)
     relative_path = Path(folder) / f"{uuid4().hex}{PDF_EXTENSION}"
@@ -22,6 +26,11 @@ def save_pdf(file: BinaryIO, folder: str) -> str:
         absolute_path.unlink(missing_ok=True)
         raise
     return relative_path.as_posix()
+
+
+def copy_pdf(source: Path, folder: str) -> str:
+    with source.open("rb") as file:
+        return save_pdf(file, folder)
 
 
 def delete_file(relative_path: str) -> None:

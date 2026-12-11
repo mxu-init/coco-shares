@@ -119,7 +119,7 @@ describe('PrivateHome', () => {
     expect(await screen.findByRole('link', { name: 'Ver documentación' })).toBeTruthy()
     expect(fetchMyRepresentationForm).not.toHaveBeenCalled()
     expect(screen.getByRole('link', { name: /Boletín de representación/ })).toBeTruthy()
-    expect(screen.queryByText('Pendiente de enviar')).toBeNull()
+    expect(screen.queryByText('Pendiente')).toBeNull()
   })
 
   it('shows a notice when there is no current meeting', async () => {

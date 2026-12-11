@@ -4,9 +4,20 @@ export const MEETINGS_PATH = '/meetings'
 
 export const MEETING_HISTORY_PATH = `${MEETINGS_PATH}/history`
 
+export const MEETING_DETAIL_PATH = `${MEETINGS_PATH}/:meetingId`
+
 export const getMeetingPath = (meetingId) => `${MEETINGS_PATH}/${meetingId}`
 
-export const NEW_MEETING_PATH = `${MEETINGS_MANAGEMENT_PATH}/new`
+export const MEETING_BACK_LINKS = {
+  HISTORY: { path: MEETING_HISTORY_PATH, label: 'Volver al histórico' },
+  MANAGEMENT: { path: MEETINGS_MANAGEMENT_PATH, label: 'Volver a gestión de juntas' },
+}
+
+export const buildMeetingLinkState = (backLink) => ({ backLink })
+
+export const getMeetingBackLink = (locationState) => locationState?.backLink ?? MEETING_BACK_LINKS.HISTORY
+
+export const NEW_MEETING_PATH =`${MEETINGS_MANAGEMENT_PATH}/new`
 
 export const EDIT_MEETING_PATH = `${MEETINGS_MANAGEMENT_PATH}/:meetingId/edit`
 

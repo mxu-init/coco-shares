@@ -9,6 +9,8 @@ from app.models.meeting_model import TITLE_MAX_LENGTH
 
 HTTPS_URL_PATTERN = r"^https://\S+$"
 SECOND_CALL_NOT_AFTER_FIRST_MESSAGE = "La segunda convocatoria debe ser posterior a la primera"
+NOTICE_SUBJECT_MAX_LENGTH = 255
+NOTICE_ONLY_WHEN_PUBLISHING_MESSAGE = "El correo de convocatoria solo se envía al publicar la junta"
 NON_NULLABLE_UPDATE_FIELDS = frozenset({"type", "title", "announcement", "legal_terms", "first_call"})
 
 
@@ -79,10 +81,24 @@ class MeetingUpdate(BaseModel):
         return self
 
 
+class MeetingNoticeCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    subject: str = Field(min_length=1, max_length=NOTICE_SUBJECT_MAX_LENGTH)
+    body: str = Field(min_length=1)
+
+
 class MeetingStatusUpdate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     status: MeetingStatus
+    notice: MeetingNoticeCreate | None = None
+
+    @model_validator(mode="after")
+    def check_notice_only_when_publishing(self) -> Self:
+        if self.notice is not None and self.status != MeetingStatus.PUBLISHED:
+            raise ValueError(NOTICE_ONLY_WHEN_PUBLISHING_MESSAGE)
+        return self
 
 
 class MeetingCallRead(BaseModel):
@@ -123,6 +139,20 @@ class MeetingRead(MeetingBaseRead):
     status: MeetingStatus
     created_at: datetime
     updated_at: datetime
+    documents: list[DocumentRead]
+
+
+class NoticeDeliveryRead(BaseModel):
+    recipient_count: int
+    failed_recipients: list[str]
+
+
+class MeetingStatusRead(MeetingRead):
+    notice_delivery: NoticeDeliveryRead | None = None
+
+
+class NoticeRecipientsRead(BaseModel):
+    count: int
 
 
 class PublicMeetingCallRead(BaseModel):
@@ -155,6 +185,7 @@ class MeetingSummaryRead(BaseModel):
     phase: MeetingPhase
     published_at: datetime | None
     last_call_at: datetime | None
+    documents: list[DocumentRead]
 
 
 class MeetingDetailRead(MeetingBaseRead):

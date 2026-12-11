@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import MeetingForm from './MeetingForm'
 import { EMPTY_MEETING_FORM } from './meetingFormData'
+import { buildMeetingTitle, fillAnnouncement } from './meetingAnnouncement'
 import {
   INVALID_ONLINE_URL_MESSAGE,
   PAST_CALL_MESSAGE,
@@ -124,7 +125,7 @@ describe('MeetingForm', () => {
       const onSubmit = renderForm()
       goToDataStep()
       fireEvent.change(screen.getByLabelText('Título de la junta'), { target: { value: ' ' } })
-      clickButton('Guardar borrador')
+      clickButton('Guardar borrador y continuar')
 
       expect(screen.getByText(REQUIRED_TITLE_MESSAGE)).toBeTruthy()
       expect(onSubmit).not.toHaveBeenCalled()
@@ -133,7 +134,7 @@ describe('MeetingForm', () => {
     it('sends the first call with the Madrid offset and no second call when it is empty', async () => {
       const onSubmit = renderForm()
       goToDataStep()
-      clickButton('Guardar borrador')
+      clickButton('Guardar borrador y continuar')
 
       await waitFor(() => expect(onSubmit).toHaveBeenCalledTimes(1))
       expect(onSubmit.mock.calls[0][0]).toMatchObject({
@@ -196,6 +197,7 @@ describe('MeetingForm', () => {
       const onSubmit = renderEditForm()
       fillCall(SECOND_CALL_LEGEND, { Fecha: '', Hora: '', Lugar: '' })
       clickButton('Siguiente')
+      clickButton('Mantener el texto')
       fireEvent.change(screen.getByLabelText('Título de la junta'), { target: { value: 'Junta corregida' } })
       clickButton('Guardar cambios')
 
@@ -214,6 +216,51 @@ describe('MeetingForm', () => {
       clickButton('Siguiente')
 
       expect(screen.getByRole('combobox', { name: 'Tipo de junta' }).getAttribute('aria-disabled')).toBe('true')
+    })
+
+    describe('when the calls change', () => {
+      const MANUAL_NOTE = 'Nota escrita a mano.'
+      const generatedForm = {
+        ...SAVED_FORM,
+        title: buildMeetingTitle(SAVED_FORM),
+        announcement: `${MANUAL_NOTE} ${fillAnnouncement(ANNOUNCEMENT_TEMPLATE, SAVED_FORM)}`,
+      }
+      const changeSecondCallTime = () => {
+        fillCall(SECOND_CALL_LEGEND, { Hora: SECOND_CALL_TIME })
+        clickButton('Siguiente')
+      }
+
+      it('updates only the calls in the announcement and keeps the rest of the text', () => {
+        renderEditForm({ initialForm: generatedForm, announcementTemplate: ANNOUNCEMENT_TEMPLATE })
+        changeSecondCallTime()
+
+        const announcement = screen.getByLabelText('Información de la junta').value
+        expect(announcement.startsWith(MANUAL_NOTE)).toBe(true)
+        expect(announcement).toContain(`a las ${SECOND_CALL_TIME} h`)
+        expect(screen.getByText(/Se han actualizado las fechas, las horas y el lugar en el anuncio/)).toBeTruthy()
+        expect(screen.queryByRole('dialog')).toBeNull()
+      })
+
+      it('asks before regenerating an announcement whose calls were edited by hand', () => {
+        renderEditForm({ announcementTemplate: ANNOUNCEMENT_TEMPLATE })
+        changeSecondCallTime()
+
+        expect(screen.getByRole('dialog', { name: '¿Regenerar el anuncio con las nuevas convocatorias?' })).toBeTruthy()
+        clickButton('Regenerar el anuncio')
+
+        expect(screen.getByLabelText('Información de la junta').value).toContain(`a las ${SECOND_CALL_TIME} h`)
+        expect(screen.getByLabelText('Título de la junta').value).toBe(buildMeetingTitle(SAVED_FORM))
+      })
+
+      it('keeps the announcement written by hand when asked to', () => {
+        renderEditForm({ announcementTemplate: ANNOUNCEMENT_TEMPLATE })
+        changeSecondCallTime()
+
+        clickButton('Mantener el texto')
+
+        expect(screen.getByLabelText('Información de la junta').value).toBe('Anuncio guardado')
+        expect(screen.getByText(/Revise que las fechas, las horas y el lugar del anuncio coinciden/)).toBeTruthy()
+      })
     })
   })
 })

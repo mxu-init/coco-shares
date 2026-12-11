@@ -1,7 +1,8 @@
 import logging
 import smtplib
 import ssl
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from dataclasses import dataclass
 from email.message import EmailMessage
 
@@ -65,12 +66,41 @@ def build_email(recipient: str, subject: str, body: str, attachments: Sequence[E
     return message
 
 
-def deliver(message: EmailMessage) -> None:
+def send_bulk_email(recipients: Sequence[str], subject: str, body: str) -> list[str]:
+    if not recipients:
+        return []
+    if not settings.SMTP_HOST or not settings.SMTP_FROM:
+        logger.warning("Bulk email skipped: SMTP_HOST or SMTP_FROM is empty")
+        return list(recipients)
+    delivered: set[str] = set()
+    try:
+        with open_connection() as server:
+            for recipient in recipients:
+                try:
+                    server.send_message(build_email(recipient, subject, body, ()))
+                    delivered.add(recipient)
+                except smtplib.SMTPRecipientsRefused as error:
+                    logger.warning("Bulk email refused for one recipient: %s", error.recipients.keys())
+    except (smtplib.SMTPException, OSError) as error:
+        logger.warning("Bulk email interrupted: %s", error)
+    failed = [recipient for recipient in recipients if recipient not in delivered]
+    if failed:
+        logger.warning("Bulk email failed for %s of %s recipients", len(failed), len(recipients))
+    return failed
+
+
+@contextmanager
+def open_connection() -> Iterator[smtplib.SMTP]:
     with smtplib.SMTP(settings.SMTP_HOST, settings.SMTP_PORT, timeout=settings.SMTP_TIMEOUT_SECONDS) as server:
         if settings.SMTP_USE_TLS:
             server.starttls(context=ssl.create_default_context())
         if settings.SMTP_USER:
             server.login(settings.SMTP_USER, settings.SMTP_PASSWORD)
+        yield server
+
+
+def deliver(message: EmailMessage) -> None:
+    with open_connection() as server:
         server.send_message(message)
 
 

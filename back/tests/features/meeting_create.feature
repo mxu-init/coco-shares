@@ -39,3 +39,14 @@ Feature: Meeting creation
     When a manager creates a meeting with the first call in the past
     Then the response status is 422
     And the response detail is "Los datos enviados no son válidos"
+
+  Scenario: A new meeting includes the blank representation template
+    When a manager creates a meeting with both calls
+    Then the response status is 201
+    And the meeting includes the blank representation template
+
+  Scenario: A meeting is created without the template when the template file is missing
+    Given the representation template file is missing
+    When a manager creates a meeting with both calls
+    Then the response status is 201
+    And the meeting has no documents

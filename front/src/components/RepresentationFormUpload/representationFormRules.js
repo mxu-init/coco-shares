@@ -1,5 +1,5 @@
-import { MANAGEMENT_ROLES, SHAREHOLDER_ROLE } from '../../userRoles'
+import { MANAGEMENT_ROLES } from '../../userRoles'
 
-export const canSendRepresentationForm = (user) => user?.role === SHAREHOLDER_ROLE && Boolean(user?.shareholder)
+export const canSendRepresentationForm = (user) => Boolean(user?.shareholder)
 
 export const canViewReceivedRepresentationForms = (user) => MANAGEMENT_ROLES.includes(user?.role)

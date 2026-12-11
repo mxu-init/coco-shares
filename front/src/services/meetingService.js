@@ -5,6 +5,7 @@ const CURRENT_MEETING_PATH = `${MEETINGS_PATH}/current`
 const PUBLIC_MEETING_PATH = '/public/meeting'
 const NO_ACTIVE_MEETING_TEXT_PATH = '/public/no-active-meeting'
 const DEFAULT_TEXTS_PATH = `${MEETINGS_PATH}/default-texts`
+const NOTICE_RECIPIENTS_PATH = `${MEETINGS_PATH}/notice-recipients`
 const NOT_FOUND = 404
 const CONFLICT = 409
 const UNPROCESSABLE_CONTENT = 422
@@ -87,9 +88,9 @@ export const fetchMeeting = async (meetingId) => {
   }
 }
 
-export const updateMeetingStatus = async (meetingId, status) => {
+export const updateMeetingStatus = async (meetingId, status, notice = null) => {
   try {
-    const response = await api.patch(`${MEETINGS_PATH}/${meetingId}/status`, { status })
+    const response = await api.patch(`${MEETINGS_PATH}/${meetingId}/status`, notice ? { status, notice } : { status })
     return response.data
   } catch (error) {
     throw new Error(getServerMessage(error, UPDATE_MEETING_STATUS_ERROR), { cause: error })
@@ -111,4 +112,9 @@ export const deleteMeeting = async (meetingId) => {
   } catch (error) {
     throw new Error(getServerMessage(error, DELETE_MEETING_ERROR), { cause: error })
   }
+}
+
+export const fetchNoticeRecipientsCount = async () => {
+  const response = await api.get(NOTICE_RECIPIENTS_PATH)
+  return response.data.count
 }

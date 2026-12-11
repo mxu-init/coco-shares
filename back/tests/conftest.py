@@ -24,6 +24,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.config import settings
 from app.core.database import Base
 from app.core.dependencies import get_db
 from app.core.enums import PersonType, UserRole
@@ -32,6 +33,11 @@ from app.main import app
 from app.models import AppUser
 
 SQLITE_IN_MEMORY_URL = "sqlite://"
+
+
+@pytest.fixture(autouse=True)
+def isolated_upload_dir(tmp_path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(settings, "UPLOAD_DIR", str(tmp_path))
 
 
 @pytest.fixture

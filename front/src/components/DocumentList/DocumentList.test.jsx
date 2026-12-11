@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import DocumentList from './DocumentList'
 import { downloadDocument } from '../../services/documentService'
 
-vi.mock('../../services/documentService', () => ({ downloadDocument: vi.fn() }))
+vi.mock('../../services/documentService', () => ({ downloadDocument: vi.fn(), deleteDocument: vi.fn() }))
 
 const AGENDA = { id: 1, title: 'Orden del día', uploaded_at: '2026-11-13T10:00:00Z' }
 const MINUTES = { id: 2, title: 'Acta anterior', uploaded_at: '2026-11-14T10:00:00Z' }
@@ -24,9 +24,9 @@ describe('DocumentList', () => {
     renderList()
 
     expect(screen.getByText('Orden del día')).toBeTruthy()
-    expect(screen.getByText('Subido el 13/11/2026')).toBeTruthy()
+    expect(screen.getByText('PDF · subido el 13/11/2026')).toBeTruthy()
     expect(screen.getByText('Acta anterior')).toBeTruthy()
-    expect(screen.getByText('Subido el 14/11/2026')).toBeTruthy()
+    expect(screen.getByText('PDF · subido el 14/11/2026')).toBeTruthy()
   })
 
   it('shows a download button for every document', () => {
@@ -34,6 +34,19 @@ describe('DocumentList', () => {
 
     expect(getDownloadButton('Orden del día')).toBeTruthy()
     expect(getDownloadButton('Acta anterior')).toBeTruthy()
+  })
+
+  it('does not show delete buttons when documents cannot be deleted', () => {
+    renderList()
+
+    expect(screen.queryByRole('button', { name: /^Borrar/ })).toBeNull()
+  })
+
+  it('shows a delete button for every document when they can be deleted', () => {
+    render(<DocumentList documents={[AGENDA, MINUTES]} onDocumentDeleted={vi.fn()} />)
+
+    expect(screen.getByRole('button', { name: 'Borrar «Orden del día»' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Borrar «Acta anterior»' })).toBeTruthy()
   })
 
   it('shows an informative message when there are no documents', () => {
