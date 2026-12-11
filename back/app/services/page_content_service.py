@@ -18,6 +18,10 @@ def get_shareholder_info(db: Session) -> PageContent:
     return get_existing_page_content(db, PageKey.SHAREHOLDER_INFO)
 
 
+def get_audit_firm(db: Session) -> PageContent:
+    return get_existing_page_content(db, PageKey.AUDIT_FIRM)
+
+
 def update_page_content(
     db: Session, page_key: str, page_content_data: PageContentUpdate, current_user: AppUser
 ) -> PageContent:

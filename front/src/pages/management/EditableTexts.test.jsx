@@ -15,6 +15,7 @@ const pageContents = [
   { page_key: 'no_active_meeting', title: 'Anuncio público sin junta convocada', body: 'Texto sin junta' },
   { page_key: 'default_announcement', title: 'Anuncio de convocatoria', body: 'Junta General {tipo}' },
   { page_key: 'shareholder_info', title: 'Información para los accionistas', body: 'Texto para accionistas' },
+  { page_key: 'audit_firm', title: 'Firma auditora', body: 'AMS Asociados' },
 ]
 
 const renderEditableTexts = (path = TEXTS_PATH) =>
@@ -49,6 +50,14 @@ describe('EditableTexts', () => {
     const labels = screen.getAllByRole('textbox').map((field) => field.getAttribute('name'))
     expect(labels).toEqual(['no_active_meeting', 'default_legal_terms', 'shareholder_info', 'default_announcement'])
     expect(screen.getByText('Se muestra en Inicio, debajo de la tarjeta principal.')).toBeTruthy()
+  })
+
+  it('does not list the audit firm, which is edited from the audits page', async () => {
+    renderEditableTexts()
+
+    await findField('Marco legal')
+
+    expect(screen.queryByRole('textbox', { name: 'Firma auditora' })).toBeNull()
   })
 
   it('only lets the user save or cancel once a text changes', async () => {

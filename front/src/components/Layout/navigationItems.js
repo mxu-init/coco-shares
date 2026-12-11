@@ -9,6 +9,7 @@ import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined'
 import Groups from '@mui/icons-material/Groups'
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
 import { MANAGEMENT_ROUTE } from '../../appRoutes'
+import { AUDITS_PATH } from '../../pages/audits/auditsConfig'
 import { BOARD_PATH } from '../../pages/board/boardConfig'
 import { ALL_ROLES, MANAGEMENT_ROLES } from '../../userRoles'
 
@@ -20,7 +21,7 @@ const sectionItems = [
   { label: 'Juntas', path: '/meetings', icon: EventOutlined, activeIcon: Event },
   { label: 'Accionariado', path: '/shareholders', icon: GroupsOutlined, activeIcon: Groups },
   { label: 'Consejo', path: BOARD_PATH, icon: BadgeOutlined, activeIcon: Badge },
-  { label: 'Auditorías', path: '/audits', icon: FactCheckOutlined, activeIcon: FactCheck },
+  { label: 'Auditorías', path: AUDITS_PATH, icon: FactCheckOutlined, activeIcon: FactCheck },
 ]
 
 const managementItem = {

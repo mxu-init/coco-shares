@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api import (
     activation_router,
     app_user_router,
+    audit_report_router,
     auth_router,
     board_member_router,
     document_file_router,
@@ -31,3 +32,4 @@ api_router.include_router(document_router.router)
 api_router.include_router(document_file_router.router)
 api_router.include_router(representation_form_router.router)
 api_router.include_router(board_member_router.router)
+api_router.include_router(audit_report_router.router)

@@ -38,6 +38,7 @@ class PageKey(StrEnum):
     NO_ACTIVE_MEETING = "no_active_meeting"
     DEFAULT_ANNOUNCEMENT = "default_announcement"
     SHAREHOLDER_INFO = "shareholder_info"
+    AUDIT_FIRM = "audit_firm"
 
 
 class HealthStatus(StrEnum):

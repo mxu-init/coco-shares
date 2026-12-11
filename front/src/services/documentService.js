@@ -35,7 +35,7 @@ const buildDocumentFormData = ({ title, file }) => {
 
 const toPercentage = ({ loaded, total }) => (total ? Math.round((loaded * PERCENT) / total) : 0)
 
-const saveFile = (blob, fileName) => {
+export const saveFile = (blob, fileName) => {
   const objectUrl = URL.createObjectURL(blob)
   const link = document.createElement('a')
   link.href = objectUrl
