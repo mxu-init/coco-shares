@@ -4,7 +4,7 @@ from typing import Self
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
 from app.core.enums import PersonType, UserRole
-from app.core.tax_id_validators import normalize_optional_tax_id, normalize_tax_id
+from app.core.tax_id_validators import normalize_optional_tax_id
 from app.models.app_user_model import (
     ADDRESS_MAX_LENGTH,
     EMAIL_MAX_LENGTH,
@@ -25,14 +25,14 @@ class UserPersonalData(BaseModel):
     person_type: PersonType
     first_name: str = Field(min_length=1, max_length=FIRST_NAME_MAX_LENGTH)
     last_name: str | None = Field(None, max_length=LAST_NAME_MAX_LENGTH)
-    tax_id: str
+    tax_id: str | None = None
     phone: str | None = Field(None, max_length=PHONE_MAX_LENGTH)
     address: str | None = Field(None, max_length=ADDRESS_MAX_LENGTH)
 
     @field_validator("tax_id")
     @classmethod
-    def normalize_tax_id_value(cls, tax_id: str) -> str:
-        return normalize_tax_id(tax_id)
+    def normalize_tax_id_value(cls, tax_id: str | None) -> str | None:
+        return normalize_optional_tax_id(tax_id)
 
 
 class UserCreate(UserPersonalData):
@@ -103,7 +103,7 @@ class UserListRead(BaseModel):
     person_type: PersonType
     first_name: str
     last_name: str | None
-    tax_id: str
+    tax_id: str | None
     email: str
     phone: str | None
     is_active: bool
@@ -118,10 +118,12 @@ class UserDetailRead(UserListRead):
 
 class UserCreatedRead(UserDetailRead):
     activation_token: str
+    activation_email_sent: bool
 
 
 class PasswordResetRead(BaseModel):
     activation_token: str
+    activation_email_sent: bool
 
 
 class UserPageRead(BaseModel):

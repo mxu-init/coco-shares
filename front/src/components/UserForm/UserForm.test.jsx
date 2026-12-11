@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import UserForm from './UserForm'
-import { EMPTY_USER_FORM } from './userFormData'
+import { EMPTY_USER_FORM, PERSONAL_DATA_MODES } from './userFormData'
 
 const MANAGER_FORM = { ...EMPTY_USER_FORM, role: 'manager' }
 
@@ -114,5 +114,38 @@ describe('UserForm', () => {
 
     expect(screen.getByLabelText('Persona jurídica').disabled).toBe(true)
     expect(screen.getByText(/añade antes su ficha de accionista con representante/)).toBeTruthy()
+  })
+
+  it('shows every field but only requires the name and the email when inviting a user', async () => {
+    const onSubmit = vi.fn().mockResolvedValue()
+    const { container } = render(
+      <UserForm
+        initialForm={EMPTY_USER_FORM}
+        submitLabel="Crear usuario"
+        onSubmit={onSubmit}
+        personalDataMode={PERSONAL_DATA_MODES.OPTIONAL}
+      />,
+    )
+
+    expect(screen.getByLabelText(/Apellidos/).required).toBe(false)
+    expect(screen.getByLabelText(/^NIF/).required).toBe(false)
+    expect(screen.getByLabelText(/Teléfono/).required).toBe(false)
+    expect(screen.getByLabelText(/Dirección/).required).toBe(false)
+
+    fillField(container, 'first_name', 'Ana')
+    fillField(container, 'email', 'ana.lopez@correo.es')
+    fireEvent.click(screen.getByRole('button', { name: 'Crear usuario' }))
+
+    await waitFor(() =>
+      expect(onSubmit).toHaveBeenCalledWith(
+        expect.objectContaining({ first_name: 'Ana', email: 'ana.lopez@correo.es', last_name: null, tax_id: null }),
+      ),
+    )
+  })
+
+  it('does not require the NIF while the user has not completed the data', () => {
+    renderEditForm({ initialForm: { ...SAVED_MANAGER_FORM, tax_id: '' }, personalDataMode: PERSONAL_DATA_MODES.OPTIONAL })
+
+    expect(screen.getByLabelText(/^NIF/).required).toBe(false)
   })
 })

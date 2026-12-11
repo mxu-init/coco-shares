@@ -24,7 +24,7 @@ const buildActivationLink = (activationToken) =>
 
 const canShare = () => typeof navigator.share === 'function'
 
-function ActivationLinkDialog({ user, title = CREATED_USER_TITLE, onClose }) {
+function ActivationLinkDialog({ user, title = CREATED_USER_TITLE, warning = null, onClose }) {
   const [activationLink, setActivationLink] = useState(buildActivationLink(user.activation_token))
   const [isSaved, setIsSaved] = useState(false)
   const [feedback, setFeedback] = useState(null)
@@ -55,6 +55,7 @@ function ActivationLinkDialog({ user, title = CREATED_USER_TITLE, onClose }) {
     <Dialog open disableEscapeKeyDown aria-labelledby="activation-link-title">
       <DialogTitle id="activation-link-title">{title}</DialogTitle>
       <DialogContent sx={{ display: 'grid', gap: 2 }}>
+        {warning && <Alert severity="warning">{warning}</Alert>}
         <Typography>
           Este es el enlace de activación de {user.email}. Con él elegirá su contraseña. Caduca en 48 horas,
           solo se puede usar una vez y no se volverá a mostrar: guárdelo o compártalo con el usuario antes de cerrar.

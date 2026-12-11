@@ -17,7 +17,7 @@ import {
 } from '@mui/material'
 import { INDIVIDUAL, LEGAL_ENTITY, PERSON_TYPE_LABELS } from '../../personTypes'
 import { USER_FIELD_MAX_LENGTHS } from '../../userFieldLimits'
-import { applyPersonTypeRules, buildPersonalData, buildUserData } from './userFormData'
+import { PERSONAL_DATA_MODES, applyPersonTypeRules, buildPersonalData, buildUserData } from './userFormData'
 
 const ROLE_OPTIONS = [
   { value: 'user', label: 'Accionista' },
@@ -76,7 +76,14 @@ function ShareholderFields({ form, onChange, isLegalEntity }) {
   )
 }
 
-function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = true, canBeLegalEntity = true }) {
+function UserForm({
+  initialForm,
+  submitLabel,
+  onSubmit,
+  includesShareholder = true,
+  canBeLegalEntity = true,
+  personalDataMode = PERSONAL_DATA_MODES.REQUIRED,
+}) {
   const [form, setForm] = useState(initialForm)
   const [errorMessage, setErrorMessage] = useState(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
@@ -84,6 +91,7 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
   const effectiveForm = applyPersonTypeRules(form)
   const isIndividual = form.person_type === INDIVIDUAL
   const isLegalEntity = form.person_type === LEGAL_ENTITY
+  const requiresPersonalData = personalDataMode === PERSONAL_DATA_MODES.REQUIRED
 
   const updateField = (event) => {
     const { name, value, type, checked } = event.target
@@ -94,13 +102,13 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
     event.preventDefault()
     setErrorMessage(null)
     setIsSubmitting(true)
+    const userData = includesShareholder ? buildUserData(effectiveForm) : buildPersonalData(effectiveForm)
     try {
-      await onSubmit(includesShareholder ? buildUserData(effectiveForm) : buildPersonalData(effectiveForm))
+      await onSubmit(userData)
     } catch (error) {
       setErrorMessage(error.message)
-    } finally {
-      setIsSubmitting(false)
     }
+    setIsSubmitting(false)
   }
 
   return (
@@ -126,11 +134,11 @@ function UserForm({ initialForm, submitLabel, onSubmit, includesShareholder = tr
           </FormControl>
         </Grid>
         <FormField size={isIndividual ? FIELD_SIZES.firstName : FULL_WIDTH} label={isIndividual ? 'Nombre' : 'Razón social'} name="first_name" required value={form.first_name} onChange={updateField} />
-        {isIndividual && <FormField size={FIELD_SIZES.lastName} label="Apellidos" name="last_name" required value={form.last_name} onChange={updateField} />}
-        <FormField size={FIELD_SIZES.taxId} label="NIF" name="tax_id" required value={form.tax_id} onChange={updateField} />
-        <FormField size={FIELD_SIZES.phone} label="Teléfono" name="phone" type="tel" required={effectiveForm.has_shareholder} value={form.phone} onChange={updateField} />
+        {isIndividual && <FormField size={FIELD_SIZES.lastName} label="Apellidos" name="last_name" required={requiresPersonalData} value={form.last_name} onChange={updateField} />}
+        <FormField size={FIELD_SIZES.taxId} label="NIF" name="tax_id" required={requiresPersonalData} value={form.tax_id} onChange={updateField} />
+        <FormField size={FIELD_SIZES.phone} label="Teléfono" name="phone" type="tel" required={requiresPersonalData && effectiveForm.has_shareholder} value={form.phone} onChange={updateField} />
         <FormField size={FIELD_SIZES.email} label="Correo electrónico" name="email" type="email" required value={form.email} onChange={updateField} />
-        <FormField size={FIELD_SIZES.address} label="Dirección" name="address" required={effectiveForm.has_shareholder} value={form.address} onChange={updateField} />
+        <FormField size={FIELD_SIZES.address} label="Dirección" name="address" required={requiresPersonalData && effectiveForm.has_shareholder} value={form.address} onChange={updateField} />
         {includesShareholder && (
           <Grid size={FULL_WIDTH}>
             <FormControlLabel

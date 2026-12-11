@@ -1,3 +1,4 @@
+from collections.abc import Callable
 from typing import Any, TypeVar
 
 from pydantic import ValidationError
@@ -10,6 +11,8 @@ from app.core.tax_id_validators import is_valid_dni_or_nie, is_valid_nif
 from app.models.app_user_model import AppUser
 from app.models.shareholder_model import Shareholder
 from app.repositories import app_user_repository
+from app.services import activation_email_service
+from app.schemas.activation_schema import ActivationPersonalData
 from app.schemas.app_user_schema import (
     PasswordResetRead,
     ProfileUpdate,
@@ -78,17 +81,36 @@ def get_user(db: Session, user_id: int) -> AppUser:
 
 
 def create_user(db: Session, user_data: UserCreate) -> UserCreatedRead:
-    apply_person_type_rules(user_data)
+    apply_person_type_rules(user_data, is_complete=False)
     has_shareholder = user_data.shareholder is not None
     ensure_legal_entity_is_shareholder(user_data, user_data.role, has_shareholder=has_shareholder)
     representative_name = user_data.shareholder.representative_name if has_shareholder else None
     ensure_legal_entity_has_representative(user_data.person_type, representative_name)
-    ensure_shareholder_has_contact(user_data, has_shareholder=has_shareholder)
     ensure_user_is_unique(db, user_data)
     user = app_user_repository.add(db, build_user(user_data))
     created_user = UserDetailRead.model_validate(user)
     activation_token = create_activation_token(user.id, user.password_hash)
-    return UserCreatedRead(**created_user.model_dump(), activation_token=activation_token)
+    return UserCreatedRead(
+        **created_user.model_dump(),
+        activation_token=activation_token,
+        activation_email_sent=activation_email_service.send_invitation_email(user, activation_token),
+    )
+
+
+def has_pending_personal_data(user: AppUser) -> bool:
+    is_missing_last_name = user.person_type == PersonType.INDIVIDUAL and not user.last_name
+    is_missing_contact = user.shareholder is not None and not (user.phone and user.address)
+    return user.tax_id is None or is_missing_last_name or is_missing_contact
+
+
+def complete_personal_data(db: Session, user: AppUser, completion_data: ActivationPersonalData) -> None:
+    current_data = {field: getattr(user, field) for field in UserPersonalData.model_fields}
+    changes = completion_data.model_dump(exclude_none=True)
+    personal_data = validate_merged_values(UserPersonalData, {**current_data, **changes})
+    apply_person_type_rules(personal_data)
+    ensure_shareholder_has_contact(personal_data, has_shareholder=user.shareholder is not None)
+    ensure_tax_id_is_unique(db, personal_data.tax_id, current_user_id=user.id)
+    apply_user_changes(user, personal_data)
 
 
 def update_profile(db: Session, user: AppUser, profile_data: ProfileUpdate) -> AppUser:
@@ -143,21 +165,30 @@ def apply_profile_changes(
         setattr(user.shareholder, field, value)
 
 
-def apply_person_type_rules(personal_data: UserPersonalData) -> None:
+def apply_person_type_rules(personal_data: UserPersonalData, is_complete: bool = True) -> None:
     if personal_data.person_type == PersonType.INDIVIDUAL:
-        ensure_individual_is_valid(personal_data)
+        ensure_individual_is_valid(personal_data, is_complete)
     else:
-        ensure_legal_entity_is_valid(personal_data)
+        ensure_legal_entity_is_valid(personal_data, is_complete)
 
 
-def ensure_individual_is_valid(personal_data: UserPersonalData) -> None:
-    if not personal_data.last_name or not is_valid_dni_or_nie(personal_data.tax_id):
+def ensure_individual_is_valid(personal_data: UserPersonalData, is_complete: bool) -> None:
+    if is_complete and not personal_data.last_name:
         raise InvalidDataError()
+    ensure_tax_id_is_valid(personal_data.tax_id, is_valid_dni_or_nie, is_required=is_complete)
 
 
-def ensure_legal_entity_is_valid(personal_data: UserPersonalData) -> None:
+def ensure_legal_entity_is_valid(personal_data: UserPersonalData, is_complete: bool) -> None:
     personal_data.last_name = None
-    if not is_valid_nif(personal_data.tax_id):
+    ensure_tax_id_is_valid(personal_data.tax_id, is_valid_nif, is_required=is_complete)
+
+
+def ensure_tax_id_is_valid(tax_id: str | None, is_valid: Callable[[str], bool], is_required: bool) -> None:
+    if tax_id is None:
+        if is_required:
+            raise InvalidDataError()
+        return
+    if not is_valid(tax_id):
         raise InvalidDataError()
 
 
@@ -190,7 +221,9 @@ def ensure_email_is_unique(db: Session, email: str, current_user_id: int | None 
         raise ConflictError(DUPLICATED_EMAIL_MESSAGE)
 
 
-def ensure_tax_id_is_unique(db: Session, tax_id: str, current_user_id: int | None = None) -> None:
+def ensure_tax_id_is_unique(db: Session, tax_id: str | None, current_user_id: int | None = None) -> None:
+    if tax_id is None:
+        return
     if is_taken_by_another_user(app_user_repository.find_by_tax_id(db, tax_id), current_user_id):
         raise ConflictError(DUPLICATED_TAX_ID_MESSAGE)
 
@@ -214,11 +247,12 @@ def update_user(db: Session, user_id: int, changes: UserUpdate, current_user: Ap
     user_data = merge_user_changes(user, changes)
     if user.role == UserRole.ADMIN and user_data.role != UserRole.ADMIN:
         protect_admin_access(db, user, current_user, SELF_ADMIN_ROLE_REMOVAL_MESSAGE)
-    apply_person_type_rules(user_data)
+    is_complete = not has_pending_personal_data(user)
+    apply_person_type_rules(user_data, is_complete=is_complete)
     has_shareholder = user.shareholder is not None
     ensure_legal_entity_is_shareholder(user_data, user_data.role, has_shareholder=has_shareholder)
     ensure_legal_entity_has_representative(user_data.person_type, get_representative_name(user))
-    ensure_shareholder_has_contact(user_data, has_shareholder=has_shareholder)
+    ensure_shareholder_has_contact(user_data, has_shareholder=has_shareholder and is_complete)
     ensure_user_is_unique(db, user_data, current_user_id=user.id)
     apply_user_changes(user, user_data)
     return app_user_repository.save(db, user)
@@ -249,7 +283,11 @@ def reset_user_password(db: Session, user_id: int) -> PasswordResetRead:
         raise ConflictError(INACTIVE_USER_PASSWORD_RESET_MESSAGE)
     user.password_hash = hash_password(generate_unusable_password())
     app_user_repository.save(db, user)
-    return PasswordResetRead(activation_token=create_activation_token(user.id, user.password_hash))
+    activation_token = create_activation_token(user.id, user.password_hash)
+    return PasswordResetRead(
+        activation_token=activation_token,
+        activation_email_sent=activation_email_service.send_password_reset_email(user, activation_token),
+    )
 
 
 def delete_user(db: Session, user_id: int, current_user: AppUser) -> None:

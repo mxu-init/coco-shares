@@ -107,9 +107,8 @@ function ShareholderForm({
       onShareholderChange(savedShareholder)
     } catch (error) {
       setSubmitError(error.message)
-    } finally {
-      setIsSubmitting(false)
     }
+    setIsSubmitting(false)
   }
 
   const handleDelete = async () => {
@@ -122,10 +121,9 @@ function ShareholderForm({
       onShareholderChange(null)
     } catch (error) {
       setSubmitError(error.message)
-    } finally {
-      setIsSubmitting(false)
-      setIsDeleteDialogOpen(false)
     }
+    setIsSubmitting(false)
+    setIsDeleteDialogOpen(false)
   }
 
   return (

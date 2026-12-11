@@ -199,9 +199,8 @@ function MeetingForm({
       await onSubmit(buildSubmitData())
     } catch (error) {
       setErrorMessage(error.message)
-    } finally {
-      setIsSubmitting(false)
     }
+    setIsSubmitting(false)
   }
 
   const submitForm = (event) => {

@@ -66,6 +66,8 @@ def get_user_shareholder(db: Session, user_id: int) -> Shareholder:
 
 
 def ensure_user_has_contact(user: AppUser) -> None:
+    if app_user_service.has_pending_personal_data(user):
+        return
     if not (user.phone and user.address):
         raise InvalidDataError(SHAREHOLDER_CONTACT_REQUIRED_MESSAGE)
 

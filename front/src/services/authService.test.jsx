@@ -64,7 +64,7 @@ describe('authService', () => {
     getMock.mockResolvedValue({ data: CURRENT_USER })
 
     await expect(fetchCurrentUser()).resolves.toEqual(CURRENT_USER)
-    expect(getMock).toHaveBeenCalledWith('/auth/me')
+    expect(getMock).toHaveBeenCalledWith('/auth/me', { skipLoginRedirect: true })
   })
 
   it('throws a clear message when the current user cannot be loaded', async () => {

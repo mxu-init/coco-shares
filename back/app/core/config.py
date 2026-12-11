@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     JWT_EXPIRE_MINUTES: int = 60
 
     CORS_ORIGINS: str = "http://localhost:5173"
+    FRONTEND_URL: str = "http://localhost:5173"
 
     UPLOAD_DIR: str = "uploads"
     MAX_FILE_SIZE_BYTES: int = 25 * BYTES_PER_MEGABYTE

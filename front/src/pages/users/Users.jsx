@@ -31,6 +31,7 @@ const SEARCH_DELAY_MS = 400
 const ROWS_PER_PAGE_OPTIONS = [10, 25, 50]
 const STATUS_OPTIONS = { active: 'Activos', inactive: 'Inactivos' }
 const SELECT_SLOT_PROPS = { select: { displayEmpty: true }, inputLabel: { shrink: true } }
+const PENDING_TAX_ID_LABEL = 'Pendiente'
 const HIDDEN_ON_MOBILE = { display: { xs: 'none', md: 'table-cell' } }
 const TABLE_COLUMNS_COUNT = 6
 
@@ -181,7 +182,7 @@ function Users() {
                     </Typography>
                   </TableCell>
                   <TableCell sx={HIDDEN_ON_MOBILE}>{user.email}</TableCell>
-                  <TableCell sx={HIDDEN_ON_MOBILE}>{user.tax_id}</TableCell>
+                  <TableCell sx={HIDDEN_ON_MOBILE}>{user.tax_id ?? PENDING_TAX_ID_LABEL}</TableCell>
                   <TableCell>{ROLE_LABELS[user.role] ?? user.role}</TableCell>
                   <TableCell>
                     <Chip

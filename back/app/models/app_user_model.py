@@ -30,7 +30,7 @@ class AppUser(Base):
     person_type: Mapped[PersonType] = mapped_column(string_enum(PersonType, "person_type"))
     first_name: Mapped[str] = mapped_column(String(FIRST_NAME_MAX_LENGTH))
     last_name: Mapped[str | None] = mapped_column(String(LAST_NAME_MAX_LENGTH))
-    tax_id: Mapped[str] = mapped_column(String(TAX_ID_MAX_LENGTH), unique=True)
+    tax_id: Mapped[str | None] = mapped_column(String(TAX_ID_MAX_LENGTH), unique=True)
     email: Mapped[str] = mapped_column(String(EMAIL_MAX_LENGTH), unique=True)
     phone: Mapped[str | None] = mapped_column(String(PHONE_MAX_LENGTH))
     address: Mapped[str | None] = mapped_column(String(ADDRESS_MAX_LENGTH))

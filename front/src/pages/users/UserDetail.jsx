@@ -13,7 +13,7 @@ import {
 } from '../../components/ShareholderList/shareholderFormatters'
 import { useUser } from '../../hooks/useUser'
 import { LEGAL_ENTITY, PERSON_TYPE_LABELS } from '../../personTypes'
-import { getFullName } from '../../userDetails'
+import { PENDING_PERSONAL_DATA_LABEL, getFullName } from '../../userDetails'
 import { ROLE_LABELS, USERS_ROUTE, USER_PAGE_SX, formatDate, getEditUserPath } from './userConfig'
 
 const FIELDS_GRID_SX = {
@@ -81,7 +81,7 @@ function UserDetail() {
           <Box sx={FIELDS_GRID_SX}>
             <Field label="Email" value={user.email} />
             <Field label="Teléfono" value={user.phone} />
-            <Field label="NIF" value={user.tax_id} />
+            <Field label="NIF" value={user.tax_id ?? PENDING_PERSONAL_DATA_LABEL} />
             <Field label="Tipo de persona" value={PERSON_TYPE_LABELS[user.person_type]} />
             <Field label="Dirección" value={user.address} />
             <Field label="Alta" value={formatDate(user.created_at)} />

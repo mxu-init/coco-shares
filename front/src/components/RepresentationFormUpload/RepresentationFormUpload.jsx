@@ -132,14 +132,17 @@ function RepresentationFormUpload({ meetingId, submitLabel = DEFAULT_SUBMIT_LABE
     if (!selectedFile) return
     setIsSending(true)
     setSubmitError('')
+    let representationForm = null
     try {
-      const representationForm = await sendRepresentationForm(meetingId, selectedFile)
-      onSent?.(representationForm)
+      representationForm = await sendRepresentationForm(meetingId, selectedFile)
     } catch (error) {
       setSubmitError(error.message)
+    }
+    setIsSending(false)
+    if (representationForm) {
+      onSent?.(representationForm)
+    } else {
       onSendFailed?.()
-    } finally {
-      setIsSending(false)
     }
   }
 

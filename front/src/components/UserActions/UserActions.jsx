@@ -12,10 +12,14 @@ import ResetPasswordDialog from '../ResetPasswordDialog/ResetPasswordDialog'
 import { deleteUser, resetUserPassword, updateUserStatus } from '../../services/userService'
 
 const PASSWORD_RESET_TITLE = 'Contraseña restablecida'
+const buildResetEmailFailedWarning = (email) =>
+  `No se ha podido enviar el correo a ${email}. Copie el enlace y compártalo con el usuario.`
+
 const INACTIVE_USER_RESET_HINT = 'Active el usuario para poder restablecer su contraseña'
 
 function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
   const [errorMessage, setErrorMessage] = useState(null)
+  const [successMessage, setSuccessMessage] = useState(null)
   const [isWorking, setIsWorking] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const [isResetDialogOpen, setIsResetDialogOpen] = useState(false)
@@ -25,21 +29,25 @@ function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
     setIsDeleteDialogOpen(false)
     setIsResetDialogOpen(false)
     setErrorMessage(null)
+    setSuccessMessage(null)
     setIsWorking(true)
     try {
       await action()
     } catch (error) {
       setErrorMessage(error.message)
-    } finally {
-      setIsWorking(false)
     }
+    setIsWorking(false)
   }
 
   const changeStatus = (isActive) => runAction(async () => onUserChange(await updateUserStatus(user.id, isActive)))
 
   const resetPassword = () =>
     runAction(async () => {
-      const { activation_token } = await resetUserPassword(user.id)
+      const { activation_token, activation_email_sent } = await resetUserPassword(user.id)
+      if (activation_email_sent) {
+        setSuccessMessage(`Se ha enviado a ${user.email} un enlace para elegir una nueva contraseña.`)
+        return
+      }
       setUserWithActivationLink({ ...user, activation_token })
     })
 
@@ -86,6 +94,11 @@ function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
           Borrar
         </Button>
       </Stack>
+      {successMessage && (
+        <Alert severity="success" sx={{ mt: 2 }}>
+          {successMessage}
+        </Alert>
+      )}
       {errorMessage && (
         <Alert severity="error" sx={{ mt: 2 }}>
           {errorMessage}
@@ -106,6 +119,7 @@ function UserActions({ user, editPath, onUserChange, onUserDeleted }) {
         <ActivationLinkDialog
           user={userWithActivationLink}
           title={PASSWORD_RESET_TITLE}
+          warning={buildResetEmailFailedWarning(userWithActivationLink.email)}
           onClose={() => setUserWithActivationLink(null)}
         />
       )}

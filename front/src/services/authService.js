@@ -37,7 +37,7 @@ export const logout = () => clearSession()
 
 export const fetchCurrentUser = async () => {
   try {
-    const response = await api.get(CURRENT_USER_PATH)
+    const response = await api.get(CURRENT_USER_PATH, { skipLoginRedirect: true })
     return response.data
   } catch (error) {
     throw new Error(CURRENT_USER_ERROR_MESSAGE, { cause: error })

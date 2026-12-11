@@ -155,16 +155,18 @@ function DocumentUpload({ meetingId, onDocumentUploaded }) {
     if (currentTitleError || currentFileError) return
 
     setUploadPercentage(0)
+    const documentData = { title: title.trim(), file }
+    let uploadedDocument = null
     try {
-      const uploadedDocument = await uploadDocument(meetingId, { title: title.trim(), file }, setUploadPercentage)
-      resetForm()
-      setSuccessMessage(UPLOAD_SUCCESS_MESSAGE)
-      onDocumentUploaded?.(uploadedDocument)
+      uploadedDocument = await uploadDocument(meetingId, documentData, setUploadPercentage)
     } catch (error) {
       setUploadError(error.message)
-    } finally {
-      setUploadPercentage(null)
     }
+    setUploadPercentage(null)
+    if (!uploadedDocument) return
+    resetForm()
+    setSuccessMessage(UPLOAD_SUCCESS_MESSAGE)
+    onDocumentUploaded?.(uploadedDocument)
   }
 
   return (

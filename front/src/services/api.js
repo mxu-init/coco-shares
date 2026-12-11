@@ -21,7 +21,7 @@ const handleResponseError = (error) => {
   const status = error.response?.status
   if (status === UNAUTHORIZED) {
     clearSession()
-    window.location.assign('/login')
+    if (!error.config?.skipLoginRedirect) window.location.assign('/login')
   }
   if (status === FORBIDDEN) {
     window.location.assign('/access-denied')
