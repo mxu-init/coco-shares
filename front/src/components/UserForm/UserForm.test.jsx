@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import UserForm from './UserForm'
 import { EMPTY_USER_FORM, PERSONAL_DATA_MODES } from './userFormData'
 
@@ -147,5 +148,21 @@ describe('UserForm', () => {
     renderEditForm({ initialForm: { ...SAVED_MANAGER_FORM, tax_id: '' }, personalDataMode: PERSONAL_DATA_MODES.OPTIONAL })
 
     expect(screen.getByLabelText(/^NIF/).required).toBe(false)
+  })
+
+  it('offers a cancel link to the given path', () => {
+    render(
+      <MemoryRouter>
+        <UserForm initialForm={EMPTY_USER_FORM} submitLabel="Crear usuario" cancelPath="/management/users" onSubmit={vi.fn()} />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Cancelar' }).getAttribute('href')).toBe('/management/users')
+  })
+
+  it('has no cancel link when no path is given', () => {
+    renderForm()
+
+    expect(screen.queryByRole('link', { name: 'Cancelar' })).toBeNull()
   })
 })

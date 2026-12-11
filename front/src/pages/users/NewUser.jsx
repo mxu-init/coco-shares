@@ -42,6 +42,7 @@ function NewUser() {
         key={savedUsersCount}
         initialForm={EMPTY_USER_FORM}
         submitLabel="Crear usuario"
+        cancelPath={USERS_ROUTE}
         onSubmit={saveUser}
         personalDataMode={PERSONAL_DATA_MODES.OPTIONAL}
       />
