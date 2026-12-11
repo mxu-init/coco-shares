@@ -9,6 +9,7 @@ import FactCheckOutlined from '@mui/icons-material/FactCheckOutlined'
 import Groups from '@mui/icons-material/Groups'
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined'
 import { MANAGEMENT_ROUTE } from '../../appRoutes'
+import { BOARD_PATH } from '../../pages/board/boardConfig'
 import { ALL_ROLES, MANAGEMENT_ROLES } from '../../userRoles'
 
 export const HOME_PATH = '/'
@@ -18,7 +19,7 @@ const homeItem = { label: 'Inicio', path: HOME_PATH }
 const sectionItems = [
   { label: 'Juntas', path: '/meetings', icon: EventOutlined, activeIcon: Event },
   { label: 'Accionariado', path: '/shareholders', icon: GroupsOutlined, activeIcon: Groups },
-  { label: 'Consejo', path: '/board', icon: BadgeOutlined, activeIcon: Badge },
+  { label: 'Consejo', path: BOARD_PATH, icon: BadgeOutlined, activeIcon: Badge },
   { label: 'Auditorías', path: '/audits', icon: FactCheckOutlined, activeIcon: FactCheck },
 ]
 
