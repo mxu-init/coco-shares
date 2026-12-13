@@ -745,7 +745,7 @@ gitGraph
 <td align="center" width="20%"><a href="https://github.com/webcartaonline"><img src="https://github.com/webcartaonline.png?size=160" width="80" alt=""><br><sub><b>Juan Camilo Piamba Uribe</b></sub></a></td>
 <td align="center" width="20%"><a href="https://github.com/cristinarodriguezl-dev"><img src="https://github.com/cristinarodriguezl-dev.png?size=160" width="80" alt=""><br><sub><b>Cristina Rodríguez</b></sub></a></td>
 <td align="center" width="20%"><a href="https://github.com/mjrr39sevilla"><img src="https://github.com/mjrr39sevilla.png?size=160" width="80" alt=""><br><sub><b>María José Rodríguez Ramos</b></sub></a></td>
-<td align="center" width="20%"><a href="https://github.com/mxu-init"><img src="https://github.com/mxu-init.png?size=160" width="80" alt=""><br><sub><b>Mau</b></sub></a></td>
+<td align="center" width="20%"><a href="https://github.com/mxu-init"><img src="https://github.com/mxu-init.png?size=160" width="80" alt=""><br><sub><b>Mauricio Rodríguez López</b></sub></a></td>
 <td align="center" width="20%"><a href="https://github.com/Willfredy742"><img src="https://github.com/Willfredy742.png?size=160" width="80" alt=""><br><sub><b>Willfredy Sacedo</b></sub></a></td>
 </tr>
 </table>
