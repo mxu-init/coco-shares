@@ -200,7 +200,7 @@ flowchart LR
 ## Modelo de datos
 
 ```mermaid
-%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#1F2A44", "primaryTextColor": "#F68D2E", "primaryBorderColor": "#b0c8ff", "lineColor": "#F68D2E", "textColor": "#222430", "attributeBackgroundColorOdd": "#FFFFFF", "attributeBackgroundColorEven": "#F5F6F8"}}}%%
+%%{init: {"theme": "base", "themeVariables": {"primaryColor": "#1F2A44", "primaryTextColor": "#F68D2E", "primaryBorderColor": "#b0c8ff", "lineColor": "#F68D2E", "textColor": "#222430", "attributeBackgroundColorOdd": "#000000", "attributeBackgroundColorEven": "#F5F6F8"}}}%%
 erDiagram
     app_user ||--o| shareholder : "tiene"
     app_user |o--o{ meeting : "crea"
